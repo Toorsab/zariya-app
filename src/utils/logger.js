@@ -1,0 +1,36 @@
+/**
+ * Centralized logger.
+ *
+ * In development (__DEV__ true), all levels print to console.
+ * In production builds (__DEV__ false), info/warn are silenced and only
+ * error-level logs are kept — so EAS production/preview builds don't ship
+ * with noisy console output, while real failures are still visible if you
+ * connect a device log viewer.
+ *
+ * Usage:
+ *   import { logger } from '../utils/logger';
+ *   logger.info('Fetched bookings', bookings.length);
+ *   logger.warn('Push token missing, skipping registration');
+ *   logger.error('Booking insert failed', error);
+ */
+
+const isDev = typeof __DEV__ !== 'undefined' ? __DEV__ : true;
+
+function format(level, args) {
+  const timestamp = new Date().toISOString();
+  return [`[${timestamp}] [${level}]`, ...args];
+}
+
+export const logger = {
+  info: (...args) => {
+    if (isDev) console.log(...format('INFO', args));
+  },
+  warn: (...args) => {
+    if (isDev) console.warn(...format('WARN', args));
+  },
+  // Errors always log, even in production — these are the failures you'd
+  // want surfaced in a connected device log or crash reporting pipeline.
+  error: (...args) => {
+    console.error(...format('ERROR', args));
+  },
+};

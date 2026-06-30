@@ -1,0 +1,67 @@
+{
+  "expo": {
+    "name": "Zariya",
+    "slug": "zariya",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0A0A0A"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0A0A0A"
+      },
+      "package": "com.zariya.app",
+      "permissions": [
+        "RECEIVE_BOOT_COMPLETED",
+        "VIBRATE",
+        "CAMERA",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#F5A623"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Zariya ko aapki photo library tak rasai chahiye taake aap tasveer lagayein.",
+          "cameraPermission": "Zariya ko aapka camera istemal karne ki ijazat chahiye taake aap selfie le sakein."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Zariya ko aapki location chahiye taake aas paas ke workers dhundh sakein."
+        }
+      ],
+      "expo-auth-session",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#0A0A0A"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "31393b99-fb05-4953-8a83-e386cedee2c5"
+      }
+    },
+    "scheme": "zariya"
+  }
+}
