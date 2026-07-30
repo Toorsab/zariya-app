@@ -4,6 +4,7 @@ import {
 } from 'react-native';
 import { supabase } from '../lib/supabase';
 import { handleSupabaseError } from '../utils/errors';
+import { colors, spacing, radii } from '../theme/tokens';
 
 const CANCEL_REASONS = [
   'Worker nahi aaya',
@@ -69,7 +70,7 @@ export default function CancelBookingModal({ visible, onClose, booking, onCancel
             onPress={confirmCancel}
             disabled={!reason || loading}>
             {loading
-              ? <ActivityIndicator color="#fff" />
+              ? <ActivityIndicator color={colors.text.inverse} />
               : <Text style={styles.confirmBtnText}>Confirm Cancel</Text>
             }
           </TouchableOpacity>
@@ -84,20 +85,20 @@ export default function CancelBookingModal({ visible, onClose, booking, onCancel
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  card: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 36 },
-  title: { fontSize: 18, fontWeight: '800', color: '#1C1C2E', marginBottom: 4 },
-  subtitle: { fontSize: 12, color: '#6B6980', marginBottom: 18 },
+  card: { backgroundColor: colors.surface.card, borderTopLeftRadius: radii.xl + 4, borderTopRightRadius: radii.xl + 4, padding: spacing.xxl, paddingBottom: 36 },
+  title: { fontSize: 18, fontWeight: '800', color: colors.text.primary, marginBottom: spacing.xs },
+  subtitle: { fontSize: 12, color: colors.text.secondary, marginBottom: spacing.xl },
   reasonCard: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    backgroundColor: '#F7F6F2', borderRadius: 12, padding: 13, marginBottom: 8,
-    borderWidth: 1.5, borderColor: '#EEECEA',
+    backgroundColor: colors.surface.background, borderRadius: radii.md, padding: 13, marginBottom: spacing.sm,
+    borderWidth: 1.5, borderColor: colors.surface.border,
   },
-  reasonCardActive: { borderColor: '#EF4444', backgroundColor: '#FEE2E2' },
-  reasonText: { fontSize: 13, color: '#1C1C2E' },
-  reasonTextActive: { color: '#EF4444', fontWeight: '700' },
-  checkmark: { color: '#EF4444', fontWeight: '800' },
-  confirmBtn: { backgroundColor: '#EF4444', borderRadius: 14, padding: 16, alignItems: 'center', marginTop: 14 },
+  reasonCardActive: { borderColor: colors.semantic.danger, backgroundColor: colors.semantic.dangerLight },
+  reasonText: { fontSize: 13, color: colors.text.primary },
+  reasonTextActive: { color: colors.semantic.danger, fontWeight: '700' },
+  checkmark: { color: colors.semantic.danger, fontWeight: '800' },
+  confirmBtn: { backgroundColor: colors.semantic.danger, borderRadius: radii.lg, padding: spacing.xl, alignItems: 'center', marginTop: spacing.lg },
   confirmBtnDisabled: { opacity: 0.4 },
-  confirmBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
-  dismissText: { color: '#A09DB0', fontSize: 13 },
+  confirmBtnText: { color: colors.text.inverse, fontWeight: '700', fontSize: 15 },
+  dismissText: { color: colors.text.muted, fontSize: 13 },
 });

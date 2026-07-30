@@ -1,13 +1,19 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import {
-  View, Text, StyleSheet, FlatList,
+  View, FlatList, StyleSheet,
   ActivityIndicator, RefreshControl, TouchableOpacity
 } from 'react-native';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
-import { handleSupabaseError } from '../../utils/errors';
+import { logSupabaseError } from '../../utils/errors';
 import { DEFAULT_PAGE_SIZE, getRangeForPage } from '../../utils/pagination';
 import { dedupeById } from '../../utils/api';
+import { Text, LoadingState, ErrorState, EmptyState } from '../../components/ui';
+import OfflineBanner from '../../components/OfflineBanner';
+import { colors, spacing } from '../../theme/tokens';
+import EarningsCards from '../../components/worker/EarningsCards';
+import HistoryJobCard from '../../components/worker/HistoryJobCard';
 
 const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
@@ -54,6 +60,7 @@ export default function WorkerHistoryScreen() {
   const [activeTab, setActiveTab] = useState('week');
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -103,10 +110,11 @@ export default function WorkerHistoryScreen() {
         .lte('created_at', now),
     ]);
 
-    // Log errors silently — don't break the screen if one query fails
-    if (todayRes.error) handleSupabaseError(todayRes.error, 'Aaj ki kamai load karte waqt');
-    if (weekRes.error)  handleSupabaseError(weekRes.error,  'Hafte ki kamai load karte waqt');
-    if (monthRes.error) handleSupabaseError(monthRes.error, 'Mahine ki kamai load karte waqt');
+    // UX FIX: this comment said "silently" but handleSupabaseError still
+    // popped an Alert — now actually silent (logSupabaseError only logs).
+    if (todayRes.error) logSupabaseError(todayRes.error, 'Aaj ki kamai load karte waqt');
+    if (weekRes.error)  logSupabaseError(weekRes.error,  'Hafte ki kamai load karte waqt');
+    if (monthRes.error) logSupabaseError(monthRes.error, 'Mahine ki kamai load karte waqt');
 
     const sumEarnings = (rows) =>
       (rows || []).reduce((s, r) => s + (r.worker_earning || 0), 0);
@@ -135,7 +143,7 @@ export default function WorkerHistoryScreen() {
     if (startDate) query = query.gte('created_at', startDate);
 
     const { data, error } = await query;
-    if (handleSupabaseError(error, 'History stats load karte waqt')) return;
+    if (logSupabaseError(error, 'History stats load karte waqt')) return;
 
     const rows = data || [];
     const completedRows = rows.filter(j => j.status === 'completed');
@@ -151,7 +159,7 @@ export default function WorkerHistoryScreen() {
     const startDate = tab?.getStart?.();
     let q = supabase
       .from('bookings')
-      .select('*, customer:customer_id(name, phone)', { count: 'exact' })
+      .select('*, customer:customer_id(name)', { count: 'exact' })
       .eq('worker_id', profile.id)
       .in('status', ['completed', 'cancelled'])
       .order('created_at', { ascending: false });
@@ -166,7 +174,12 @@ export default function WorkerHistoryScreen() {
     const { data, error, count } = await buildQuery().range(from, to);
     setLoading(false);
     setRefreshing(false);
-    if (handleSupabaseError(error, 'History load karte waqt')) return;
+    // UX FIX: primary data fetch — inline retry instead of Alert.
+    if (logSupabaseError(error, 'History load karte waqt')) {
+      setError('History load nahi ho saki. Internet check karein.');
+      return;
+    }
+    setError(null);
     setJobs(data || []);
     setHasMore((count || 0) > (data || []).length);
   }, [buildQuery, profile?.id]);
@@ -178,7 +191,7 @@ export default function WorkerHistoryScreen() {
     const { from, to } = getRangeForPage(nextPage, PAGE_SIZE);
     const { data, error, count } = await buildQuery().range(from, to);
     setLoadingMore(false);
-    if (handleSupabaseError(error, 'Aur history load karte waqt')) return;
+    if (logSupabaseError(error, 'Aur history load karte waqt')) return;
     if (data && data.length > 0) {
       pageRef.current = nextPage;
       setJobs(prev => {
@@ -196,14 +209,21 @@ export default function WorkerHistoryScreen() {
     setJobs([]);
     fetchJobs();
     fetchStats();
-    // Earnings cards are global (not tab-filtered), refetch on mount only
-    // but also triggered by refresh (see handleRefresh below)
   }, [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fetch earnings on mount once profile is ready
   useEffect(() => {
     if (profile?.id) fetchEarningsBreakdown();
   }, [profile?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Refresh when tab comes into focus — fixes blank/stale history on tab switch
+  useFocusEffect(
+    useCallback(() => {
+      fetchJobs();
+      fetchStats();
+      fetchEarningsBreakdown();
+    }, [activeTab]) // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   const handleRefresh = () => {
     setRefreshing(true);
@@ -212,14 +232,19 @@ export default function WorkerHistoryScreen() {
     fetchEarningsBreakdown(); // FEATURE 1: also refresh earnings cards
   };
 
+  // PERFORMANCE: stable renderItem reference (was inline arrow function
+  // recreated every render); HistoryJobCard is React.memo'd. No logic change.
+  const renderHistoryItem = useCallback(({ item }) => <HistoryJobCard item={item} />, []);
+
   if (loading) {
-    return <ActivityIndicator color="#F5A623" size="large" style={{ flex: 1, backgroundColor: '#F7F6F2' }} />;
+    return <LoadingState message="History load ho rahi hai..." />;
   }
 
   return (
     <View style={styles.container}>
+      <OfflineBanner />
       <View style={styles.header}>
-        <Text style={styles.title}>Kaam History</Text>
+        <Text variant="h2" style={{ color: colors.text.inverse }}>Kaam History</Text>
       </View>
 
       {/* ── Tab bar ─────────────────────────── */}
@@ -229,7 +254,10 @@ export default function WorkerHistoryScreen() {
             key={t.key}
             style={styles.tabItem}
             onPress={() => setActiveTab(t.key)}>
-            <Text style={[styles.tabLabel, activeTab === t.key && styles.tabLabelActive]}>
+            <Text
+              variant="label"
+              style={{ color: activeTab === t.key ? colors.brand.default : 'rgba(255,255,255,0.4)' }}
+            >
               {t.label}
             </Text>
             {activeTab === t.key && <View style={styles.tabUnderline} />}
@@ -237,78 +265,43 @@ export default function WorkerHistoryScreen() {
         ))}
       </View>
 
-      {/* ── FEATURE 1: Earnings Breakdown Cards ─────────────────────────── */}
-      <View style={styles.earningsSection}>
-        <Text style={styles.earningsSectionTitle}>💰 Aapki Kamai</Text>
-        {earningsLoading ? (
-          <View style={styles.earningsRow}>
-            {[0, 1, 2].map(i => (
-              <View key={i} style={styles.earningsCard}>
-                <ActivityIndicator color="#F5A623" size="small" />
-              </View>
-            ))}
-          </View>
-        ) : (
-          <View style={styles.earningsRow}>
-            <View style={styles.earningsCard}>
-              <Text style={styles.earningsCardLabel}>Aaj</Text>
-              <Text style={styles.earningsCardAmount}>
-                Rs. {earnings.today.toLocaleString()}
-              </Text>
-            </View>
-            <View style={[styles.earningsCard, styles.earningsCardHighlight]}>
-              <Text style={[styles.earningsCardLabel, { color: '#fff' }]}>Is Hafte</Text>
-              <Text style={[styles.earningsCardAmount, { color: '#fff' }]}>
-                Rs. {earnings.week.toLocaleString()}
-              </Text>
-            </View>
-            <View style={styles.earningsCard}>
-              <Text style={styles.earningsCardLabel}>Is Mahine</Text>
-              <Text style={styles.earningsCardAmount}>
-                Rs. {earnings.month.toLocaleString()}
-              </Text>
-            </View>
-          </View>
-        )}
-      </View>
-      {/* ────────────────────────────────────────────────────────────────── */}
+      <EarningsCards loading={earningsLoading} earnings={earnings} />
 
       {/* ── Stats row ───────────────────────── */}
       <View style={styles.statsRow}>
         <View style={styles.statCard}>
-          <Text style={[styles.statNum, { color: '#22C55E' }]}>{stats.completedCount}</Text>
-          <Text style={styles.statLabel}>Jobs Done</Text>
+          <Text style={[styles.statNum, { color: colors.semantic.success }]}>{stats.completedCount}</Text>
+          <Text variant="caption" color="muted" style={styles.statLabel}>Jobs Done</Text>
         </View>
         <View style={styles.statCard}>
-          <Text style={[styles.statNum, { color: '#EF4444' }]}>{stats.cancelledCount}</Text>
-          <Text style={styles.statLabel}>Cancel</Text>
+          <Text style={[styles.statNum, { color: colors.semantic.danger }]}>{stats.cancelledCount}</Text>
+          <Text variant="caption" color="muted" style={styles.statLabel}>Cancel</Text>
         </View>
         <View style={styles.statCard}>
-          <Text style={[styles.statNum, { color: '#22C55E', fontSize: 14 }]}>
+          <Text style={[styles.statNum, { color: colors.semantic.success, fontSize: 14 }]}>
             Rs. {stats.totalEarnings.toLocaleString()}
           </Text>
-          <Text style={styles.statLabel}>Aapki Kamai</Text>
+          <Text variant="caption" color="muted" style={styles.statLabel}>Aapki Kamai</Text>
         </View>
         {/* Platform share — muted so it's clearly informational */}
         <View style={[styles.statCard, styles.statCardMuted]}>
-          <Text style={[styles.statNum, { color: '#A09DB0', fontSize: 14 }]}>
+          <Text style={[styles.statNum, { color: colors.text.muted, fontSize: 14 }]}>
             Rs. {stats.totalCommission.toLocaleString()}
           </Text>
-          <Text style={[styles.statLabel, { color: '#C0BED0' }]}>Platform Ka Hissa</Text>
+          <Text variant="caption" color="muted" style={styles.statLabel}>Platform Ka Hissa</Text>
         </View>
       </View>
 
       {/* ── Job list ────────────────────────── */}
-      {jobs.length === 0 ? (
-        <View style={styles.empty}>
-          <Text style={styles.emptyIcon}>📋</Text>
-          <Text style={styles.emptyTitle}>Is waqt koi history nahi</Text>
-        </View>
+      {error ? (
+        <ErrorState message={error} onRetry={() => { setError(null); fetchJobs(); }} />
+      ) : jobs.length === 0 ? (
+        <EmptyState icon="📋" title="Is waqt koi history nahi" />
       ) : (
         <FlatList
           data={jobs}
           keyExtractor={item => item.id}
-          contentContainerStyle={{ padding: 16 }}
+          contentContainerStyle={{ padding: spacing.lg }}
           removeClippedSubviews
           initialNumToRender={10}
           maxToRenderPerBatch={10}
@@ -317,74 +310,18 @@ export default function WorkerHistoryScreen() {
           onEndReachedThreshold={0.4}
           ListFooterComponent={
             loadingMore ? (
-              <ActivityIndicator color="#F5A623" style={{ marginVertical: 16 }} />
+              <ActivityIndicator color={colors.brand.default} style={{ marginVertical: spacing.lg }} />
             ) : null
           }
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
               onRefresh={handleRefresh}
-              tintColor="#F5A623"
+              tintColor={colors.brand.default}
+              colors={[colors.brand.default]}
             />
           }
-          renderItem={({ item }) => {
-            const commissionPct = item.price > 0
-              ? Math.round(((item.commission_amount || 0) / item.price) * 100)
-              : 0;
-            return (
-              <View style={styles.card}>
-                <View style={styles.cardRow}>
-                  <View style={styles.custAvatar}>
-                    <Text style={styles.custAvatarText}>
-                      {item.customer?.name?.[0]?.toUpperCase()}
-                    </Text>
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.custName}>{item.customer?.name}</Text>
-                    {item.sub_service_name ? (
-                      <Text style={styles.serviceName}>🔧 {item.sub_service_name}</Text>
-                    ) : null}
-                    <Text style={styles.address}>📍 {item.address}</Text>
-                    {item.status === 'completed' && item.worker_earning > 0 && (
-                      <>
-                        <Text style={styles.earning}>
-                          💰 Rs. {item.worker_earning} mila
-                        </Text>
-                        {item.commission_amount > 0 && (
-                          <Text style={styles.commission}>
-                            Platform: Rs. {item.commission_amount} ({commissionPct}%)
-                          </Text>
-                        )}
-                      </>
-                    )}
-                    <Text style={styles.date}>
-                      {new Date(item.created_at).toLocaleDateString('en-PK', {
-                        day: 'numeric', month: 'short', year: 'numeric',
-                      })}
-                    </Text>
-                  </View>
-                  <View style={[
-                    styles.badge,
-                    { backgroundColor: item.status === 'completed' ? '#DCFCE7' : '#FEE2E2' },
-                  ]}>
-                    <Text style={[
-                      styles.badgeText,
-                      { color: item.status === 'completed' ? '#22C55E' : '#EF4444' },
-                    ]}>
-                      {item.status === 'completed' ? '✔ Done' : '✗ Cancel'}
-                    </Text>
-                  </View>
-                </View>
-                {item.rating > 0 && (
-                  <View style={styles.ratingRow}>
-                    <Text style={styles.ratingText}>
-                      Customer rating: {'★'.repeat(item.rating)}{'☆'.repeat(5 - item.rating)}
-                    </Text>
-                  </View>
-                )}
-              </View>
-            );
-          }}
+          renderItem={renderHistoryItem}
         />
       )}
     </View>
@@ -392,87 +329,34 @@ export default function WorkerHistoryScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F6F2' },
+  container: { flex: 1, backgroundColor: colors.surface.background },
+  loadingFill: { flex: 1, backgroundColor: colors.surface.background },
   header: {
-    paddingHorizontal: 20, paddingTop: 55, paddingBottom: 10, backgroundColor: '#1C1C2E',
+    paddingHorizontal: spacing.xl, paddingTop: 55, paddingBottom: spacing.sm,
+    backgroundColor: colors.surface.dark,
   },
-  title: { fontSize: 22, fontWeight: '800', color: '#fff' },
 
   // Tab bar
   tabBar: {
-    flexDirection: 'row', backgroundColor: '#1C1C2E',
-    paddingHorizontal: 16, paddingBottom: 0,
+    flexDirection: 'row', backgroundColor: colors.surface.dark,
+    paddingHorizontal: spacing.lg, paddingBottom: 0,
   },
-  tabItem: { flex: 1, alignItems: 'center', paddingVertical: 12 },
-  tabLabel: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.4)' },
-  tabLabelActive: { color: '#F5A623', fontWeight: '800' },
+  tabItem: { flex: 1, alignItems: 'center', paddingVertical: spacing.md },
   tabUnderline: {
-    position: 'absolute', bottom: 0, left: 8, right: 8, height: 2,
-    backgroundColor: '#F5A623', borderRadius: 2,
+    position: 'absolute', bottom: 0, left: spacing.sm, right: spacing.sm, height: 2,
+    backgroundColor: colors.brand.default, borderRadius: 2,
   },
-
-  // ── FEATURE 1: Earnings breakdown styles ──────────────────────────────
-  earningsSection: {
-    backgroundColor: '#1C1C2E',
-    paddingHorizontal: 12, paddingBottom: 16,
-    borderBottomLeftRadius: 24, borderBottomRightRadius: 24,
-  },
-  earningsSectionTitle: {
-    fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.4)',
-    marginBottom: 8, marginLeft: 2, letterSpacing: 0.5,
-  },
-  earningsRow: { flexDirection: 'row', gap: 8 },
-  earningsCard: {
-    flex: 1, backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 14, padding: 12, alignItems: 'center',
-    minHeight: 58, justifyContent: 'center',
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)',
-  },
-  earningsCardHighlight: {
-    backgroundColor: '#F5A623',
-    borderColor: '#F5A623',
-  },
-  earningsCardLabel: {
-    fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.5)',
-    marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.4,
-  },
-  earningsCardAmount: {
-    fontSize: 13, fontWeight: '800', color: '#fff',
-  },
-  // ─────────────────────────────────────────────────────────────────────
 
   // Stats
-  statsRow: { flexDirection: 'row', gap: 8, padding: 12 },
+  statsRow: { flexDirection: 'row', gap: spacing.sm, padding: spacing.md },
   statCard: {
-    flex: 1, backgroundColor: '#fff', borderRadius: 12, padding: 10, alignItems: 'center',
+    flex: 1, backgroundColor: colors.surface.card, borderRadius: 12, padding: spacing.sm, alignItems: 'center',
     shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 6, elevation: 2,
   },
-  statCardMuted: { backgroundColor: '#F7F6F2' },
-  statNum: { fontSize: 16, fontWeight: '800', color: '#F5A623', marginBottom: 2 },
-  statLabel: { fontSize: 9, color: '#A09DB0', fontWeight: '600', textAlign: 'center' },
+  statCardMuted: { backgroundColor: colors.surface.background },
+  statNum: { fontSize: 16, fontWeight: '800', color: colors.brand.default, marginBottom: 2 },
+  statLabel: { fontSize: 9, textAlign: 'center' },
 
-  // Cards
-  card: {
-    backgroundColor: '#fff', borderRadius: 16, padding: 14, marginBottom: 10,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 6, elevation: 2,
-  },
-  cardRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  custAvatar: {
-    width: 42, height: 42, borderRadius: 21, backgroundColor: '#1C1C2E',
-    alignItems: 'center', justifyContent: 'center',
-  },
-  custAvatarText: { color: '#fff', fontWeight: '800', fontSize: 16 },
-  custName: { fontSize: 14, fontWeight: '700', color: '#1C1C2E', marginBottom: 2 },
-  serviceName: { fontSize: 12, color: '#6B6980', marginBottom: 2 },
-  address: { fontSize: 11, color: '#6B6980', marginBottom: 2 },
-  earning: { fontSize: 12, color: '#22C55E', fontWeight: '700', marginBottom: 1 },
-  commission: { fontSize: 11, color: '#A09DB0', marginBottom: 2 },
-  date: { fontSize: 11, color: '#A09DB0' },
-  badge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, alignSelf: 'flex-start' },
-  badgeText: { fontSize: 11, fontWeight: '700' },
-  ratingRow: { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#F0EEE8' },
-  ratingText: { fontSize: 12, color: '#F5A623', fontWeight: '600' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  emptyIcon: { fontSize: 48, marginBottom: 12 },
-  emptyTitle: { fontSize: 16, fontWeight: '700', color: '#1C1C2E' },
+  emptyIcon: { fontSize: 48, marginBottom: spacing.md },
 });

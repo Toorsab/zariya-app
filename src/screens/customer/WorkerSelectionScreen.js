@@ -1,17 +1,28 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
-  View, Text, TouchableOpacity, StyleSheet,
-  ActivityIndicator, FlatList
+  View, StyleSheet, FlatList
 } from 'react-native';
 import { supabase } from '../../lib/supabase';
-import { handleSupabaseError } from '../../utils/errors';
+import { logSupabaseError } from '../../utils/errors';
 import { fetchServices, getServiceMeta } from '../../lib/services';
+import { Text, Card, LoadingState, ErrorState, EmptyState } from '../../components/ui';
+import ScreenHeader from '../../components/ScreenHeader';
+import OfflineBanner from '../../components/OfflineBanner';
+import WorkerListItem from '../../components/customer/WorkerListItem';
+import { colors, spacing, radii } from '../../theme/tokens';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
+import { useAuth } from '../../context/AuthContext';
 
 export default function WorkerSelectionScreen({ route, navigation }) {
   const { serviceType, selectedSubServices = [] } = route.params || {};
+  const { profile } = useAuth();
+  const { track, reportLoaded } = useScreenTracking('WorkerSelection', { service_type: serviceType });
   const [workers, setWorkers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [services, setServices] = useState([]);
+  // Surfaces a retry option inline when the fetch fails, instead of a
+  // transient Alert with no way to retry without leaving the screen.
+  const [error, setError] = useState(null);
 
   const totalPrice = selectedSubServices.reduce((sum, s) => sum + (s.price || 0), 0);
 
@@ -23,93 +34,132 @@ export default function WorkerSelectionScreen({ route, navigation }) {
 
   const fetchWorkers = async () => {
     setLoading(true);
-    const { data, error } = await supabase
+    setError(null);
+    // is_verified is a HARD filter (matches selectBestWorker's auto-assign
+    // logic) — an unverified worker (CNIC not yet approved by admin) should
+    // never be selectable by a customer, manually or automatically.
+    // city_id is the same tier (C1 fix) — same fail-open-with-warning
+    // behavior as selectBestWorker() when the customer has no city_id yet.
+    if (!profile?.city_id) {
+      logSupabaseError(
+        { message: 'WorkerSelectionScreen: customer has no city_id — city filter skipped' },
+        'fetchWorkers'
+      );
+    }
+    let query = supabase
       .from('profiles')
-      .select('id, name, phone, service_type, is_verified, is_available, avg_rating, city')
+      .select('id, name, service_type, is_verified, is_available, avg_rating, city, city_id')
       .eq('role', 'worker')
       .eq('service_type', serviceType)
-      .eq('is_available', true);
+      .eq('is_available', true)
+      .eq('is_verified', true);
+    if (profile?.city_id) {
+      query = query.eq('city_id', profile.city_id);
+    }
+    const { data, error } = await query;
     setLoading(false);
-    if (handleSupabaseError(error, 'Workers list load karte waqt')) return;
+    // UX FIX: inline retry instead of Alert for this list fetch.
+    if (logSupabaseError(error, 'Workers list load karte waqt')) {
+      setError('Workers load nahi ho sakay. Internet check karein.');
+      reportLoaded({ result: 'error' });
+      return;
+    }
     setWorkers(data || []);
+    reportLoaded({ result: 'success', worker_count: (data || []).length });
   };
 
-  const selectWorker = (worker) => {
+  const viewWorkerProfile = useCallback((worker) => {
+    track('worker_profile_viewed', { worker_id: worker.id, service_type: serviceType });
+    navigation.navigate('WorkerPublicProfile', {
+      worker,
+      selectedSubServices,
+      startAtStep: 2,
+    });
+  }, [navigation, selectedSubServices, serviceType, track]);
+
+  const selectWorker = useCallback((worker) => {
+    track('worker_selected', {
+      worker_id: worker.id,
+      service_type: serviceType,
+      avg_rating: worker.avg_rating ?? null,
+    });
     navigation.navigate('Booking', {
       worker,
       preSelectedSubServices: selectedSubServices,
       startAtStep: 2,
     });
-  };
+  }, [navigation, selectedSubServices, serviceType, track]);
 
   const meta = getServiceMeta(services, serviceType);
 
+  // UX-only: sort for DISPLAY ORDER by rating so the best-reviewed worker
+  // appears first — this reorders the already-fetched array, it does not
+  // change what's fetched or how selectWorker/booking behaves.
+  // NOTE: distance isn't part of this comparison — this screen's current
+  // query/params don't include the customer's location or worker
+  // coordinates, so a real distance figure isn't available here without
+  // adding a new data source, which is outside a UX-only pass. Flagging
+  // this rather than fabricating a number.
+  const sortedWorkers = [...workers].sort((a, b) => (b.avg_rating || 0) - (a.avg_rating || 0));
+  const topRatedId = sortedWorkers[0]?.id;
+
+  // PERFORMANCE: stable renderItem reference (was an inline arrow function
+  // recreated every render) + the row itself is now a React.memo'd
+  // component (WorkerListItem), so unaffected rows skip re-rendering.
+  const renderWorkerItem = useCallback(({ item }) => (
+    <WorkerListItem
+      item={item}
+      isTopRated={item.id === topRatedId && item.avg_rating > 0}
+      accentColor={meta.accent}
+      onSelect={selectWorker}
+      onViewProfile={viewWorkerProfile}
+    />
+  ), [topRatedId, meta.accent, selectWorker, viewWorkerProfile]);
+
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text style={styles.backBtn}>← Wapas</Text>
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Worker Select Karein</Text>
-        <View style={{ width: 60 }} />
-      </View>
+      <ScreenHeader title="Worker Select Karein" onBack={() => navigation.goBack()} />
+      <OfflineBanner />
 
-      <View style={styles.summaryCard}>
-        <Text style={styles.summaryTitle}>{meta.icon} {selectedSubServices.length} Kaam Select Kiye</Text>
-        <Text style={styles.summaryNames} numberOfLines={2}>
+      <Card style={styles.summaryCard}>
+        <Text variant="bodyStrong" style={styles.summaryTitle}>
+          {meta.icon} {selectedSubServices.length} Kaam Select Kiye
+        </Text>
+        <Text variant="caption" color="secondary" numberOfLines={2} style={styles.summaryNames}>
           {selectedSubServices.map(s => s.name).join(' + ')}
         </Text>
-        <Text style={[styles.summaryPrice, { color: meta.accent }]}>Total: Rs. {totalPrice}</Text>
-      </View>
+        <Text variant="h3" style={{ color: meta.accent }}>Total: Rs. {totalPrice}</Text>
+      </Card>
 
       {loading ? (
-        <ActivityIndicator color={meta.accent} size="large" style={{ marginTop: 40 }} />
+        <LoadingState fullScreen={false} color={meta.accent} message="Workers dhoonde ja rahe hain..." />
+      ) : error ? (
+        <ErrorState fullScreen={false} message={error} onRetry={fetchWorkers} />
       ) : (
         <FlatList
-          data={workers}
+          data={sortedWorkers}
           keyExtractor={item => item.id}
-          contentContainerStyle={{ padding: 16 }}
+          contentContainerStyle={{ padding: spacing.lg }}
           removeClippedSubviews
           initialNumToRender={10}
           maxToRenderPerBatch={10}
           windowSize={5}
           ListHeaderComponent={
-            <Text style={styles.listHeader}>{workers.length} workers available</Text>
+            <Text variant="caption" color="muted" style={styles.listHeader}>
+              {sortedWorkers.length} workers available
+            </Text>
           }
           ListEmptyComponent={
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyIcon}>😔</Text>
-              <Text style={styles.emptyTitle}>Abhi koi worker nahi</Text>
-              <Text style={styles.emptyDesc}>Thodi dair baad dobara check karein</Text>
-            </View>
+            <EmptyState
+              fullScreen={false}
+              icon="😔"
+              title="Abhi koi worker nahi"
+              desc="Thodi dair baad dobara check karein"
+              actionLabel="← Wapas Jayein"
+              onAction={() => navigation.goBack()}
+            />
           }
-          renderItem={({ item }) => (
-            <View style={styles.workerCard}>
-              <View style={styles.workerAvatar}>
-                <Text style={styles.avatarText}>{item.name?.[0]?.toUpperCase()}</Text>
-              </View>
-              <View style={styles.workerInfo}>
-                <View style={styles.workerNameRow}>
-                  <Text style={styles.workerName}>{item.name}</Text>
-                  {item.is_verified && (
-                    <View style={styles.verifiedBadge}>
-                      <Text style={styles.verifiedBadgeText}>✓ Verified</Text>
-                    </View>
-                  )}
-                </View>
-                <Text style={styles.workerPhone}>📞 {item.phone}</Text>
-                <View style={styles.availBadge}>
-                  <View style={styles.availDot} />
-                  <Text style={styles.availText}>Available</Text>
-                </View>
-              </View>
-              <TouchableOpacity
-                style={[styles.bookBtn, { backgroundColor: meta.accent }]}
-                onPress={() => selectWorker(item)}>
-                <Text style={styles.bookBtnText}>Select →</Text>
-              </TouchableOpacity>
-            </View>
-          )}
+          renderItem={renderWorkerItem}
         />
       )}
     </View>
@@ -117,44 +167,14 @@ export default function WorkerSelectionScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F6F2' },
-  header: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingHorizontal: 16, paddingTop: 55, paddingBottom: 16, backgroundColor: '#1C1C2E',
-  },
-  backBtn: { color: '#F5A623', fontSize: 14, fontWeight: '600' },
-  headerTitle: { color: '#fff', fontSize: 16, fontWeight: '800' },
-  summaryCard: {
-    backgroundColor: '#fff', margin: 16, marginBottom: 0, borderRadius: 14, padding: 14,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 4, elevation: 1,
-  },
-  summaryTitle: { fontSize: 14, fontWeight: '800', color: '#1C1C2E', marginBottom: 4 },
-  summaryNames: { fontSize: 12, color: '#6B6980', marginBottom: 6 },
-  summaryPrice: { fontSize: 15, fontWeight: '800' },
-  listHeader: { fontSize: 12, color: '#A09DB0', fontWeight: '600', marginBottom: 12 },
-  workerCard: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff',
-    borderRadius: 16, padding: 14, marginBottom: 10,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 2,
-  },
-  workerAvatar: {
-    width: 48, height: 48, borderRadius: 24, backgroundColor: '#F5A623',
-    alignItems: 'center', justifyContent: 'center', marginRight: 12,
-  },
-  avatarText: { color: '#fff', fontWeight: '800', fontSize: 20 },
-  workerInfo: { flex: 1 },
-  workerNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  workerName: { fontSize: 15, fontWeight: '700', color: '#1C1C2E' },
-  verifiedBadge: { backgroundColor: '#DCFCE7', borderRadius: 20, paddingHorizontal: 7, paddingVertical: 2 },
-  verifiedBadgeText: { color: '#22C55E', fontSize: 11, fontWeight: '700' },
-  workerPhone: { fontSize: 12, color: '#6B6980', marginTop: 2 },
-  availBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
-  availDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#22C55E' },
-  availText: { fontSize: 11, color: '#22C55E', fontWeight: '600' },
-  bookBtn: { borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10 },
-  bookBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
-  emptyCard: { backgroundColor: '#fff', borderRadius: 16, padding: 32, alignItems: 'center', marginTop: 20 },
-  emptyIcon: { fontSize: 40, marginBottom: 12 },
-  emptyTitle: { fontSize: 16, fontWeight: '700', color: '#1C1C2E', marginBottom: 4 },
-  emptyDesc: { fontSize: 13, color: '#A09DB0' },
+  container: { flex: 1, backgroundColor: colors.surface.background },
+  summaryCard: { margin: spacing.lg, marginBottom: 0, padding: spacing.md },
+  summaryTitle: { marginBottom: spacing.xs },
+  summaryNames: { marginBottom: spacing.xs },
+  listHeader: { marginBottom: spacing.md },
+  loadingWrap: { alignItems: 'center', marginTop: 60 },
+  retryBtn: { borderRadius: radii.md, paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
+  backBtn: { paddingVertical: spacing.sm },
+  emptyCard: { padding: spacing.xxl, alignItems: 'center', marginTop: spacing.xl },
+  emptyIcon: { fontSize: 40, marginBottom: spacing.md },
 });

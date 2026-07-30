@@ -1,0 +1,67 @@
+import React from 'react';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text, Card, LoadingState, ErrorState, EmptyState } from '../ui';
+import { colors, spacing, radii } from '../../theme/tokens';
+
+const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function formatDayMonthYear(dateStr) {
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return '';
+  return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+export default function ReviewsCard({ reviews, reviewsLoading, reviewsError, onRetry, avgRating, showAllReviews, onToggleShowAll }) {
+  return (
+    <Card variant="dark" style={styles.card}>
+      <View style={styles.cardHeader}>
+        <Text style={styles.cardLabel}>REVIEWS</Text>
+        {reviews.length > 0 && (
+          <View style={styles.ratingPill}>
+            <Text style={styles.ratingPillText}>★ {avgRating} · {reviews.length} reviews</Text>
+          </View>
+        )}
+      </View>
+
+      {reviewsLoading ? (
+        <LoadingState fullScreen={false} />
+      ) : reviewsError ? (
+        <ErrorState fullScreen={false} message="Reviews load nahi ho sakin" onRetry={onRetry} />
+      ) : reviews.length === 0 ? (
+        <EmptyState fullScreen={false} icon="⭐" title="Abhi koi review nahi" desc="Kaam karo aur reviews aayen ge" />
+      ) : (
+        <>
+          {(showAllReviews ? reviews : reviews.slice(0, 2)).map((r, idx) => (
+            <View key={idx} style={styles.reviewCard}>
+              <View style={styles.reviewTop}>
+                <Text style={styles.reviewStars}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</Text>
+                {!!r.rated_at && <Text style={styles.reviewDate}>{formatDayMonthYear(r.rated_at)}</Text>}
+              </View>
+              {!!r.rating_comment?.trim() && <Text style={styles.reviewComment}>{r.rating_comment}</Text>}
+            </View>
+          ))}
+          {reviews.length > 2 && (
+            <TouchableOpacity style={styles.seeAllBtn} onPress={onToggleShowAll}>
+              <Text style={styles.seeAllBtnText}>{showAllReviews ? '▲ Kam Dikhao' : `▼ Sab dekhein (${reviews.length})`}</Text>
+            </TouchableOpacity>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { marginHorizontal: spacing.lg, marginTop: spacing.md },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
+  cardLabel: { fontSize: 11, fontWeight: '700', color: colors.text.muted, letterSpacing: 1, textTransform: 'uppercase' },
+  ratingPill: { backgroundColor: colors.brand.light + '1F', borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  ratingPillText: { color: colors.brand.default, fontSize: 12, fontWeight: '700' },
+  reviewCard: { backgroundColor: colors.surface.dark, borderRadius: radii.md, padding: spacing.md, marginBottom: spacing.sm, borderWidth: 1, borderColor: colors.surface.darkAlt },
+  reviewTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xs },
+  reviewStars: { color: colors.brand.default, fontSize: 13 },
+  reviewDate: { fontSize: 11, color: colors.text.muted },
+  reviewComment: { fontSize: 13, color: colors.text.invertedSecondary, lineHeight: 19 },
+  seeAllBtn: { backgroundColor: colors.brand.light + '1F', borderRadius: radii.pill, padding: spacing.md, alignItems: 'center', marginTop: spacing.xs, borderWidth: 1, borderColor: colors.brand.default + '4D' },
+  seeAllBtnText: { color: colors.brand.default, fontWeight: '700', fontSize: 13 },
+  emptyHint: { fontSize: 13, color: colors.text.secondary, fontStyle: 'italic', lineHeight: 20 },
+});

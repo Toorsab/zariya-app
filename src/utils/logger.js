@@ -7,12 +7,18 @@
  * with noisy console output, while real failures are still visible if you
  * connect a device log viewer.
  *
+ * error() also reports to Sentry (see App.js for Sentry.init) — this is the
+ * one place every handleSupabaseError/logSupabaseError/safeSupabaseCall call
+ * across the app already funnels through, so hooking in here gives Sentry
+ * coverage of real app errors without touching every call site individually.
+ *
  * Usage:
  *   import { logger } from '../utils/logger';
  *   logger.info('Fetched bookings', bookings.length);
  *   logger.warn('Push token missing, skipping registration');
  *   logger.error('Booking insert failed', error);
  */
+import * as Sentry from '@sentry/react-native';
 
 const isDev = typeof __DEV__ !== 'undefined' ? __DEV__ : true;
 
@@ -32,5 +38,13 @@ export const logger = {
   // want surfaced in a connected device log or crash reporting pipeline.
   error: (...args) => {
     console.error(...format('ERROR', args));
+    try {
+      Sentry.captureMessage(
+        args.map(a => (typeof a === 'string' ? a : JSON.stringify(a))).join(' '),
+        'error'
+      );
+    } catch (_) {
+      // Never let Sentry reporting itself break the app.
+    }
   },
 };

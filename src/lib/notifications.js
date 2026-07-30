@@ -3,6 +3,7 @@ import * as Device from 'expo-device';
 import { Platform } from 'react-native';
 import { supabase } from './supabase';
 import { logSupabaseError } from '../utils/errors';
+import { colors } from '../theme/tokens';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -13,7 +14,10 @@ Notifications.setNotificationHandler({
 });
 
 export async function registerForPushNotifications(userId) {
-  if (!Device.isDevice) return null;
+  if (!Device.isDevice) {
+    logSupabaseError({ message: 'Not a physical device — push tokens not available' }, 'Push setup');
+    return null;
+  }
   try {
     const { status: existingStatus } = await Notifications.getPermissionsAsync();
     let finalStatus = existingStatus;
@@ -21,26 +25,43 @@ export async function registerForPushNotifications(userId) {
       const { status } = await Notifications.requestPermissionsAsync();
       finalStatus = status;
     }
-    if (finalStatus !== 'granted') return null;
+    if (finalStatus !== 'granted') {
+      logSupabaseError({ message: `Permission not granted: ${finalStatus}` }, 'Push permission');
+      return null;
+    }
 
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {
         name: 'Zariya Notifications',
         importance: Notifications.AndroidImportance.MAX,
         vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#F5A623',
+        lightColor: colors.brand.default,
         sound: 'default',
       });
     }
 
     let token = null;
-    try {
-      const tokenData = await Notifications.getExpoPushTokenAsync({
-        projectId: '31393b99-fb05-4953-8a83-e386cedee2c5',
-      });
-      token = tokenData.data;
-    } catch (tokenErr) {
-      logSupabaseError({ message: tokenErr?.message }, 'Push token fetch (normal in emulator)');
+    // Retry up to 3 times — network may be slow on first app open
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const tokenData = await Notifications.getExpoPushTokenAsync({
+          projectId: '31393b99-fb05-4953-8a83-e386cedee2c5',
+        });
+        token = tokenData.data;
+        break; // success
+      } catch (tokenErr) {
+        logSupabaseError(
+          { message: `Attempt ${attempt}/3: ${tokenErr?.message}` },
+          'Push token fetch'
+        );
+        if (attempt < 3) {
+          await new Promise(r => setTimeout(r, 2000 * attempt)); // wait 2s, 4s
+        }
+      }
+    }
+
+    if (!token) {
+      logSupabaseError({ message: 'All 3 attempts failed — push token not obtained' }, 'Push token');
       return null;
     }
 

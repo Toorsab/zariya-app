@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import { logSupabaseError } from '../utils/errors';
 import { retryAsync } from '../utils/retry';
+import { colors } from '../theme/tokens';
 
 // ─────────────────────────────────────────────────────────
 // In-memory cache  (10 minutes per app session)
@@ -11,9 +12,9 @@ const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
 // Used only when DB is unreachable AND cache is cold
 export const FALLBACK_SERVICES = [
-  { service_type: 'electrician', display_name: 'Electrician', icon: '⚡', color_hex: '#FEF3DC', accent_hex: '#F5A623', sort_order: 0, is_active: true },
-  { service_type: 'plumber',     display_name: 'Plumber',     icon: '🔧', color_hex: '#DBEAFE', accent_hex: '#3B82F6', sort_order: 1, is_active: true },
-  { service_type: 'ac_technician', display_name: 'AC Technician', icon: '❄️', color_hex: '#DCFCE7', accent_hex: '#22C55E', sort_order: 2, is_active: true },
+  { service_type: 'electrician', display_name: 'Electrician', icon: '⚡', color_hex: colors.brand.light, accent_hex: colors.brand.default, sort_order: 0, is_active: true },
+  { service_type: 'plumber',     display_name: 'Plumber',     icon: '🔧', color_hex: colors.semantic.infoLight, accent_hex: colors.semantic.info, sort_order: 1, is_active: true },
+  { service_type: 'ac_technician', display_name: 'AC Technician', icon: '❄️', color_hex: colors.semantic.successLight, accent_hex: colors.semantic.success, sort_order: 2, is_active: true },
 ];
 
 /**
@@ -91,7 +92,7 @@ export function getServiceMeta(services, serviceType) {
     key:    serviceType || 'unknown',
     label:  serviceType ? serviceType.replace(/_/g, ' ') : 'Service',
     icon:   '🔧',
-    color:  '#F7F6F2',
-    accent: '#F5A623',
+    color:  colors.surface.background,
+    accent: colors.brand.default,
   };
 }

@@ -1,25 +1,41 @@
 import { createClient } from '@supabase/supabase-js';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { secureStorage } from './secureStorage';
 
-const supabaseUrl = 'https://bzsnijnvmxosytqzunxp.supabase.co';
-const supabaseAnonKey = 'sb_publishable_YILJuUIiRdIhppgrCra5pA_D5Lpn9ZA';
+// SECURITY HARDENING: moved out of hardcoded source into .env (see
+// .env.example for the required keys) — same values, only the source
+// changed. See .env's comment for why these two specific keys are
+// public-by-design (anon key + RLS, public Mapbox token) rather than secrets.
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+
+// Custom fetch with separate timeouts for uploads vs regular requests
+const customFetch = (url, options = {}) => {
+  const controller = new AbortController();
+  // Photo uploads need more time — 60s for uploads, 15s for everything else
+  // ArrayBuffer is used for all storage uploads (Blob causes issues on Android)
+  const isUpload = options.method === 'POST' && options.body instanceof ArrayBuffer;
+  const timeout = setTimeout(
+    () => controller.abort(),
+    isUpload ? 60000 : 15000
+  );
+  return fetch(url, { ...options, signal: controller.signal })
+    .finally(() => clearTimeout(timeout));
+};
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
-    storage: AsyncStorage,
+    storage: secureStorage,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
-    // Faster token refresh — don't wait 10s before giving up
-    flowType: 'pkce',
+    // pkce removed — conflicts with Supabase Realtime WebSocket connections
   },
   global: {
-    // 8s request timeout — default is unlimited which causes infinite hang
-    fetch: (url, options = {}) => {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 8000);
-      return fetch(url, { ...options, signal: controller.signal })
-        .finally(() => clearTimeout(timeout));
+    fetch: customFetch,
+  },
+  realtime: {
+    params: {
+      eventsPerSecond: 10,
     },
   },
 });

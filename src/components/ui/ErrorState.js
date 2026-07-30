@@ -1,0 +1,41 @@
+import React from 'react';
+import { View, StyleSheet } from 'react-native';
+import Text from './Text';
+import Button from './Button';
+import { colors, spacing, radii } from '../../theme/tokens';
+
+// Usage: <ErrorState onRetry={fetchBookings} />
+//        <ErrorState message="Bookings load nahi ho saki" onRetry={fetchBookings} />
+//        <ErrorState fullScreen={false} onRetry={...} />  — inline, e.g. below a
+//                                                            partially-loaded list
+//
+// Standardizes the "fetch failed" state. Previously most screens either
+// silently failed (blank screen) or popped Alert.alert(error.message) —
+// this is the shared inline replacement: a message + a Retry button that
+// re-runs the same fetch the screen already had, nothing more.
+export default function ErrorState({
+  message = 'Kuch masla ho gaya',
+  icon = '⚠️',
+  onRetry,
+  fullScreen = true,
+}) {
+  return (
+    <View style={fullScreen ? styles.fullScreen : styles.inline}>
+      <Text style={styles.icon}>{icon}</Text>
+      <Text variant="body" color="secondary" style={styles.message}>{message}</Text>
+      {!!onRetry && (
+        <Button variant="secondary" fullWidth={false} size="sm" onPress={onRetry} style={styles.retryBtn}>
+          🔄 Dobara Koshish Karein
+        </Button>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fullScreen: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface.background, padding: spacing.xxl },
+  inline: { alignItems: 'center', justifyContent: 'center', padding: spacing.xl, backgroundColor: colors.surface.card, borderRadius: radii.lg, marginVertical: spacing.md },
+  icon: { fontSize: 36, marginBottom: spacing.sm },
+  message: { textAlign: 'center', marginBottom: spacing.lg },
+  retryBtn: { paddingHorizontal: spacing.xl },
+});

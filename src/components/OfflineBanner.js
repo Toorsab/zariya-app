@@ -1,6 +1,7 @@
 import React from 'react';
-import { View, Text, StyleSheet, Animated } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { useNetworkStatus } from '../utils/network';
+import { colors, spacing } from '../theme/tokens';
 
 // Drop this component at the top of any screen that needs offline awareness.
 // It auto-shows/hides — zero props needed.
@@ -19,14 +20,14 @@ export default function OfflineBanner() {
 
 const styles = StyleSheet.create({
   banner: {
-    backgroundColor: '#1C1C2E',
+    backgroundColor: colors.surface.dark,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    gap: 8,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm + 2,
+    gap: spacing.sm,
     zIndex: 999,
   },
   icon: { fontSize: 14 },
-  text: { color: '#fff', fontSize: 12, fontWeight: '600', flex: 1 },
+  text: { color: colors.text.inverse, fontSize: 12, fontWeight: '600', flex: 1 },
 });

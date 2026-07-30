@@ -1,0 +1,32 @@
+import React from 'react';
+import { View, Switch, StyleSheet } from 'react-native';
+import { Text } from '../ui';
+import { colors, spacing, radii } from '../../theme/tokens';
+
+export default function AvailabilityCard({ available, onToggle }) {
+  return (
+    <View style={[styles.card, available ? styles.on : styles.off]}>
+      <View>
+        <Text variant="bodyStrong">{available ? '🟢 Online Hoon' : '⚫ Offline Hoon'}</Text>
+        <Text variant="caption" color="secondary">
+          {available ? 'Kaam mil raha hai' : 'Abhi kaam nahi chahiye'}
+        </Text>
+      </View>
+      <Switch
+        value={available}
+        onValueChange={onToggle}
+        trackColor={{ false: colors.surface.border, true: colors.semantic.success }}
+        thumbColor={colors.text.inverse}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    margin: spacing.lg, borderRadius: radii.xl, padding: spacing.lg,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+  },
+  on: { backgroundColor: colors.semantic.successLight, borderWidth: 1, borderColor: colors.semantic.success + '55' },
+  off: { backgroundColor: colors.surface.cardAlt, borderWidth: 1, borderColor: colors.surface.border },
+});

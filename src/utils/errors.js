@@ -1,6 +1,35 @@
 import { Alert } from 'react-native';
 import { logger } from './logger';
 
+// SECURITY HARDENING: raw backend error text (Postgres constraint names,
+// RLS policy details, internal column names, stack-trace-ish messages) was
+// being shown directly to users via Alert.alert(error.message). This maps
+// the common, genuinely-useful Supabase Auth messages to friendly copy
+// (so login/signup failures don't get LESS clear), and falls back to one
+// generic message for anything else — so unexpected backend/DB error
+// internals never reach the screen.
+const KNOWN_MESSAGE_MAP = [
+  [/invalid login credentials/i, 'Email/phone ya password ghalat hai.'],
+  [/email not confirmed/i, 'Pehle apna email confirm karein.'],
+  [/user already registered/i, 'Yeh account pehle se maujood hai.'],
+  [/already registered/i, 'Yeh account pehle se maujood hai.'],
+  [/password should be at least/i, 'Password kam az kam 8 characters ka hona chahiye.'],
+  [/rate limit/i, 'Thori dair mein dobara koshish karein.'],
+  [/token has expired|invalid refresh token|invalid.*token/i, 'Session khatam ho gaya, dobara login karein.'],
+  [/network request failed|failed to fetch/i, 'Internet connection check karein.'],
+];
+
+const GENERIC_FALLBACK = 'Kuch masla ho gaya, dobara koshish karein.';
+
+export function getUserFriendlyMessage(error) {
+  const raw = error?.message;
+  if (!raw) return GENERIC_FALLBACK;
+  for (const [pattern, friendly] of KNOWN_MESSAGE_MAP) {
+    if (pattern.test(raw)) return friendly;
+  }
+  return GENERIC_FALLBACK;
+}
+
 /**
  * Centralized handler for Supabase response errors.
  * Call this right after every Supabase request that returns { data, error }.
@@ -15,11 +44,11 @@ import { logger } from './logger';
 export function handleSupabaseError(error, context) {
   if (!error) return false;
 
-  // Always log full error for debugging, with context of what failed.
+  // Always log the FULL raw error for debugging, with context of what
+  // failed — sanitization below only affects what the user sees in the Alert.
   logger.error(`[Supabase Error]${context ? ' ' + context + ':' : ''}`, error);
 
-  const message = error.message || 'Kuch masla ho gaya, dobara koshish karein.';
-  Alert.alert('Error', message);
+  Alert.alert('Error', getUserFriendlyMessage(error));
 
   return true;
 }

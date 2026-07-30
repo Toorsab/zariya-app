@@ -9,9 +9,9 @@ import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Text } from 'react-native';
 import { useAuth } from '../context/AuthContext';
+import { colors } from '../theme/tokens';
 
 import LoginScreen from '../screens/auth/LoginScreen';
-import RegisterScreen from '../screens/auth/RegisterScreen';
 import CustomerHomeScreen from '../screens/customer/CustomerHomeScreen';
 import CustomerBookingsScreen from '../screens/customer/CustomerBookingsScreen';
 import WorkerHomeScreen from '../screens/worker/WorkerHomeScreen';
@@ -25,9 +25,9 @@ function CustomerTabs() {
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarStyle: { backgroundColor: '#111', borderTopColor: '#222', paddingBottom: 5, height: 60 },
-        tabBarActiveTintColor: '#F5A623',
-        tabBarInactiveTintColor: '#555',
+        tabBarStyle: { backgroundColor: colors.surface.darkBg, borderTopColor: colors.surface.darkAlt, paddingBottom: 5, height: 60 },
+        tabBarActiveTintColor: colors.brand.default,
+        tabBarInactiveTintColor: colors.text.muted,
       }}>
       <Tab.Screen
         name="Home"
@@ -48,9 +48,9 @@ function WorkerTabs() {
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarStyle: { backgroundColor: '#111', borderTopColor: '#222', paddingBottom: 5, height: 60 },
-        tabBarActiveTintColor: '#F5A623',
-        tabBarInactiveTintColor: '#555',
+        tabBarStyle: { backgroundColor: colors.surface.darkBg, borderTopColor: colors.surface.darkAlt, paddingBottom: 5, height: 60 },
+        tabBarActiveTintColor: colors.brand.default,
+        tabBarInactiveTintColor: colors.text.muted,
       }}>
       <Tab.Screen
         name="Requests"
@@ -70,7 +70,6 @@ function AuthStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Login" component={LoginScreen} />
-      <Stack.Screen name="Register" component={RegisterScreen} />
     </Stack.Navigator>
   );
 }

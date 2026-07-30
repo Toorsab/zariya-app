@@ -1,0 +1,28 @@
+import React from 'react';
+import { View, TouchableOpacity, Linking, StyleSheet } from 'react-native';
+import { Text } from '../ui';
+import { colors, spacing, radii } from '../../theme/tokens';
+
+export default function BookingsWhatsAppBanner({ whatsappNumber }) {
+  return (
+    <View style={styles.banner}>
+      <Text style={styles.text}>Koi masla hua? 💬 WhatsApp pe baat karein</Text>
+      <TouchableOpacity
+        style={styles.btn}
+        onPress={() => Linking.openURL(`https://wa.me/${whatsappNumber}?text=Zariya+app+mein+madad+chahiye`)}
+      >
+        <Text style={styles.btnText}>Rabta Karein</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  banner: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    backgroundColor: colors.brand.whatsapp, borderRadius: radii.lg, padding: spacing.md, marginBottom: spacing.lg,
+  },
+  text: { color: colors.text.inverse, fontSize: 13, fontWeight: '700', flex: 1, marginRight: spacing.sm },
+  btn: { backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  btnText: { color: colors.text.inverse, fontSize: 12, fontWeight: '800' },
+});

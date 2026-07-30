@@ -1,15 +1,28 @@
 // Supabase Edge Function: send-push-notification
 //
 // Called by a Postgres trigger (see migration below) on:
-//   - bookings INSERT  → notify the assigned worker
-//   - bookings UPDATE  → notify worker (on cancellation) OR customer (on status change)
+//   - bookings INSERT  → notify the assigned worker (no-op today: worker_id
+//     is always NULL at insert since the worker-matching redesign — kept
+//     as a harmless no-op rather than removed, in case a future direct-
+//     assign path is reintroduced)
+//   - bookings UPDATE  → notify worker (on cancellation) OR customer (on
+//     status change, including the new 'unmatched' terminal state)
+//   - messages INSERT  → notify whichever party didn't send it
+//   - a pg_cron backstop (send_scheduled_booking_reminders) → notify the
+//     worker when a scheduled/future booking's time is approaching
+//   - a pg_cron batch broadcast (progress_booking_offer_batches) → notify
+//     every worker in a freshly-offered batch (type: "booking_offer")
+//   - a pg_cron movement check (check_booking_movement_progress) → notify
+//     the worker at 30 min (type: "movement_reminder") and both parties at
+//     60 min (type: "worker_removed_no_movement") if an accepted booking
+//     shows no status progress
 //
 // Expected request body (sent by the trigger via pg_net / http extension):
 //   {
-//     "type":       "INSERT" | "UPDATE",
-//     "table":      "bookings",
-//     "record":     { ...new booking row },
-//     "old_record": { ...previous row }   (only on UPDATE)
+//     "type":       "INSERT" | "UPDATE" | "scheduled_reminder" | "booking_offer",
+//     "table":      "bookings" | "messages",
+//     "record":     { ...new row } | { booking_id, worker_ids: [...] },
+//     "old_record": { ...previous row }   (only on bookings UPDATE)
 //   }
 //
 // Deploy: npx supabase functions deploy send-push-notification
@@ -21,6 +34,15 @@ const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
 
 const SUPABASE_URL       = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+// SECURITY FIX: this function is only meant to be called by our own
+// pg_net trigger (20240630_push_trigger.sql), never directly by a client —
+// but the URL itself isn't secret (stored in platform_settings, guessable
+// from the project ref), so without this check anyone who found it could
+// POST a fake { record: { worker_id: <real uuid>, address: <attacker text> } }
+// and trigger a real push notification to a real user with attacker-chosen
+// text. The trigger now sends this same secret as a header — see the
+// updated 20240630_push_trigger.sql.
+const PUSH_WEBHOOK_SECRET = Deno.env.get("PUSH_WEBHOOK_SECRET");
 
 // Status labels shown in push notification body (Urdu/Roman Urdu)
 const STATUS_LABELS: Record<string, string> = {
@@ -30,6 +52,11 @@ const STATUS_LABELS: Record<string, string> = {
   in_progress: "🔧 Kaam shuru ho gaya",
   completed:   "🎉 Kaam mukammal! Rating dein",
   cancelled:   "❌ Booking cancel ho gayi",
+  // WORKER MATCHING REDESIGN: sent when the batch-progression cron gives
+  // up (every candidate worker in range has already been offered and none
+  // accepted) — this is a customer-facing terminal state, so it needs a
+  // label here same as every other status the customer sees.
+  unmatched:   "😔 Filhal koi worker available nahi",
 };
 
 async function sendExpoPush(token: string, title: string, body: string, data?: Record<string, string>) {
@@ -38,26 +65,54 @@ async function sendExpoPush(token: string, title: string, body: string, data?: R
     return;
   }
 
-  const res = await fetch(EXPO_PUSH_URL, {
-    method: "POST",
-    headers: {
-      "Accept": "application/json",
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      to:       token,
-      title,
-      body,
-      sound:    "default",
-      priority: "high",
-      data:     data ?? {},
-      channelId: "default",
-    }),
-  });
+  const payload = {
+    to:       token,
+    title,
+    body,
+    sound:    "default",
+    priority: "high",
+    data:     data ?? {},
+    channelId: "default",
+  };
 
-  const result = await res.json();
-  console.log("Expo push result:", JSON.stringify(result));
-  return result;
+  // RELIABILITY: previously a single transient failure (network blip,
+  // Expo API momentary 5xx) silently and permanently lost the
+  // notification — no retry, no re-queue, nothing. This is a fixed
+  // 3-attempt retry with short backoff, purely at the delivery layer —
+  // same payload, same Expo API, same response handling on success.
+  const MAX_ATTEMPTS = 3;
+  let lastResult: any = null;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    try {
+      const res = await fetch(EXPO_PUSH_URL, {
+        method: "POST",
+        headers: { "Accept": "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result = await res.json();
+      lastResult = result;
+
+      // Expo returns 200 with a per-notification error status inside the
+      // body for some failure modes (e.g. malformed token) — those aren't
+      // transient, retrying won't help, so only retry on a non-2xx HTTP
+      // status (network/server-level failure).
+      if (res.ok) {
+        console.log("Expo push result:", JSON.stringify(result));
+        return result;
+      }
+
+      console.log(`Expo push attempt ${attempt}/${MAX_ATTEMPTS} failed (HTTP ${res.status}):`, JSON.stringify(result));
+    } catch (e) {
+      console.log(`Expo push attempt ${attempt}/${MAX_ATTEMPTS} threw:`, e?.message ?? e);
+    }
+
+    if (attempt < MAX_ATTEMPTS) {
+      await new Promise(r => setTimeout(r, attempt * 500)); // 500ms, then 1000ms
+    }
+  }
+
+  console.log("Expo push failed after all retries, giving up:", JSON.stringify(lastResult));
+  return lastResult;
 }
 
 serve(async (req) => {
@@ -65,16 +120,169 @@ serve(async (req) => {
     return new Response("ok", {
       headers: {
         "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+        "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-webhook-secret",
       },
     });
   }
 
+  // SECURITY FIX: reject anything that doesn't carry our shared secret —
+  // see the const declaration above for the full explanation.
+  if (!PUSH_WEBHOOK_SECRET || req.headers.get("x-webhook-secret") !== PUSH_WEBHOOK_SECRET) {
+    return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
+  }
+
   try {
     const payload = await req.json();
-    const { type, record, old_record } = payload;
+    const { type, table, record, old_record } = payload;
+
+    // ── New chat message → notify the OTHER party (not the sender) ─────
+    if (table === "messages" && type === "INSERT") {
+      if (!record?.id || !record?.booking_id || !record?.sender_id) {
+        return new Response(JSON.stringify({ skipped: true, reason: "Incomplete message record" }), { status: 200 });
+      }
+
+      const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+
+      const { data: booking } = await sb
+        .from("bookings")
+        .select("customer_id, worker_id")
+        .eq("id", record.booking_id)
+        .single();
+
+      if (!booking) {
+        return new Response(JSON.stringify({ skipped: true, reason: "Booking not found" }), { status: 200 });
+      }
+
+      const recipientId = record.sender_id === booking.worker_id ? booking.customer_id : booking.worker_id;
+      if (!recipientId) {
+        return new Response(JSON.stringify({ skipped: true, reason: "No recipient" }), { status: 200 });
+      }
+
+      const { data: senderProfile } = await sb.from("profiles").select("name").eq("id", record.sender_id).single();
+      const { data: recipientProfile } = await sb.from("profiles").select("push_token").eq("id", recipientId).single();
+
+      const senderName = senderProfile?.name ?? "User";
+      const recipientToken = recipientProfile?.push_token ?? null;
+
+      if (recipientToken) {
+        // PRIVACY: same posture as the booking-address fix below — don't put
+        // the message TEXT in the notification preview (visible on a locked
+        // screen), just who it's from. Full content is inside the app.
+        await sendExpoPush(
+          recipientToken,
+          "💬 Naya Message",
+          record.message_type === "voice" ? `${senderName} ne voice message bheja` : `${senderName} ne message bheja`,
+          { booking_id: record.booking_id, screen: "Chat" }
+        );
+      }
+      return new Response(JSON.stringify({ sent: !!recipientToken }), { status: 200 });
+    }
+
+    // ── Scheduled booking reminder — fired by the pg_cron backstop, not a
+    //    direct table trigger (see send_scheduled_booking_reminders()) ────
+    if (type === "scheduled_reminder") {
+      if (!record?.id || !record?.worker_id) {
+        return new Response(JSON.stringify({ skipped: true, reason: "Incomplete booking record" }), { status: 200 });
+      }
+      const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+      const { data: workerProfile } = await sb.from("profiles").select("push_token").eq("id", record.worker_id).single();
+      const workerToken = workerProfile?.push_token ?? null;
+      if (workerToken) {
+        await sendExpoPush(
+          workerToken,
+          "⏰ Scheduled Kaam Kareeb Hai",
+          `${record.service_type ?? "Kaam"} ka waqt ho raha hai — tayyar ho jayein`,
+          { booking_id: record.id, screen: "Requests" }
+        );
+      }
+      return new Response(JSON.stringify({ sent: !!workerToken }), { status: 200 });
+    }
 
     // record = the booking row (new values)
+    // ── WORKER MATCHING REDESIGN: a new batch of job offers was just
+    //    broadcast (accept_booking_offer/reject_booking_offer don't fire
+    //    this — only the batch-progression cron inserting fresh
+    //    booking_offers rows does). Notifies every worker in the batch,
+    //    not a single worker_id, since there is no single "the" worker
+    //    at this point — that's the whole point of the redesign.
+    if (type === "booking_offer") {
+      const bookingId: string | undefined = record?.booking_id;
+      const workerIds: string[] = Array.isArray(record?.worker_ids) ? record.worker_ids : [];
+      if (!bookingId || workerIds.length === 0) {
+        return new Response(JSON.stringify({ skipped: true, reason: "Incomplete offer batch" }), { status: 200 });
+      }
+
+      const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+      const { data: booking } = await sb.from("bookings").select("service_type").eq("id", bookingId).single();
+      const { data: workers } = await sb.from("profiles").select("id, push_token").in("id", workerIds);
+
+      let sentCount = 0;
+      for (const w of workers ?? []) {
+        if (w.push_token) {
+          await sendExpoPush(
+            w.push_token,
+            "🔔 Naya Kaam Offer",
+            `${booking?.service_type ?? "Kaam"} ka naya request — jaldi accept karein`,
+            { booking_id: bookingId, screen: "Requests" }
+          );
+          sentCount++;
+        }
+      }
+      return new Response(JSON.stringify({ sent: sentCount, of: workerIds.length }), { status: 200 });
+    }
+
+    // ── Worker accepted but hasn't moved to on_the_way within 30 min ──
+    if (type === "movement_reminder") {
+      if (!record?.id || !record?.worker_id) {
+        return new Response(JSON.stringify({ skipped: true, reason: "Incomplete booking record" }), { status: 200 });
+      }
+      const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+      const { data: workerProfile } = await sb.from("profiles").select("push_token").eq("id", record.worker_id).single();
+      const workerToken = workerProfile?.push_token ?? null;
+      if (workerToken) {
+        await sendExpoPush(
+          workerToken,
+          "⏰ Yaad Dahani",
+          "Aapne yeh kaam accept kiya tha — status update karein (Rawana Hue) taake customer ko pata chale",
+          { booking_id: record.id, screen: "Requests" }
+        );
+      }
+      return new Response(JSON.stringify({ sent: !!workerToken }), { status: 200 });
+    }
+
+    // ── Worker still hasn't moved 30 min after the reminder — removed
+    //    from the job, fresh batch about to go out to other workers ──
+    if (type === "worker_removed_no_movement") {
+      if (!record?.id) {
+        return new Response(JSON.stringify({ skipped: true, reason: "Incomplete booking record" }), { status: 200 });
+      }
+      const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+
+      if (record.worker_id) {
+        const { data: workerProfile } = await sb.from("profiles").select("push_token").eq("id", record.worker_id).single();
+        if (workerProfile?.push_token) {
+          await sendExpoPush(
+            workerProfile.push_token,
+            "❌ Job Hata Di Gayi",
+            "Kaafi dair tak koi progress nahi hui, is liye yeh job aap se hata di gayi hai",
+            { booking_id: record.id, screen: "Requests" }
+          );
+        }
+      }
+      if (record.customer_id) {
+        const { data: customerProfile } = await sb.from("profiles").select("push_token").eq("id", record.customer_id).single();
+        if (customerProfile?.push_token) {
+          await sendExpoPush(
+            customerProfile.push_token,
+            "🔄 Naya Worker Dhoonda Ja Raha Hai",
+            "Pehle wale worker se koi response nahi mila — hum aap ke liye doosra worker dhoond rahe hain",
+            { booking_id: record.id, screen: "Bookings" }
+          );
+        }
+      }
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }
+
     if (!record?.id) {
       return new Response(JSON.stringify({ skipped: true, reason: "No booking record" }), { status: 200 });
     }
@@ -108,7 +316,13 @@ serve(async (req) => {
         await sendExpoPush(
           workerToken,
           "🔔 Naya Kaam Aaya!",
-          `${customerName} ne request bheji — ${record.address ?? ""}`,
+          // SECURITY FIX (verified-bugs pass): previously included
+          // record.address here — push previews show on a locked phone,
+          // so this unnecessarily exposed a customer's home address to
+          // anyone glancing at the worker's lock screen. Address is still
+          // fully visible inside the app after unlocking (job request
+          // card) — this only removes it from the notification preview.
+          `${customerName} ne request bheji hai`,
           { booking_id: record.id, screen: "Requests" }
         );
       }
@@ -131,15 +345,17 @@ serve(async (req) => {
       }
 
       // Customer notifications: status changed to any meaningful state
-      const customerStatuses = ["accepted", "on_the_way", "arrived", "in_progress", "completed", "cancelled"];
+      const customerStatuses = ["accepted", "on_the_way", "arrived", "in_progress", "completed", "cancelled", "unmatched"];
       if (customerStatuses.includes(newStatus) && record.customer_id) {
         const customerToken = await getToken(record.customer_id);
-        const workerName = await getName(record.worker_id);
+        // "unmatched" has no worker yet — don't try to look up a worker
+        // name for the notification body in that case.
+        const workerName = newStatus === "unmatched" ? null : await getName(record.worker_id);
         if (customerToken) {
           await sendExpoPush(
             customerToken,
             "📋 Booking Update",
-            `${workerName}: ${label}`,
+            workerName ? `${workerName}: ${label}` : label,
             { booking_id: record.id, screen: "Bookings" }
           );
         }

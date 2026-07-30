@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "229455026414",
+    "project_id": "zariya-a9d1b",
+    "storage_bucket": "zariya-a9d1b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:229455026414:android:925b5cc912fc5aebfc7bff",
+        "android_client_info": {
+          "package_name": "com.zariya.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBXa4m9eKKqt7gYc_mcyOnT80Ca0Wso4zg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

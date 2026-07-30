@@ -1,8 +1,10 @@
 import React, { useRef, useState } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity,
+  View, StyleSheet, TouchableOpacity,
   ScrollView, Dimensions, SafeAreaView
 } from 'react-native';
+import { Text, Button } from '../../components/ui';
+import { colors, spacing, radii } from '../../theme/tokens';
 
 const { width } = Dimensions.get('window');
 
@@ -10,7 +12,7 @@ const SLIDES = [
   {
     key: 'intro',
     icon: '⚡',
-    iconBg: '#FEF3DC',
+    iconBg: colors.brand.light,
     title: 'Zariya mein\nKhush Aamdeed!',
     body: 'Ghar baithe skilled karigar book karein — bijli, plumber, AC aur zyada. Fast, safe, aur affordable.',
   },
@@ -28,7 +30,7 @@ const SLIDES = [
   {
     key: 'ready',
     icon: '🚀',
-    iconBg: '#DCFCE7',
+    iconBg: colors.semantic.successLight,
     title: 'Shuru Karein!',
     body: 'Aapka account tayar hai. Pehli booking karein aur ghar baithe karigar bulayein.',
   },
@@ -59,7 +61,7 @@ export default function OnboardingScreen({ onDone }) {
     <SafeAreaView style={styles.container}>
       {/* Skip */}
       <TouchableOpacity style={styles.skipBtn} onPress={onDone}>
-        <Text style={styles.skipText}>Skip</Text>
+        <Text variant="label" style={{ color: 'rgba(255,255,255,0.6)' }}>Skip</Text>
       </TouchableOpacity>
 
       {/* Slides */}
@@ -80,9 +82,9 @@ export default function OnboardingScreen({ onDone }) {
             ) : (
               <View style={styles.iconSpacer} />
             )}
-            <Text style={styles.slideTitle}>{slide.title}</Text>
+            <Text variant="h1" style={styles.slideTitle}>{slide.title}</Text>
             {slide.body && (
-              <Text style={styles.slideBody}>{slide.body}</Text>
+              <Text variant="body" style={styles.slideBody}>{slide.body}</Text>
             )}
             {slide.steps && (
               <View style={styles.stepsWrap}>
@@ -92,7 +94,7 @@ export default function OnboardingScreen({ onDone }) {
                       <Text style={styles.stepNumText}>{step.num}</Text>
                     </View>
                     <Text style={styles.stepIcon}>{step.icon}</Text>
-                    <Text style={styles.stepText}>{step.text}</Text>
+                    <Text variant="bodyStrong" style={{ flex: 1, color: colors.text.inverse }}>{step.text}</Text>
                   </View>
                 ))}
               </View>
@@ -114,25 +116,22 @@ export default function OnboardingScreen({ onDone }) {
         </View>
 
         {/* Next / Done button */}
-        <TouchableOpacity style={styles.nextBtn} onPress={goNext}>
-          <Text style={styles.nextBtnText}>
-            {isLast ? 'Shuru Karein →' : 'Aage →'}
-          </Text>
-        </TouchableOpacity>
+        <Button onPress={goNext} size="lg">
+          {isLast ? 'Shuru Karein →' : 'Aage →'}
+        </Button>
       </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#1C1C2E' },
+  container: { flex: 1, backgroundColor: colors.surface.dark },
 
   skipBtn: {
-    position: 'absolute', top: 55, right: 20, zIndex: 10,
-    paddingHorizontal: 14, paddingVertical: 7,
-    backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 20,
+    position: 'absolute', top: 55, right: spacing.xl, zIndex: 10,
+    paddingHorizontal: spacing.md, paddingVertical: 7,
+    backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: radii.pill,
   },
-  skipText: { color: 'rgba(255,255,255,0.6)', fontSize: 13, fontWeight: '600' },
 
   slidesScroll: { flex: 1 },
 
@@ -148,53 +147,45 @@ const styles = StyleSheet.create({
   iconWrap: {
     width: 110, height: 110, borderRadius: 32,
     alignItems: 'center', justifyContent: 'center',
-    marginBottom: 32,
+    marginBottom: spacing.xxxl,
   },
   iconText: { fontSize: 56 },
 
   slideTitle: {
-    fontSize: 30, fontWeight: '800', color: '#fff',
-    textAlign: 'center', lineHeight: 38, marginBottom: 16,
+    color: colors.text.inverse,
+    textAlign: 'center', lineHeight: 38, marginBottom: spacing.lg, fontSize: 30,
   },
   slideBody: {
-    fontSize: 15, color: 'rgba(255,255,255,0.55)',
+    color: 'rgba(255,255,255,0.55)',
     textAlign: 'center', lineHeight: 24,
   },
 
-  stepsWrap: { width: '100%', marginTop: 16, gap: 16 },
+  stepsWrap: { width: '100%', marginTop: spacing.lg, gap: spacing.lg },
   stepRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 14,
+    flexDirection: 'row', alignItems: 'center', gap: spacing.lg,
     backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 16, padding: 16,
+    borderRadius: radii.xl - 4, padding: spacing.lg,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)',
   },
   stepNum: {
     width: 30, height: 30, borderRadius: 15,
-    backgroundColor: '#F5A623',
+    backgroundColor: colors.brand.default,
     alignItems: 'center', justifyContent: 'center',
   },
-  stepNumText: { color: '#fff', fontWeight: '800', fontSize: 14 },
+  stepNumText: { color: colors.text.inverse, fontWeight: '800', fontSize: 14 },
   stepIcon: { fontSize: 22 },
-  stepText: { flex: 1, fontSize: 15, color: '#fff', fontWeight: '600' },
 
   bottomNav: {
-    paddingHorizontal: 28, paddingBottom: 40, paddingTop: 16,
-    alignItems: 'center', gap: 20,
+    paddingHorizontal: 28, paddingBottom: 40, paddingTop: spacing.lg,
+    alignItems: 'center', gap: spacing.xl,
   },
 
-  dotsRow: { flexDirection: 'row', gap: 8 },
+  dotsRow: { flexDirection: 'row', gap: spacing.sm },
   dot: {
     width: 8, height: 8, borderRadius: 4,
     backgroundColor: 'rgba(255,255,255,0.2)',
   },
   dotActive: {
-    width: 24, backgroundColor: '#F5A623',
+    width: 24, backgroundColor: colors.brand.default,
   },
-
-  nextBtn: {
-    width: '100%', backgroundColor: '#F5A623',
-    borderRadius: 16, paddingVertical: 16,
-    alignItems: 'center',
-  },
-  nextBtnText: { color: '#fff', fontWeight: '800', fontSize: 17 },
 });

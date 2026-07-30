@@ -1,12 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, TextInput,
-  Alert, ScrollView, ActivityIndicator, Switch, Linking, Modal,
-  KeyboardAvoidingView, Platform
+  View, TouchableOpacity, TextInput,
+  Alert, ScrollView, ActivityIndicator, Switch, Linking,
+  KeyboardAvoidingView, Platform, StyleSheet
 } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
+import { useSidebar } from '../../context/SidebarContext';
 import { supabase } from '../../lib/supabase';
-import { handleSupabaseError } from '../../utils/errors';
+import { handleSupabaseError, getUserFriendlyMessage } from '../../utils/errors';
+import { Text, Card } from '../../components/ui';
+import OfflineBanner from '../../components/OfflineBanner';
+import { colors, spacing, radii } from '../../theme/tokens';
+import { useToast } from '../../context/ToastContext';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -18,6 +23,8 @@ function formatMemberSince(dateStr) {
 
 export default function CustomerProfileScreen() {
   const { profile, signOut, fetchProfile } = useAuth();
+  const { showToast } = useToast();
+  const { openSidebar } = useSidebar();
   const [autoAssign, setAutoAssign] = useState(profile?.auto_assign_enabled ?? false);
   const [togglingAuto, setTogglingAuto] = useState(false);
 
@@ -83,7 +90,7 @@ export default function CustomerProfileScreen() {
 
   const changePassword = async () => {
     if (!oldPass || !newPass || !newPass2) { Alert.alert('Error', 'Sab fields bharen'); return; }
-    if (newPass.length < 6) { Alert.alert('Error', 'Naya password kam az kam 6 characters'); return; }
+    if (newPass.length < 8) { Alert.alert('Error', 'Naya password kam az kam 8 characters'); return; }
     if (newPass !== newPass2) { Alert.alert('Error', 'Naye passwords match nahi'); return; }
     setPassLoading(true);
     try {
@@ -104,9 +111,9 @@ export default function CustomerProfileScreen() {
       if (error) throw error;
       setShowPassSection(false);
       setOldPass(''); setNewPass(''); setNewPass2('');
-      Alert.alert('✅ Ho Gaya!', 'Password update ho gaya!');
+      showToast('Password update ho gaya!', 'success');
     } catch (e) {
-      Alert.alert('Error', e.message);
+      Alert.alert('Error', getUserFriendlyMessage(e));
     } finally {
       setPassLoading(false);
     }
@@ -124,34 +131,49 @@ export default function CustomerProfileScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <OfflineBanner />
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+
+      {/* ── Minimal top bar (sidebar trigger — keeps the drawer universal) ── */}
+      <View style={styles.topBar}>
+        <Text variant="bodyStrong" style={{ color: colors.text.inverse }}>Profile</Text>
+        <TouchableOpacity style={styles.headerAvatar} onPress={openSidebar}>
+          <Text style={{ color: colors.brand.default, fontSize: 16, fontWeight: '800' }}>
+            {profile?.name?.[0]?.toUpperCase() || '?'}
+          </Text>
+        </TouchableOpacity>
+      </View>
 
       {/* ── HERO HEADER ─────────────────────────────────────────────────── */}
       <View style={styles.hero}>
         {/* Avatar — no camera, customers don't need profile photo */}
         <View style={styles.avatar}>
-          <Text style={styles.avatarInitial}>{profile?.name?.[0]?.toUpperCase()}</Text>
+          <Text style={{ color: colors.text.inverse, fontSize: 34, fontWeight: '800' }}>
+            {profile?.name?.[0]?.toUpperCase()}
+          </Text>
         </View>
-        <Text style={styles.heroName}>{profile?.name}</Text>
+        <Text variant="h2" style={{ color: colors.text.inverse, marginBottom: 4 }}>{profile?.name}</Text>
         {profile?.city ? (
-          <Text style={styles.heroCity}>📍 {profile.city}</Text>
+          <Text variant="caption" style={{ color: colors.text.muted, marginBottom: 3 }}>📍 {profile.city}</Text>
         ) : null}
         {profile?.created_at ? (
-          <Text style={styles.heroMemberSince}>Member since {formatMemberSince(profile.created_at)}</Text>
+          <Text variant="caption" style={{ color: colors.text.secondary, marginTop: 2 }}>
+            Member since {formatMemberSince(profile.created_at)}
+          </Text>
         ) : null}
       </View>
 
       {/* ── CARD 1 — Personal Info ───────────────────────────────────────── */}
-      <View style={styles.card}>
+      <Card variant="dark" style={styles.card}>
         <View style={styles.cardHeader}>
-          <Text style={styles.cardLabel}>PERSONAL INFO</Text>
+          <Text variant="label" style={styles.cardLabel}>PERSONAL INFO</Text>
           {!editingPersonal ? (
             <TouchableOpacity style={styles.editPill} onPress={() => setEditingPersonal(true)}>
-              <Text style={styles.editPillText}>✏️ Edit</Text>
+              <Text style={{ color: colors.brand.default, fontSize: 12, fontWeight: '700' }}>✏️ Edit</Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity style={styles.editPill} onPress={cancelEdit}>
-              <Text style={styles.editPillText}>✕ Cancel</Text>
+              <Text style={{ color: colors.brand.default, fontSize: 12, fontWeight: '700' }}>✕ Cancel</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -160,7 +182,7 @@ export default function CustomerProfileScreen() {
         <View style={styles.row}>
           <Text style={styles.rowIcon}>📛</Text>
           <View style={styles.rowBody}>
-            <Text style={styles.rowSub}>Naam</Text>
+            <Text variant="caption" style={styles.rowSub}>Naam</Text>
             {editingPersonal ? (
               <>
                 <TextInput
@@ -168,13 +190,13 @@ export default function CustomerProfileScreen() {
                   value={editName}
                   onChangeText={setEditName}
                   placeholder="Naam likhein"
-                  placeholderTextColor="#A09DB0"
+                  placeholderTextColor={colors.text.muted}
                   autoFocus
                 />
-                {!!nameError && <Text style={styles.fieldError}>{nameError}</Text>}
+                {!!nameError && <Text variant="caption" style={styles.fieldError}>{nameError}</Text>}
               </>
             ) : (
-              <Text style={styles.rowTitle}>{profile?.name || '—'}</Text>
+              <Text variant="bodyStrong" style={{ color: colors.text.inverse }}>{profile?.name || '—'}</Text>
             )}
           </View>
         </View>
@@ -185,7 +207,7 @@ export default function CustomerProfileScreen() {
         <View style={styles.row}>
           <Text style={styles.rowIcon}>📱</Text>
           <View style={styles.rowBody}>
-            <Text style={styles.rowSub}>Phone</Text>
+            <Text variant="caption" style={styles.rowSub}>Phone</Text>
             {editingPersonal ? (
               <>
                 <TextInput
@@ -195,12 +217,12 @@ export default function CustomerProfileScreen() {
                   placeholder="03XXXXXXXXX"
                   keyboardType="phone-pad"
                   maxLength={11}
-                  placeholderTextColor="#A09DB0"
+                  placeholderTextColor={colors.text.muted}
                 />
-                {!!phoneError && <Text style={styles.fieldError}>{phoneError}</Text>}
+                {!!phoneError && <Text variant="caption" style={styles.fieldError}>{phoneError}</Text>}
               </>
             ) : (
-              <Text style={styles.rowTitle}>{profile?.phone || '—'}</Text>
+              <Text variant="bodyStrong" style={{ color: colors.text.inverse }}>{profile?.phone || '—'}</Text>
             )}
           </View>
         </View>
@@ -210,8 +232,8 @@ export default function CustomerProfileScreen() {
         <View style={[styles.row, !editingPersonal && styles.rowLast]}>
           <Text style={styles.rowIcon}>🏙️</Text>
           <View style={styles.rowBody}>
-            <Text style={styles.rowSub}>Shehar</Text>
-            <Text style={styles.rowTitle}>{profile?.city || '—'}</Text>
+            <Text variant="caption" style={styles.rowSub}>Shehar</Text>
+            <Text variant="bodyStrong" style={{ color: colors.text.inverse }}>{profile?.city || '—'}</Text>
           </View>
         </View>
 
@@ -220,25 +242,25 @@ export default function CustomerProfileScreen() {
           <View style={styles.saveRow}>
             <TouchableOpacity style={styles.saveBtn} onPress={saveProfileEdits} disabled={savingProfile}>
               {savingProfile
-                ? <ActivityIndicator color="#fff" size="small" />
+                ? <ActivityIndicator color={colors.surface.darkBg} size="small" />
                 : <Text style={styles.saveBtnText}>Save Karein</Text>}
             </TouchableOpacity>
             {!!profileSavedMsg && <Text style={styles.successMsg}>{profileSavedMsg}</Text>}
           </View>
         )}
         {!!profileSavedMsg && !editingPersonal && (
-          <Text style={[styles.successMsg, { marginTop: 8 }]}>{profileSavedMsg}</Text>
+          <Text style={[styles.successMsg, { marginTop: spacing.sm }]}>{profileSavedMsg}</Text>
         )}
-      </View>
+      </Card>
 
       {/* ── CARD 2 — Preferences ─────────────────────────────────────────── */}
-      <View style={styles.card}>
-        <Text style={styles.cardLabel}>PREFERENCES</Text>
+      <Card variant="dark" style={styles.card}>
+        <Text variant="label" style={styles.cardLabel}>PREFERENCES</Text>
         <View style={[styles.row, styles.rowLast]}>
           <Text style={styles.rowIcon}>🤖</Text>
           <View style={styles.rowBody}>
-            <Text style={styles.rowTitle}>Automatic Worker Assignment</Text>
-            <Text style={styles.rowSub}>
+            <Text variant="bodyStrong" style={{ color: colors.text.inverse }}>Automatic Worker Assignment</Text>
+            <Text variant="caption" style={styles.rowSub}>
               {autoAssign
                 ? 'System khud behtreen worker choose karega'
                 : 'Aap khud worker choose karein ge'}
@@ -247,16 +269,16 @@ export default function CustomerProfileScreen() {
           <Switch
             value={autoAssign}
             onValueChange={toggleAutoAssign}
-            trackColor={{ false: '#D1D0D8', true: '#22C55E' }}
-            thumbColor="#fff"
+            trackColor={{ false: colors.surface.border, true: colors.semantic.success }}
+            thumbColor={colors.text.inverse}
             disabled={togglingAuto}
           />
         </View>
-      </View>
+      </Card>
 
       {/* ── CARD 3 — Account (Password + Logout) ────────────────────────── */}
-      <View style={styles.card}>
-        <Text style={styles.cardLabel}>ACCOUNT</Text>
+      <Card variant="dark" style={styles.card}>
+        <Text variant="label" style={styles.cardLabel}>ACCOUNT</Text>
 
         {/* Password row — tappable, expands inline */}
         <TouchableOpacity
@@ -269,10 +291,12 @@ export default function CustomerProfileScreen() {
           }}>
           <Text style={styles.rowIcon}>🔑</Text>
           <View style={styles.rowBody}>
-            <Text style={styles.rowTitle}>Password Change</Text>
-            <Text style={styles.rowSub}>Apna password update karein</Text>
+            <Text variant="bodyStrong" style={{ color: colors.text.inverse }}>Password Change</Text>
+            <Text variant="caption" style={styles.rowSub}>Apna password update karein</Text>
           </View>
-          <Text style={styles.rowChevron}>{showPassSection ? '▲' : '▶'}</Text>
+          <Text style={{ color: colors.text.muted, fontSize: 12, fontWeight: '600' }}>
+            {showPassSection ? '▲' : '▶'}
+          </Text>
         </TouchableOpacity>
 
         {/* Inline password form */}
@@ -284,7 +308,7 @@ export default function CustomerProfileScreen() {
               value={oldPass}
               onChangeText={setOldPass}
               secureTextEntry
-              placeholderTextColor="#A09DB0"
+              placeholderTextColor={colors.text.muted}
             />
             <TextInput
               style={styles.fieldInput}
@@ -292,7 +316,7 @@ export default function CustomerProfileScreen() {
               value={newPass}
               onChangeText={setNewPass}
               secureTextEntry
-              placeholderTextColor="#A09DB0"
+              placeholderTextColor={colors.text.muted}
             />
             <TextInput
               style={styles.fieldInput}
@@ -300,17 +324,17 @@ export default function CustomerProfileScreen() {
               value={newPass2}
               onChangeText={setNewPass2}
               secureTextEntry
-              placeholderTextColor="#A09DB0"
+              placeholderTextColor={colors.text.muted}
             />
-            <TouchableOpacity style={[styles.saveBtn, { backgroundColor: '#22C55E' }]} onPress={changePassword} disabled={passLoading}>
+            <TouchableOpacity style={[styles.saveBtn, { backgroundColor: colors.semantic.success }]} onPress={changePassword} disabled={passLoading}>
               {passLoading
-                ? <ActivityIndicator color="#fff" size="small" />
-                : <Text style={styles.saveBtnText}>Password Update Karein</Text>}
+                ? <ActivityIndicator color={colors.text.inverse} size="small" />
+                : <Text style={[styles.saveBtnText, { color: colors.text.inverse }]}>Password Update Karein</Text>}
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => { setShowPassSection(false); setOldPass(''); setNewPass(''); setNewPass2(''); }}
               style={styles.cancelLink}>
-              <Text style={styles.cancelLinkText}>Cancel</Text>
+              <Text variant="caption" style={{ color: colors.text.muted }}>Cancel</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -318,20 +342,24 @@ export default function CustomerProfileScreen() {
         {/* Logout row */}
         <TouchableOpacity style={[styles.row, styles.rowLast]} onPress={signOut}>
           <Text style={styles.rowIcon}>🚪</Text>
-          <Text style={styles.logoutText}>Logout Karein</Text>
+          <Text style={{ color: colors.semantic.danger, fontWeight: '700', fontSize: 14, flex: 1 }}>
+            Logout Karein
+          </Text>
         </TouchableOpacity>
-      </View>
+      </Card>
 
       {/* ── CARD 4 — Support ─────────────────────────────────────────────── */}
-      <View style={styles.card}>
-        <Text style={styles.cardLabel}>SUPPORT</Text>
-        <Text style={styles.supportDesc}>Koi masla? Hum se seedha baat karein.</Text>
+      <Card variant="dark" style={styles.card}>
+        <Text variant="label" style={styles.cardLabel}>SUPPORT</Text>
+        <Text variant="body" style={{ color: colors.text.muted, marginBottom: spacing.md, lineHeight: 20 }}>
+          Koi masla? Hum se seedha baat karein.
+        </Text>
         <TouchableOpacity
           style={styles.whatsappBtn}
           onPress={() => Linking.openURL('https://wa.me/923706325098?text=Zariya+app+mein+madad+chahiye')}>
-          <Text style={styles.whatsappBtnText}>💬 WhatsApp pe Rabta Karein</Text>
+          <Text style={{ color: colors.text.inverse, fontWeight: '700', fontSize: 14 }}>💬 WhatsApp pe Rabta Karein</Text>
         </TouchableOpacity>
-      </View>
+      </Card>
 
     </ScrollView>
     </KeyboardAvoidingView>
@@ -339,91 +367,86 @@ export default function CustomerProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F6F2' },
+  container: { flex: 1, backgroundColor: colors.surface.darkBg },
 
-  // ── Hero header ──────────────────────────────────────────────────────────
+  // ── Minimal top bar (sidebar trigger) ────────────────────────────────────
+  topBar: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    paddingHorizontal: spacing.xl, paddingTop: 55, paddingBottom: spacing.sm,
+  },
+  headerAvatar: {
+    width: 40, height: 40, borderRadius: 20,
+    backgroundColor: colors.surface.darkBg, borderWidth: 2, borderColor: colors.brand.default,
+    alignItems: 'center', justifyContent: 'center',
+  },
+
+  // ── Hero header (inDrive-style: large avatar, name, meta) ────────────────
   hero: {
-    backgroundColor: '#1C1C2E',
-    paddingTop: 64, paddingBottom: 30, alignItems: 'center', paddingHorizontal: 20,
-    borderBottomLeftRadius: 28, borderBottomRightRadius: 28,
+    backgroundColor: colors.surface.darkCard,
+    paddingTop: spacing.md, paddingBottom: 30, alignItems: 'center', paddingHorizontal: spacing.xl,
+    borderBottomWidth: 1, borderBottomColor: colors.surface.darkAlt,
   },
   avatar: {
-    width: 84, height: 84, borderRadius: 42,
-    backgroundColor: '#F5A623', alignItems: 'center', justifyContent: 'center',
-    borderWidth: 3, borderColor: 'rgba(255,255,255,0.15)',
-    marginBottom: 14,
+    width: 88, height: 88, borderRadius: 44,
+    backgroundColor: colors.brand.default, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 3, borderColor: colors.surface.darkAlt,
+    marginBottom: spacing.md,
+    shadowColor: colors.brand.default, shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.18, shadowRadius: 20, elevation: 4,
   },
-  avatarInitial: { color: '#fff', fontSize: 34, fontWeight: '800' },
-  heroName: { color: '#fff', fontSize: 22, fontWeight: '800', marginBottom: 4 },
-  heroCity: { color: 'rgba(255,255,255,0.5)', fontSize: 13, marginBottom: 3 },
-  heroMemberSince: { color: 'rgba(255,255,255,0.35)', fontSize: 11, marginTop: 2 },
 
   // ── Cards ────────────────────────────────────────────────────────────────
-  card: {
-    backgroundColor: '#fff', borderRadius: 16, padding: 16,
-    marginHorizontal: 16, marginTop: 14,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06, shadowRadius: 8, elevation: 2,
-  },
+  card: { marginHorizontal: spacing.lg, marginTop: 14, padding: spacing.lg },
   cardHeader: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     marginBottom: 4,
   },
   cardLabel: {
-    fontSize: 11, fontWeight: '700', color: '#A09DB0',
-    letterSpacing: 1, textTransform: 'uppercase', marginBottom: 12,
+    color: colors.text.muted, letterSpacing: 1, textTransform: 'uppercase', marginBottom: spacing.md,
   },
   editPill: {
-    backgroundColor: '#F7F6F2', borderRadius: 8,
-    paddingHorizontal: 10, paddingVertical: 5,
+    backgroundColor: 'rgba(245,166,35,0.12)', borderRadius: radii.pill,
+    paddingHorizontal: spacing.sm + 2, paddingVertical: 5,
   },
-  editPillText: { color: '#F5A623', fontSize: 12, fontWeight: '700' },
 
   // ── Rows ─────────────────────────────────────────────────────────────────
   row: {
     flexDirection: 'row', alignItems: 'center',
-    paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F0EEE8',
-    gap: 12,
+    paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.surface.darkAlt,
+    gap: spacing.md,
   },
   rowLast: { borderBottomWidth: 0 },
   rowIcon: { fontSize: 18, width: 26, textAlign: 'center' },
   rowBody: { flex: 1 },
-  rowTitle: { fontSize: 13, fontWeight: '700', color: '#1C1C2E' },
-  rowSub: { fontSize: 11, color: '#A09DB0', marginTop: 1 },
-  rowChevron: { color: '#A09DB0', fontSize: 12, fontWeight: '600' },
+  rowSub: { color: colors.text.muted, marginTop: 1 },
 
   // Inline editing inputs (inside row)
   inlineInput: {
-    backgroundColor: '#F7F6F2', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9,
-    fontSize: 13, color: '#1C1C2E', marginTop: 6,
-    borderWidth: 1, borderColor: '#EEECEA',
+    backgroundColor: colors.surface.dark, borderRadius: radii.sm + 4, paddingHorizontal: spacing.md, paddingVertical: 9,
+    fontSize: 13, color: colors.text.inverse, marginTop: spacing.sm,
+    borderWidth: 1, borderColor: colors.surface.darkAlt,
   },
-  fieldError: { color: '#EF4444', fontSize: 11, marginTop: 4 },
+  fieldError: { color: colors.semantic.danger, marginTop: spacing.xs },
 
   // Save row below fields when editing
-  saveRow: { marginTop: 12 },
-  saveBtn: { backgroundColor: '#F5A623', borderRadius: 12, padding: 14, alignItems: 'center' },
-  saveBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
-  successMsg: { color: '#22C55E', fontSize: 13, fontWeight: '700', textAlign: 'center', marginTop: 8 },
+  saveRow: { marginTop: spacing.md },
+  saveBtn: { backgroundColor: colors.brand.default, borderRadius: radii.pill, padding: spacing.lg, alignItems: 'center' },
+  saveBtnText: { color: colors.surface.darkBg, fontWeight: '800', fontSize: 14 },
+  successMsg: { color: colors.semantic.success, fontSize: 13, fontWeight: '700', textAlign: 'center', marginTop: spacing.sm },
 
   // Inline password form
   inlineForm: {
-    backgroundColor: '#F7F6F2', borderRadius: 12, padding: 14,
-    marginTop: 4, marginBottom: 4,
+    backgroundColor: colors.surface.dark, borderRadius: radii.lg, padding: spacing.md,
+    marginTop: spacing.xs, marginBottom: spacing.xs,
+    borderWidth: 1, borderColor: colors.surface.darkAlt,
   },
   fieldInput: {
-    backgroundColor: '#fff', borderRadius: 12, padding: 13,
-    fontSize: 14, color: '#1C1C2E', marginBottom: 10,
-    borderWidth: 1, borderColor: '#EEECEA',
+    backgroundColor: colors.surface.darkCard, borderRadius: radii.md, padding: 13,
+    fontSize: 14, color: colors.text.inverse, marginBottom: spacing.sm,
+    borderWidth: 1, borderColor: colors.surface.darkAlt,
   },
-  cancelLink: { alignItems: 'center', paddingVertical: 10 },
-  cancelLinkText: { color: '#6B6980', fontSize: 13 },
-
-  // Logout
-  logoutText: { color: '#EF4444', fontWeight: '700', fontSize: 14, flex: 1 },
+  cancelLink: { alignItems: 'center', paddingVertical: spacing.md },
 
   // Support
-  supportDesc: { fontSize: 13, color: '#6B6980', marginBottom: 12, lineHeight: 20 },
-  whatsappBtn: { backgroundColor: '#25D366', borderRadius: 12, padding: 13, alignItems: 'center' },
-  whatsappBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  whatsappBtn: { backgroundColor: colors.brand.whatsapp, borderRadius: radii.pill, padding: 13, alignItems: 'center' },
 });

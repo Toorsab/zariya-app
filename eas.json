@@ -6,13 +6,43 @@
   "build": {
     "development": {
       "developmentClient": true,
-      "distribution": "internal"
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://bzsnijnvmxosytqzunxp.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_YILJuUIiRdIhppgrCra5pA_D5Lpn9ZA",
+        "EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN": "pk.eyJ1IjoiemFyaXlhIiwiYSI6ImNtcmhhdzh1YTFqdmszMXF6NXR4aThkeGsifQ.meIsbOza8B0yjqarTQdU2w",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://c83324a771dbc6e5964d5be738d80d02@o4511720400617472.ingest.us.sentry.io/4511720416018432",
+        "EXPO_PUBLIC_POSTHOG_API_KEY": "phc_DhkQcvnXeX3WMngDrmAvMiyDmUmZSTojeQXj9prwXuJh"
+      }
     },
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://bzsnijnvmxosytqzunxp.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_YILJuUIiRdIhppgrCra5pA_D5Lpn9ZA",
+        "EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN": "pk.eyJ1IjoiemFyaXlhIiwiYSI6ImNtcmhhdzh1YTFqdmszMXF6NXR4aThkeGsifQ.meIsbOza8B0yjqarTQdU2w",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://c83324a771dbc6e5964d5be738d80d02@o4511720400617472.ingest.us.sentry.io/4511720416018432",
+        "EXPO_PUBLIC_POSTHOG_API_KEY": "phc_DhkQcvnXeX3WMngDrmAvMiyDmUmZSTojeQXj9prwXuJh"
+      }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://bzsnijnvmxosytqzunxp.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_YILJuUIiRdIhppgrCra5pA_D5Lpn9ZA",
+        "EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN": "pk.eyJ1IjoiemFyaXlhIiwiYSI6ImNtcmhhdzh1YTFqdmszMXF6NXR4aThkeGsifQ.meIsbOza8B0yjqarTQdU2w",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://c83324a771dbc6e5964d5be738d80d02@o4511720400617472.ingest.us.sentry.io/4511720416018432",
+        "EXPO_PUBLIC_POSTHOG_API_KEY": "phc_DhkQcvnXeX3WMngDrmAvMiyDmUmZSTojeQXj9prwXuJh"
+      }
+    },
+    "production-apk": {
+      "extends": "production",
+      "android": {
+        "buildType": "apk"
+      }
     }
   },
   "submit": {

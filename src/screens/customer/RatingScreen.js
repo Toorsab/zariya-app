@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity,
-  TextInput, Alert, ActivityIndicator, KeyboardAvoidingView, Platform
+  View, TouchableOpacity,
+  TextInput, Alert, KeyboardAvoidingView, Platform, StyleSheet
 } from 'react-native';
 import { supabase } from '../../lib/supabase';
 import { fetchServices, getServiceMeta } from '../../lib/services';
-import { logSupabaseError } from '../../utils/errors';
+import { logSupabaseError, getUserFriendlyMessage } from '../../utils/errors';
+import { Text, Card, Button } from '../../components/ui';
+import OfflineBanner from '../../components/OfflineBanner';
+import { colors, spacing, radii } from '../../theme/tokens';
 
 export default function RatingScreen({ route, navigation }) {
   const { booking, workerName, serviceType } = route.params || {};
@@ -29,15 +32,28 @@ export default function RatingScreen({ route, navigation }) {
     if (rating === 0) { Alert.alert('Rating', 'Pehle stars select karein'); return; }
     setLoading(true);
     try {
-      const { error } = await supabase.from('bookings').update({
+      // BUG FIX (verified-bugs pass): this update had no guard at all —
+      // could technically re-rate an already-rated booking (overwriting the
+      // previous rating) or rate one that isn't actually completed. Now
+      // scoped to completed + not-yet-rated bookings only, and the caller
+      // is told clearly if nothing changed instead of silently "succeeding."
+      const { data, error } = await supabase.from('bookings').update({
         rating,
         rating_comment: comment.trim(),
         rated_at: new Date().toISOString(),
-      }).eq('id', booking.id);
+      })
+        .eq('id', booking.id)
+        .eq('status', 'completed')
+        .is('rated_at', null)
+        .select('id');
       if (error) throw error;
+      if (!data || data.length === 0) {
+        Alert.alert('Error', 'Yeh booking already rate ho chuki hai ya abhi complete nahi hui.');
+        return;
+      }
       setSubmitted(true);
     } catch (e) {
-      Alert.alert('Error', e.message);
+      Alert.alert('Error', getUserFriendlyMessage(e));
     } finally {
       setLoading(false);
     }
@@ -45,11 +61,11 @@ export default function RatingScreen({ route, navigation }) {
 
   // BUG FIX: use navigation.navigate instead of replace to avoid crash
   const goHome = () => {
-    navigation.navigate('CustomerTabs', { screen: 'Bookings' });
+    navigation.navigate('Bookings');
   };
 
   const skipRating = () => {
-    navigation.navigate('CustomerTabs', { screen: 'Bookings' });
+    navigation.navigate('Bookings');
   };
 
   // Guard: if this screen is somehow reached without a booking (stale nav
@@ -57,12 +73,14 @@ export default function RatingScreen({ route, navigation }) {
   // booking.id below.
   if (!booking) {
     return (
-      <View style={[styles.container, { alignItems: 'center', justifyContent: 'center', padding: 24 }]}>
-        <Text style={styles.successEmoji}>⚠️</Text>
-        <Text style={styles.successTitle}>Booking Nahi Mili</Text>
-        <TouchableOpacity style={styles.doneBtn} onPress={() => navigation.navigate('CustomerTabs', { screen: 'Bookings' })}>
-          <Text style={styles.doneBtnText}>Bookings Par Jao →</Text>
-        </TouchableOpacity>
+      <View style={[styles.container, { alignItems: 'center', justifyContent: 'center', padding: spacing.xxl }]}>
+        <Text style={styles.emoji}>⚠️</Text>
+        <Text variant="h2" style={{ color: colors.text.inverse, marginBottom: spacing.sm, textAlign: 'center' }}>
+          Booking Nahi Mili
+        </Text>
+        <Button onPress={() => navigation.navigate('Bookings')} style={{ marginTop: spacing.lg }}>
+          Bookings Par Jao →
+        </Button>
       </View>
     );
   }
@@ -70,10 +88,10 @@ export default function RatingScreen({ route, navigation }) {
   if (submitted) {
     return (
       <View style={styles.container}>
-        <View style={styles.card}>
-          <Text style={styles.successEmoji}>🙏</Text>
-          <Text style={styles.successTitle}>Shukriya!</Text>
-          <Text style={styles.successDesc}>
+        <Card style={styles.card}>
+          <Text style={styles.emoji}>🙏</Text>
+          <Text variant="h1" style={{ textAlign: 'center', marginBottom: spacing.sm, fontSize: 26 }}>Shukriya!</Text>
+          <Text variant="body" color="secondary" style={styles.successDesc}>
             Aapki rating se doosre customers ko madad milegi aur worker ko behtar kaam milega.
           </Text>
           <View style={styles.starsRow}>
@@ -81,10 +99,8 @@ export default function RatingScreen({ route, navigation }) {
               <Text key={s} style={[styles.starDisplay, s <= rating && styles.starActive]}>★</Text>
             ))}
           </View>
-          <TouchableOpacity style={styles.doneBtn} onPress={goHome}>
-            <Text style={styles.doneBtnText}>Bookings Par Jao →</Text>
-          </TouchableOpacity>
-        </View>
+          <Button onPress={goHome}>Bookings Par Jao →</Button>
+        </Card>
       </View>
     );
   }
@@ -92,11 +108,12 @@ export default function RatingScreen({ route, navigation }) {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.container}>
-      <View style={styles.card}>
+      <OfflineBanner />
+      <Card style={styles.card}>
         <View style={styles.cardHeader}>
-          <Text style={styles.icon}>{icon}</Text>
-          <Text style={styles.title}>Kaam Kaisa Raha?</Text>
-          <Text style={styles.workerName}>{workerName} ne kaam kiya</Text>
+          <Text style={styles.emoji}>{icon}</Text>
+          <Text variant="h1" style={{ fontSize: 24, marginBottom: spacing.xs }}>Kaam Kaisa Raha?</Text>
+          <Text variant="body" color="secondary">{workerName} ne kaam kiya</Text>
         </View>
 
         <View style={styles.starsWrap}>
@@ -108,7 +125,9 @@ export default function RatingScreen({ route, navigation }) {
         </View>
 
         {rating > 0 && (
-          <Text style={styles.ratingLabel}>{LABELS[rating]}</Text>
+          <Text variant="bodyStrong" style={{ textAlign: 'center', color: colors.brand.default, marginBottom: spacing.lg }}>
+            {LABELS[rating]}
+          </Text>
         )}
 
         <TextInput
@@ -118,55 +137,44 @@ export default function RatingScreen({ route, navigation }) {
           onChangeText={setComment}
           multiline
           numberOfLines={3}
-          placeholderTextColor="#A09DB0"
+          placeholderTextColor={colors.text.muted}
           textAlignVertical="top"
         />
 
-        <TouchableOpacity
-          style={[styles.submitBtn, rating === 0 && styles.submitBtnDisabled]}
+        <Button
           onPress={submitRating}
-          disabled={loading || rating === 0}>
-          {loading
-            ? <ActivityIndicator color="#fff" />
-            : <Text style={styles.submitBtnText}>⭐ Rating Submit Karein</Text>
-          }
-        </TouchableOpacity>
+          disabled={loading || rating === 0}
+          loading={loading}
+          style={styles.submitBtn}
+        >
+          ⭐ Rating Submit Karein
+        </Button>
 
         <TouchableOpacity style={styles.skipBtn} onPress={skipRating}>
-          <Text style={styles.skipText}>Baad Mein Karein</Text>
+          <Text variant="body" color="muted">Baad Mein Karein</Text>
         </TouchableOpacity>
-      </View>
+      </Card>
       </View>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#1C1C2E', justifyContent: 'center', padding: 20 },
-  card: { backgroundColor: '#fff', borderRadius: 24, padding: 28 },
-  cardHeader: { alignItems: 'center', marginBottom: 24 },
-  icon: { fontSize: 48, marginBottom: 12 },
-  title: { fontSize: 24, fontWeight: '800', color: '#1C1C2E', marginBottom: 6 },
-  workerName: { fontSize: 14, color: '#6B6980' },
-  starsWrap: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginBottom: 12 },
-  star: { fontSize: 44, color: '#E5E7EB' },
-  starActive: { color: '#F5A623' },
-  starsRow: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: 20 },
-  starDisplay: { fontSize: 32, color: '#E5E7EB' },
-  ratingLabel: { textAlign: 'center', fontSize: 15, fontWeight: '700', color: '#F5A623', marginBottom: 16 },
+  container: { flex: 1, backgroundColor: colors.surface.dark, justifyContent: 'center', padding: spacing.xl },
+  card: { borderRadius: radii.xl, padding: spacing.xxl },
+  cardHeader: { alignItems: 'center', marginBottom: spacing.xxl },
+  emoji: { fontSize: 48, marginBottom: spacing.md, textAlign: 'center' },
+  starsWrap: { flexDirection: 'row', justifyContent: 'center', gap: spacing.md, marginBottom: spacing.md },
+  star: { fontSize: 44, color: colors.surface.border },
+  starActive: { color: colors.brand.default },
+  starsRow: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm, marginBottom: spacing.xl },
+  starDisplay: { fontSize: 32, color: colors.surface.border },
   commentInput: {
-    backgroundColor: '#F7F6F2', borderRadius: 14, padding: 14,
-    fontSize: 14, color: '#1C1C2E', borderWidth: 1, borderColor: '#EEECEA',
-    minHeight: 80, marginBottom: 20,
+    backgroundColor: colors.surface.background, borderRadius: radii.lg, padding: spacing.lg,
+    fontSize: 14, color: colors.text.primary, borderWidth: 1, borderColor: colors.surface.border,
+    minHeight: 80, marginBottom: spacing.xl,
   },
-  submitBtn: { backgroundColor: '#F5A623', borderRadius: 14, padding: 16, alignItems: 'center', marginBottom: 12 },
-  submitBtnDisabled: { opacity: 0.4 },
-  submitBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
-  skipBtn: { alignItems: 'center', padding: 10 },
-  skipText: { color: '#A09DB0', fontSize: 14 },
-  successEmoji: { fontSize: 56, textAlign: 'center', marginBottom: 16 },
-  successTitle: { fontSize: 26, fontWeight: '800', color: '#1C1C2E', marginBottom: 8, textAlign: 'center' },
-  successDesc: { fontSize: 14, color: '#6B6980', textAlign: 'center', lineHeight: 22, marginBottom: 20 },
-  doneBtn: { backgroundColor: '#F5A623', borderRadius: 14, padding: 15, alignItems: 'center', width: '100%' },
-  doneBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  submitBtn: { marginBottom: spacing.md },
+  skipBtn: { alignItems: 'center', padding: spacing.sm + 2 },
+  successDesc: { textAlign: 'center', lineHeight: 22, marginBottom: spacing.xl },
 });

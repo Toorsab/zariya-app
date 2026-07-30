@@ -5,7 +5,8 @@ import {
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '../lib/supabase';
-import { handleSupabaseError, logSupabaseError } from '../utils/errors';
+import { handleSupabaseError, logSupabaseError, getUserFriendlyMessage } from '../utils/errors';
+import { colors, spacing, radii } from '../theme/tokens';
 
 const REASONS = [
   'Kaam theek se nahi hua',
@@ -59,11 +60,11 @@ export default function DisputeModal({ visible, onClose, booking, userId, userRo
       setUploadingPhoto(true);
       try {
         const response = await fetch(photoUri);
-        const blob = await response.blob();
+        const arrayBuffer = await response.arrayBuffer();
         const path = `${booking.id}/${Date.now()}.jpg`;
         const { error: uploadError } = await supabase.storage
           .from('disputes')
-          .upload(path, blob, { contentType: 'image/jpeg' });
+          .upload(path, arrayBuffer, { contentType: 'image/jpeg' });
         if (uploadError) throw uploadError;
         // SECURITY FIX: disputes bucket is private — evidence photos can show
         // someone's home, property, or face. Store the storage PATH only,
@@ -93,7 +94,7 @@ export default function DisputeModal({ visible, onClose, booking, userId, userRo
       setSubmitted(true);
     } catch (e) {
       logSupabaseError({ message: e?.message }, 'Dispute insert karte waqt');
-      Alert.alert('Error', e.message);
+      Alert.alert('Error', getUserFriendlyMessage(e));
     } finally {
       setLoading(false);
     }
@@ -139,7 +140,7 @@ export default function DisputeModal({ visible, onClose, booking, userId, userRo
                   onChangeText={setDescription}
                   multiline
                   numberOfLines={3}
-                  placeholderTextColor="#A09DB0"
+                  placeholderTextColor={colors.text.muted}
                   textAlignVertical="top"
                 />
 
@@ -161,7 +162,7 @@ export default function DisputeModal({ visible, onClose, booking, userId, userRo
 
               <TouchableOpacity style={styles.submitBtn} onPress={submitDispute} disabled={loading}>
                 {loading
-                  ? <ActivityIndicator color="#fff" />
+                  ? <ActivityIndicator color={colors.text.inverse} />
                   : <Text style={styles.submitBtnText}>Dispute Submit Karein</Text>
                 }
               </TouchableOpacity>
@@ -178,36 +179,36 @@ export default function DisputeModal({ visible, onClose, booking, userId, userRo
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  card: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 36 },
-  title: { fontSize: 18, fontWeight: '800', color: '#1C1C2E', marginBottom: 4 },
-  subtitle: { fontSize: 12, color: '#6B6980', marginBottom: 18 },
-  label: { fontSize: 11, fontWeight: '700', color: '#6B6980', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8, marginTop: 4 },
-  reasonCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#F7F6F2', borderRadius: 12, padding: 13, marginBottom: 8, borderWidth: 1.5, borderColor: '#EEECEA' },
-  reasonCardActive: { borderColor: '#EF4444', backgroundColor: '#FEE2E2' },
-  reasonText: { fontSize: 13, color: '#1C1C2E' },
-  reasonTextActive: { color: '#EF4444', fontWeight: '700' },
-  checkmark: { color: '#EF4444', fontWeight: '800' },
-  input: { backgroundColor: '#F7F6F2', borderRadius: 12, padding: 13, fontSize: 13, color: '#1C1C2E', borderWidth: 1, borderColor: '#EEECEA', minHeight: 70, marginBottom: 8 },
+  card: { backgroundColor: colors.surface.card, borderTopLeftRadius: radii.xl + 4, borderTopRightRadius: radii.xl + 4, padding: spacing.xxl, paddingBottom: 36 },
+  title: { fontSize: 18, fontWeight: '800', color: colors.text.primary, marginBottom: spacing.xs },
+  subtitle: { fontSize: 12, color: colors.text.secondary, marginBottom: spacing.xl },
+  label: { fontSize: 11, fontWeight: '700', color: colors.text.secondary, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: spacing.sm, marginTop: spacing.xs },
+  reasonCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.surface.background, borderRadius: radii.md, padding: 13, marginBottom: spacing.sm, borderWidth: 1.5, borderColor: colors.surface.border },
+  reasonCardActive: { borderColor: colors.semantic.danger, backgroundColor: colors.semantic.dangerLight },
+  reasonText: { fontSize: 13, color: colors.text.primary },
+  reasonTextActive: { color: colors.semantic.danger, fontWeight: '700' },
+  checkmark: { color: colors.semantic.danger, fontWeight: '800' },
+  input: { backgroundColor: colors.surface.background, borderRadius: radii.md, padding: 13, fontSize: 13, color: colors.text.primary, borderWidth: 1, borderColor: colors.surface.border, minHeight: 70, marginBottom: spacing.sm },
   photoAttachBtn: {
-    backgroundColor: '#F7F6F2', borderRadius: 12, padding: 13, alignItems: 'center',
-    borderWidth: 1, borderColor: '#EEECEA', borderStyle: 'dashed', marginBottom: 8,
+    backgroundColor: colors.surface.background, borderRadius: radii.md, padding: 13, alignItems: 'center',
+    borderWidth: 1, borderColor: colors.surface.border, borderStyle: 'dashed', marginBottom: spacing.sm,
   },
-  photoAttachBtnText: { color: '#6B6980', fontWeight: '600', fontSize: 13 },
-  photoPreviewRow: { flexDirection: 'row', marginBottom: 8 },
+  photoAttachBtnText: { color: colors.text.secondary, fontWeight: '600', fontSize: 13 },
+  photoPreviewRow: { flexDirection: 'row', marginBottom: spacing.sm },
   photoThumbWrap: { position: 'relative' },
-  photoThumb: { width: 80, height: 80, borderRadius: 10, backgroundColor: '#EEECEA' },
+  photoThumb: { width: 80, height: 80, borderRadius: radii.sm + 4, backgroundColor: colors.surface.border },
   photoRemoveBtn: {
     position: 'absolute', top: -8, right: -8, width: 22, height: 22, borderRadius: 11,
-    backgroundColor: '#EF4444', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.semantic.danger, alignItems: 'center', justifyContent: 'center',
   },
-  photoRemoveBtnText: { color: '#fff', fontSize: 12, fontWeight: '800' },
-  submitBtn: { backgroundColor: '#EF4444', borderRadius: 14, padding: 16, alignItems: 'center', marginTop: 14 },
-  submitBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
-  cancelText: { color: '#A09DB0', fontSize: 13 },
-  successWrap: { alignItems: 'center', paddingVertical: 16 },
-  successEmoji: { fontSize: 48, marginBottom: 12 },
-  successTitle: { fontSize: 18, fontWeight: '800', color: '#1C1C2E', marginBottom: 8 },
-  successDesc: { fontSize: 13, color: '#6B6980', textAlign: 'center', lineHeight: 20, marginBottom: 20 },
-  closeBtn: { backgroundColor: '#F5A623', borderRadius: 12, paddingHorizontal: 28, paddingVertical: 12 },
-  closeBtnText: { color: '#fff', fontWeight: '700' },
+  photoRemoveBtnText: { color: colors.text.inverse, fontSize: 12, fontWeight: '800' },
+  submitBtn: { backgroundColor: colors.semantic.danger, borderRadius: radii.lg, padding: spacing.xl, alignItems: 'center', marginTop: spacing.lg },
+  submitBtnText: { color: colors.text.inverse, fontWeight: '700', fontSize: 15 },
+  cancelText: { color: colors.text.muted, fontSize: 13 },
+  successWrap: { alignItems: 'center', paddingVertical: spacing.lg },
+  successEmoji: { fontSize: 48, marginBottom: spacing.md },
+  successTitle: { fontSize: 18, fontWeight: '800', color: colors.text.primary, marginBottom: spacing.sm },
+  successDesc: { fontSize: 13, color: colors.text.secondary, textAlign: 'center', lineHeight: 20, marginBottom: spacing.xl },
+  closeBtn: { backgroundColor: colors.brand.default, borderRadius: radii.md, paddingHorizontal: spacing.xxl + 4, paddingVertical: spacing.md },
+  closeBtnText: { color: colors.text.inverse, fontWeight: '700' },
 });

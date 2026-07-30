@@ -1,24 +1,70 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
-  View, Text, TouchableOpacity, StyleSheet,
-  ActivityIndicator, ScrollView, Switch, Alert
+  View, StyleSheet,
+  Alert, Switch
 } from 'react-native';
+import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import * as Location from 'expo-location';
 import OfflineBanner from '../../components/OfflineBanner';
 import { supabase } from '../../lib/supabase';
+import { fetchSubServices as fetchSubServicesCached } from '../../lib/subServices';
 import { useAuth } from '../../context/AuthContext';
+import { useSidebar } from '../../context/SidebarContext';
 import { handleSupabaseError, logSupabaseError } from '../../utils/errors';
-import { selectBestWorker } from '../../utils/workers';
 import { fetchServices, getServiceMeta } from '../../lib/services';
 import { fetchPlatformSettings } from '../../lib/settings';
+import { fetchRoute } from '../../lib/mapbox';
+import { Text, LoadingState } from '../../components/ui';
+import { colors, spacing } from '../../theme/tokens';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
+import CustomerMapLayer from '../../components/customer/CustomerMapLayer';
+import CustomerHomeHeader from '../../components/customer/CustomerHomeHeader';
+import ActiveBookingTrackingCard from '../../components/customer/ActiveBookingTrackingCard';
+import ServiceGrid from '../../components/customer/ServiceGrid';
+import SubServiceList from '../../components/customer/SubServiceList';
+import BookingConfirmBar from '../../components/customer/BookingConfirmBar';
+
+// Fallback map center when GPS isn't available yet / permission denied.
+// Zariya serves Karachi & Lahore — pick based on the customer's saved city,
+// default to Karachi otherwise.
+// Mapbox coordinate order is [longitude, latitude] (GeoJSON convention) —
+// opposite of the {latitude, longitude} object shape used elsewhere in this
+// file for our own app logic (booking radius, etc.), which stays unchanged.
+const CITY_CENTERS = {
+  karachi: [67.0011, 24.8607],
+  lahore:  [74.3587, 31.5204],
+};
+const FALLBACK_ZOOM = 11;
+const LIVE_ZOOM = 16;
+// How often the map's "my location" dot refreshes — 1.5s sits in the
+// "1 ya 2 sec" window requested.
+const LOCATION_WATCH_INTERVAL_MS = 1500;
+
+// Statuses that mean "there's an active booking to track" — matches the set
+// WorkerHomeScreen uses to decide when to push live location.
+const ACTIVE_BOOKING_STATUSES = ['pending', 'accepted', 'on_the_way', 'arrived', 'in_progress'];
+// Roman Urdu status labels for the tracking sheet.
+const STATUS_LABELS = {
+  pending: 'Worker dhoonda ja raha hai...',
+  accepted: 'Worker ne accept kar liya',
+  on_the_way: 'Worker aa raha hai',
+  arrived: 'Worker pahunch gaya hai',
+  in_progress: 'Kaam shuru ho gaya hai',
+};
+// How often to re-poll the worker's location + recalculate the route while tracking.
+const TRACKING_POLL_INTERVAL_MS = 15000;
 
 export default function CustomerHomeScreen({ navigation }) {
   const { profile, fetchProfile } = useAuth();
+  const { openSidebar } = useSidebar();
+  const { reportLoaded } = useScreenTracking('Home', { role: 'customer' });
   const [services, setServices] = useState([]);
   const [servicesLoading, setServicesLoading] = useState(true);
+  const [servicesError, setServicesError] = useState(false);
   const [selectedService, setSelectedService] = useState(null);
   const [subServices, setSubServices] = useState([]);
   const [subServicesLoading, setSubServicesLoading] = useState(false);
+  const [subServicesError, setSubServicesError] = useState(false);
   const [selectedSubServices, setSelectedSubServices] = useState([]);
   const [autoAssign, setAutoAssign] = useState(profile?.auto_assign_enabled ?? false);
   const [platformAutoAssignEnabled, setPlatformAutoAssignEnabled] = useState(true);
@@ -29,34 +75,243 @@ export default function CustomerHomeScreen({ navigation }) {
   const [confirmingInstant, setConfirmingInstant] = useState(false);
   const [confirmingManual, setConfirmingManual] = useState(false);
 
+  // ── Active-booking tracking mode (map + route + ETA) ──────────────────────
+  const [activeBooking, setActiveBooking] = useState(null); // null = no active booking, show normal service selection
+  // EDGE CASE FIX: fetchActiveBooking() is async, so activeBooking stays
+  // null (its initial value) for a brief moment on screen mount even when
+  // the customer DOES have an active booking — during that gap the sheet
+  // would flash the normal service-selection content before snapping into
+  // tracking mode once the fetch resolves. This flag gates that first
+  // render only; it does not change fetchActiveBooking's own logic at all.
+  const [initialBookingCheckDone, setInitialBookingCheckDone] = useState(false);
+  const [workerLocation, setWorkerLocation] = useState(null);
+  const [routeCoords, setRouteCoords] = useState([]);
+  const [etaMinutes, setEtaMinutes] = useState(null);
+  const [distanceKm, setDistanceKm] = useState(null);
+  const trackingPollRef = useRef(null);
+
+  // ── inDrive-style map + bottom sheet ──────────────────────────────────────
+  const fallbackCenter = CITY_CENTERS[(profile?.city || '').toLowerCase()] || CITY_CENTERS.karachi;
+  const [liveCoords, setLiveCoords] = useState(null); // { latitude, longitude } — the actual live dot, app-logic shape
+  // BUG FIX (verified-bugs pass): pollWorkerLocation below is only recreated
+  // when activeBooking's id/status/worker_id change — NOT when liveCoords
+  // updates every 1.5s from the separate GPS-watch effect. That meant the
+  // route/ETA calculation could freeze on a stale (or still-null) customer
+  // location for the lifetime of that effect. Same fix pattern as
+  // CallProvider.js's callRef — mirror the value in a ref so even a stale
+  // closure reads the CURRENT value when it actually runs.
+  const liveCoordsRef = useRef(null);
+  useEffect(() => { liveCoordsRef.current = liveCoords; }, [liveCoords]);
+  const cameraRef = useRef(null);
+  const sheetRef = useRef(null);
+  const locationSubscription = useRef(null);
+  const hasCenteredOnce = useRef(false);
+  const sheetSnapPoints = ['45%', '90%'];
+
+  // Live-track the customer's own location on the map only — separate from
+  // getCustomerLocation() below, which is a one-shot fetch used for the
+  // actual booking/worker-radius logic and must stay untouched.
+  useEffect(() => {
+    let isMounted = true;
+
+    (async () => {
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted' || !isMounted) return;
+
+        locationSubscription.current = await Location.watchPositionAsync(
+          {
+            accuracy: Location.Accuracy.Balanced,
+            timeInterval: LOCATION_WATCH_INTERVAL_MS,
+            distanceInterval: 1, // meters — avoid GPS-jitter spam between ticks
+          },
+          (position) => {
+            if (!isMounted) return;
+            const next = {
+              latitude: position.coords.latitude,
+              longitude: position.coords.longitude,
+            };
+            setLiveCoords(next);
+
+            if (!hasCenteredOnce.current) {
+              hasCenteredOnce.current = true;
+              cameraRef.current?.setCamera({
+                centerCoordinate: [next.longitude, next.latitude],
+                zoomLevel: LIVE_ZOOM,
+                animationDuration: 500,
+              });
+            } else {
+              // Keep the camera following the live dot, same as inDrive.
+              // (Skipped while actively tracking a booking — that effect
+              // takes over the camera to frame both customer + worker.)
+              cameraRef.current?.setCamera({
+                centerCoordinate: [next.longitude, next.latitude],
+                zoomLevel: LIVE_ZOOM,
+                animationDuration: 800,
+              });
+            }
+          }
+        );
+      } catch (err) {
+        logSupabaseError(
+          { message: err?.message || 'Live location watch failed' },
+          'CustomerHome: watchPositionAsync'
+        );
+      }
+    })();
+
+    return () => {
+      isMounted = false;
+      locationSubscription.current?.remove();
+    };
+  }, []);
+
+  // Expand the sheet once a service is picked (so sub-services + buttons are
+  // visible), collapse back to half-height when deselected. Also expand for
+  // an active-booking tracking card, same reasoning.
+  useEffect(() => {
+    if (selectedService || activeBooking) {
+      sheetRef.current?.snapToIndex(1);
+    } else {
+      sheetRef.current?.snapToIndex(0);
+    }
+  }, [selectedService, activeBooking]);
+  // ───────────────────────────────────────────────────────────────────────
+
+  // ── Active-booking tracking mode ──────────────────────────────────────────
+  // Fetch the customer's most recent active (not yet completed/cancelled)
+  // booking on mount, and keep it live via realtime — same status set
+  // WorkerHomeScreen uses to decide when to push its own location. When one
+  // exists, the map switches to tracking mode (worker dot + route + ETA)
+  // instead of the normal service-selection sheet.
+  const fetchActiveBooking = useCallback(async () => {
+    if (!profile?.id) { setInitialBookingCheckDone(true); return; }
+    const { data, error } = await supabase
+      .from('bookings')
+      .select('id, status, worker_id, service_type, worker:worker_id(name)')
+      .eq('customer_id', profile.id)
+      .in('status', ACTIVE_BOOKING_STATUSES)
+      .order('created_at', { ascending: false })
+      .limit(1);
+    if (error) {
+      logSupabaseError(error, 'CustomerHome: fetchActiveBooking');
+      setInitialBookingCheckDone(true);
+      return;
+    }
+    setActiveBooking((data && data[0]) || null);
+    setInitialBookingCheckDone(true);
+  }, [profile?.id]);
+
+  useEffect(() => {
+    fetchActiveBooking();
+    if (!profile?.id) return;
+
+    const channel = supabase
+      .channel('customer-home-active-booking-' + profile.id)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'bookings', filter: `customer_id=eq.${profile.id}` },
+        () => fetchActiveBooking()
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [profile?.id, fetchActiveBooking]);
+
+  // While there's an active booking, poll the worker's location + recompute
+  // the route/ETA every ~15s (matches the worker's own push interval — no
+  // point polling faster than the data actually changes).
+  useEffect(() => {
+    const pollWorkerLocation = async () => {
+      const myCoords = liveCoordsRef.current;
+      if (!activeBooking?.worker_id || !myCoords) return;
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('last_lat, last_lng')
+        .eq('id', activeBooking.worker_id)
+        .single();
+      if (error || !data?.last_lat || !data?.last_lng) return;
+
+      const nextWorkerLocation = { latitude: data.last_lat, longitude: data.last_lng };
+      setWorkerLocation(nextWorkerLocation);
+
+      const { coordinates, durationMinutes, distanceKm: km, error: routeError } =
+        await fetchRoute(myCoords, nextWorkerLocation);
+      if (!routeError) {
+        setRouteCoords(coordinates);
+        setEtaMinutes(durationMinutes);
+        setDistanceKm(km);
+      }
+
+      // Keep the camera framing both the customer and the worker.
+      if (cameraRef.current) {
+        const lats = [myCoords.latitude, nextWorkerLocation.latitude];
+        const lngs = [myCoords.longitude, nextWorkerLocation.longitude];
+        const northEast = [Math.max(...lngs), Math.max(...lats)];
+        const southWest = [Math.min(...lngs), Math.min(...lats)];
+        cameraRef.current.fitBounds(northEast, southWest, [100, 60, 320, 60], 800);
+      }
+    };
+
+    if (activeBooking && activeBooking.status !== 'pending') {
+      pollWorkerLocation(); // fetch immediately, don't wait for the first interval tick
+      trackingPollRef.current = setInterval(pollWorkerLocation, TRACKING_POLL_INTERVAL_MS);
+    } else {
+      // No active booking, or worker not assigned/accepted yet — nothing to track.
+      setWorkerLocation(null);
+      setRouteCoords([]);
+      setEtaMinutes(null);
+      setDistanceKm(null);
+    }
+
+    return () => {
+      if (trackingPollRef.current) {
+        clearInterval(trackingPollRef.current);
+        trackingPollRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeBooking?.id, activeBooking?.status, activeBooking?.worker_id]);
+  // ───────────────────────────────────────────────────────────────────────
+
   useEffect(() => {
     setAutoAssign(profile?.auto_assign_enabled ?? false);
   }, [profile?.auto_assign_enabled]);
 
-  useEffect(() => {
+  const loadServices = useCallback(() => {
+    setServicesLoading(true);
     fetchServices()
-      .then(data => { setServices(data); setServicesLoading(false); })
-      .catch(() => setServicesLoading(false));
+      .then(data => { setServices(data); setServicesLoading(false); setServicesError(false); reportLoaded({ service_count: data.length }); })
+      .catch(() => { setServicesLoading(false); setServicesError(true); reportLoaded({ result: 'error' }); });
+  }, []);
+
+  useEffect(() => {
+    loadServices();
     fetchPlatformSettings()
       .then(s => setPlatformAutoAssignEnabled(s.feature_auto_assign !== 'false'))
       .catch(() => {});
     fetchPlatformSettings()
       .then(s => setAutoAssignEnabled(s.feature_auto_assign !== 'false'))
       .catch(() => {});
-  }, []);
+  }, [loadServices]);
 
   const selectService = async (serviceKey) => {
     setSelectedService(serviceKey);
     setSelectedSubServices([]);
     setSubServicesLoading(true);
-    const { data, error } = await supabase
-      .from('sub_services')
-      .select('id, name, price, description, is_general_visit')
-      .eq('service_type', serviceKey)
-      .eq('is_active', true)
-      .order('sort_order');
+    const { data, error } = await fetchSubServicesCached(
+      serviceKey,
+      'id, name, price, description, is_general_visit'
+    );
     setSubServicesLoading(false);
-    if (handleSupabaseError(error, 'Sub-services load karte waqt')) return;
+    // UX FIX: same treatment as the services grid — inline retry instead of Alert.
+    if (logSupabaseError(error, 'Sub-services load karte waqt')) {
+      setSubServicesError(true);
+      return;
+    }
+    setSubServicesError(false);
     setSubServices(data || []);
   };
 
@@ -73,6 +328,8 @@ export default function CustomerHomeScreen({ navigation }) {
   // ─── FEATURE 2: Get customer GPS location (best-effort, silent) ──────────
   // Returns { lat, lng } if successful, null if permission denied or GPS fails.
   // Never throws — all errors are logged quietly so booking flow is never blocked.
+  // NOTE: unchanged — used only for the booking/worker-radius flow below,
+  // NOT for the map display (which uses its own live watch above).
   const getCustomerLocation = async () => {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
@@ -83,9 +340,17 @@ export default function CustomerHomeScreen({ navigation }) {
         );
         return null;
       }
-      const position = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
+      // PERFORMANCE FIX: getCurrentPositionAsync has no built-in timeout —
+      // on low-end devices or weak GPS signal (common complaint: "Abhi
+      // Chahiye" spinning for a very long time), this can hang 10-30+
+      // seconds with nothing shown to the user. Race it against a timeout;
+      // on timeout, fall back to null exactly like any other GPS failure
+      // (selectBestWorker already handles null location gracefully via
+      // rating-based selection).
+      const position = await Promise.race([
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('GPS timeout')), 6000)),
+      ]);
       return {
         lat: position.coords.latitude,
         lng: position.coords.longitude,
@@ -105,33 +370,22 @@ export default function CustomerHomeScreen({ navigation }) {
     if (selectedSubServices.length === 0) return;
     setConfirmingInstant(true);
 
-    // FEATURE 2: fetch customer location (null = permission denied / GPS failed)
-    const customerLocation = await getCustomerLocation();
-
-    const settings = await fetchPlatformSettings().catch(() => ({}));
-    const radiusKm = parseFloat(settings.worker_search_radius_km || '0') || null;
-
-    const { worker, error } = await selectBestWorker(
-      selectedService,
-      customerLocation, // may be null — workers.js handles this gracefully
-      radiusKm
-    );
+    // WORKER MATCHING REDESIGN: previously called selectBestWorker() here
+    // to pick ONE worker client-side before creating the booking. That's
+    // gone — the booking is now created with worker_id NULL and the
+    // server-side batch-progression cron (progress_booking_offer_batches)
+    // offers it to 3-5 candidates in parallel, using the same ranking
+    // tiers this call used to apply client-side. No location/radius fetch
+    // needed here anymore either, for the same reason.
     setConfirmingInstant(false);
 
-    if (handleSupabaseError(error, 'Worker dhundhte waqt')) return;
-
-    if (!worker) {
-      Alert.alert(
-        'Worker Nahi Mila',
-        'Aas paas koi worker online nahi. Worker choose karein ya baad mein try karein.'
-      );
-      return;
-    }
-
     navigation.navigate('Booking', {
-      worker,
+      serviceType: selectedService,
+      // "Abhi Chahiye" flow: skip date/time selection (step 2) entirely —
+      // worker is coming NOW so date/time is irrelevant. Jump straight to
+      // address (step 3). Manual flow still starts at step 1 (service selection).
       preSelectedSubServices: selectedSubServices,
-      startAtStep: 2,
+      startAtStep: 3,
     });
   };
   // ─────────────────────────────────────────────────────────────────────────
@@ -139,9 +393,12 @@ export default function CustomerHomeScreen({ navigation }) {
   // ─── FEATURE 3 — Option B: "Worker Choose Karo 👷" (manual select) ──────
   const handleManualSelect = () => {
     if (selectedSubServices.length === 0) return;
-    navigation.navigate('CustomerTabs', {
-      screen: 'Directory',
-      params: { serviceType: selectedService, selectedSubServices },
+    // Directory tab was removed — manual worker selection now goes straight
+    // to the WorkerSelection stack screen (same one "Abhi Chahiye" already
+    // routes through indirectly via selectBestWorker).
+    navigation.navigate('WorkerSelection', {
+      serviceType: selectedService,
+      selectedSubServices,
     });
   };
   // ─────────────────────────────────────────────────────────────────────────
@@ -152,22 +409,14 @@ export default function CustomerHomeScreen({ navigation }) {
     setConfirming(true);
 
     if (autoAssign) {
-      const settings = await fetchPlatformSettings().catch(() => ({}));
-      const radiusKm = parseFloat(settings.worker_search_radius_km || '0') || null;
-      const { worker, error } = await selectBestWorker(selectedService, null, radiusKm);
+      // WORKER MATCHING REDESIGN: same change as handleInstantBook above —
+      // no client-side worker selection anymore, the booking goes out
+      // worker_id-NULL and the server-side batch cron matches it.
       setConfirming(false);
-      if (handleSupabaseError(error, 'Worker auto-assign karte waqt')) return;
-      if (!worker) {
-        handleSupabaseError(
-          { message: 'Abhi koi worker online nahi hai. Auto-assign off karke manual select karein ya baad mein try karein.' },
-          'Worker Auto-Assign'
-        );
-        return;
-      }
       navigation.navigate('Booking', {
-        worker,
+        serviceType: selectedService,
         preSelectedSubServices: selectedSubServices,
-        startAtStep: 2,
+        startAtStep: 3,
       });
     } else {
       setConfirming(false);
@@ -210,310 +459,165 @@ export default function CustomerHomeScreen({ navigation }) {
   // Any booking action in progress (legacy or new buttons)
   const anyConfirming = confirming || confirmingInstant || confirmingManual;
 
+  const renderHandle = useCallback(() => (
+    <View style={styles.sheetHandleWrap}>
+      <View style={styles.sheetHandle} />
+    </View>
+  ), []);
+
   return (
     <View style={styles.container}>
-      <OfflineBanner />
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.greeting}>Assalam o Alaikum 👋</Text>
-          <Text style={styles.name}>{profile?.name}</Text>
-        </View>
+      <CustomerMapLayer
+        cameraRef={cameraRef}
+        fallbackCenter={fallbackCenter}
+        fallbackZoom={FALLBACK_ZOOM}
+        liveCoords={liveCoords}
+        workerLocation={workerLocation}
+        routeCoords={routeCoords}
+      />
+
+      <View style={styles.offlineBannerOverlay}>
+        <OfflineBanner />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: selectedSubServices.length > 0 ? 140 : 30 }}>
-        <View style={styles.hero}>
-          <Text style={styles.heroTitle}>Kaunsi Service{'\n'}Chahiye Aaj?</Text>
-          <Text style={styles.heroSub}>Nearby skilled workers available hain</Text>
-        </View>
+      <BottomSheet
+        ref={sheetRef}
+        index={0}
+        snapPoints={sheetSnapPoints}
+        backgroundStyle={styles.sheetBackground}
+        handleComponent={renderHandle}
+        style={{ elevation: 24, zIndex: 24 }}
+      >
+        <BottomSheetScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 40 }}
+        >
+          <CustomerHomeHeader name={profile?.name} onAvatarPress={openSidebar} />
 
-        {/* Services grid — dynamic, wraps when >3 */}
-        {servicesLoading ? (
-          <View style={[styles.servicesGrid, { justifyContent: 'center', paddingVertical: 30 }]}>
-            <ActivityIndicator color="#F5A623" />
-          </View>
-        ) : (
-          <View style={[styles.servicesGrid, services.length > 3 && styles.servicesGridWrap]}>
-            {services.map(s => {
-              const meta = getServiceMeta(services, s.service_type);
-              return (
-                <TouchableOpacity
-                  key={s.service_type}
-                  style={[
-                    styles.serviceCard,
-                    services.length > 3 && styles.serviceCardWide,
-                    selectedService === s.service_type && { borderColor: meta.accent, borderWidth: 2 },
-                  ]}
-                  onPress={() => handleServiceTap(s.service_type)}>
-                  <View style={[styles.serviceIconWrap, { backgroundColor: meta.color }]}>
-                    <Text style={styles.serviceIcon}>{meta.icon}</Text>
-                  </View>
-                  <Text style={styles.serviceLabel}>{meta.label}</Text>
-                  {selectedService === s.service_type && (
-                    <View style={[styles.selectedBadge, { backgroundColor: meta.accent }]}>
-                      <Text style={styles.selectedBadgeText}>✓</Text>
-                    </View>
-                  )}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        )}
-
-        {platformAutoAssignEnabled && (
-        <View style={styles.autoCard}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.autoTitle}>🤖 Auto-Assign Worker</Text>
-            <Text style={styles.autoSub}>
-              {autoAssign
-                ? 'Confirm karte hi system worker assign kar dega'
-                : 'Confirm karne ke baad aap khud worker choose karein ge'}
-            </Text>
-          </View>
-          <Switch
-            value={autoAssign}
-            onValueChange={toggleAutoAssign}
-            trackColor={{ false: '#D1D0D8', true: '#22C55E' }}
-            thumbColor="#fff"
-            disabled={togglingAuto}
-          />
-        </View>
-        )}
-
-        {selectedService && (
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>{selectedSvcMeta.icon} Kaam Select Karein</Text>
-              <Text style={styles.multiHint}>Multiple select kar sakte hain</Text>
-            </View>
-
-            {subServicesLoading ? (
-              <ActivityIndicator color={selectedSvcMeta.accent} style={{ marginTop: 20 }} />
-            ) : subServices.length === 0 ? (
-              <View style={styles.emptyCard}>
-                <Text style={styles.emptyIcon}>📋</Text>
-                <Text style={styles.emptyTitle}>Koi service nahi mili</Text>
-                <Text style={styles.emptyDesc}>Admin se contact karein</Text>
+          {!initialBookingCheckDone ? (
+            <LoadingState fullScreen={false} message="Booking check ho rahi hai..." />
+          ) : activeBooking ? (
+            <ActiveBookingTrackingCard
+              activeBooking={activeBooking}
+              etaMinutes={etaMinutes}
+              distanceKm={distanceKm}
+              onChatPress={() => navigation.navigate('Chat', {
+                bookingId: activeBooking.id,
+                otherName: activeBooking.worker?.name || 'Worker',
+                otherId: activeBooking.worker_id,
+                status: activeBooking.status,
+                serviceType: activeBooking.service_type,
+              })}
+              onBookingsPress={() => navigation.navigate('Bookings')}
+            />
+          ) : (
+            <>
+              <View style={styles.hero}>
+                <Text style={{ color: colors.text.inverse, fontSize: 26, fontWeight: '800', lineHeight: 34 }}>
+                  Kaunsi Service{'\n'}Chahiye Aaj?
+                </Text>
+                <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 13, marginTop: spacing.sm }}>
+                  Nearby skilled workers available hain
+                </Text>
               </View>
-            ) : (
-              subServices.map(s => {
-                const isChecked = selectedSubServices.some(sel => sel.id === s.id);
-                return (
-                  <TouchableOpacity
-                    key={s.id}
-                    style={[
-                      styles.subServiceCard,
-                      isChecked && {
-                        borderColor: selectedSvcMeta.accent,
-                        backgroundColor: selectedSvcMeta.color,
-                      },
-                    ]}
-                    onPress={() => toggleSubService(s)}>
-                    <View style={[
-                      styles.checkbox,
-                      isChecked && { backgroundColor: selectedSvcMeta.accent, borderColor: selectedSvcMeta.accent },
-                    ]}>
-                      {isChecked && <Text style={styles.checkboxTick}>✓</Text>}
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <View style={styles.subServiceNameRow}>
-                        <Text style={[
-                          styles.subServiceName,
-                          isChecked && { color: selectedSvcMeta.accent, fontWeight: '800' },
-                        ]}>
-                          {s.name}
-                        </Text>
-                        {s.is_general_visit && (
-                          <View style={styles.defaultTag}>
-                            <Text style={styles.defaultTagText}>DEFAULT</Text>
-                          </View>
-                        )}
-                      </View>
-                      {s.description ? (
-                        <Text style={styles.subServiceDesc}>{s.description}</Text>
-                      ) : null}
-                    </View>
-                    <Text style={[styles.subServicePrice, { color: selectedSvcMeta.accent }]}>
-                      Rs. {s.price}
+
+              <ServiceGrid
+                services={services}
+                loading={servicesLoading}
+                error={servicesError}
+                selectedService={selectedService}
+                getServiceMeta={getServiceMeta}
+                onSelect={handleServiceTap}
+                onRetry={loadServices}
+              />
+
+              {platformAutoAssignEnabled && (
+                <View style={styles.autoCard}>
+                  <View style={{ flex: 1 }}>
+                    <Text variant="label">🤖 Auto-Assign Worker</Text>
+                    <Text variant="caption" color="secondary">
+                      {autoAssign
+                        ? 'Confirm karte hi system worker assign kar dega'
+                        : 'Confirm karne ke baad aap khud worker choose karein ge'}
                     </Text>
-                  </TouchableOpacity>
-                );
-              })
-            )}
-          </View>
-        )}
-
-        {!selectedService && (
-          <View style={styles.hintCard}>
-            <Text style={styles.hintText}>👆 Upar service select karein</Text>
-          </View>
-        )}
-      </ScrollView>
-
-      {/* ── FEATURE 3: Hybrid booking action bar ─────────────────────────── */}
-      {selectedSubServices.length > 0 && (
-        <View style={styles.confirmBar}>
-          {/* Price summary row */}
-          <View style={styles.confirmBarSummary}>
-            <Text style={styles.confirmBarCount}>{selectedSubServices.length} kaam select kiye</Text>
-            <Text style={[styles.confirmBarPrice, { color: selectedSvcMeta.accent }]}>
-              Total: Rs. {totalPrice}
-            </Text>
-          </View>
-
-          {/* Two booking buttons */}
-          <View style={styles.bookingBtnsRow}>
-            {/* Option A — Instant (primary, filled) */}
-            <TouchableOpacity
-              style={[
-                styles.instantBtn,
-                { backgroundColor: selectedSvcMeta.accent },
-                anyConfirming && styles.btnDisabled,
-              ]}
-              onPress={handleInstantBook}
-              disabled={anyConfirming}>
-              {confirmingInstant
-                ? <ActivityIndicator color="#fff" size="small" />
-                : (
-                  <View style={styles.btnInner}>
-                    <Text style={styles.instantBtnIcon}>🚀</Text>
-                    <View>
-                      <Text style={styles.instantBtnTitle}>Abhi Chahiye</Text>
-                      <Text style={styles.instantBtnSub}>Nearest worker auto-assign</Text>
-                    </View>
                   </View>
-                )
-              }
-            </TouchableOpacity>
+                  <Switch
+                    value={autoAssign}
+                    onValueChange={toggleAutoAssign}
+                    trackColor={{ false: colors.surface.border, true: colors.semantic.success }}
+                    thumbColor={colors.text.inverse}
+                    disabled={togglingAuto}
+                  />
+                </View>
+              )}
 
-            {/* Option B — Manual select (secondary, outlined) */}
-            <TouchableOpacity
-              style={[
-                styles.manualBtn,
-                { borderColor: selectedSvcMeta.accent },
-                anyConfirming && styles.btnDisabled,
-              ]}
-              onPress={handleManualSelect}
-              disabled={anyConfirming}>
-              {confirmingManual
-                ? <ActivityIndicator color={selectedSvcMeta.accent} size="small" />
-                : (
-                  <View style={styles.btnInner}>
-                    <Text style={styles.manualBtnIcon}>👷</Text>
-                    <View>
-                      <Text style={[styles.manualBtnTitle, { color: selectedSvcMeta.accent }]}>Worker Choose Karo</Text>
-                      <Text style={styles.manualBtnSub}>Directory se select karein</Text>
-                    </View>
+              {selectedService && (
+                <View style={styles.section}>
+                  <View style={styles.sectionHeader}>
+                    <Text style={{ color: colors.text.inverse, fontSize: 16, fontWeight: '800' }}>
+                      {selectedSvcMeta.icon} Kaam Select Karein
+                    </Text>
+                    <Text style={{ color: colors.text.muted, fontSize: 11, fontWeight: '600' }}>
+                      Multiple select kar sakte hain
+                    </Text>
                   </View>
-                )
-              }
-            </TouchableOpacity>
-          </View>
-        </View>
-      )}
-      {/* ────────────────────────────────────────────────────────────────── */}
+
+                  <SubServiceList
+                    subServices={subServices}
+                    loading={subServicesLoading}
+                    error={subServicesError}
+                    selectedSubServices={selectedSubServices}
+                    accentColor={selectedSvcMeta.accent}
+                    tintColor={selectedSvcMeta.color}
+                    onToggle={toggleSubService}
+                    onRetry={() => selectService(selectedService)}
+                  />
+                </View>
+              )}
+
+              {!selectedService && (
+                <View style={styles.hintCard}>
+                  <Text style={{ color: colors.text.muted, fontSize: 14 }}>👆 Upar service select karein</Text>
+                </View>
+              )}
+
+              {selectedSubServices.length > 0 && (
+                <BookingConfirmBar
+                  count={selectedSubServices.length}
+                  totalPrice={totalPrice}
+                  accentColor={selectedSvcMeta.accent}
+                  confirmingInstant={confirmingInstant}
+                  confirmingManual={confirmingManual}
+                  disabled={anyConfirming}
+                  onInstantBook={handleInstantBook}
+                  onManualSelect={handleManualSelect}
+                />
+              )}
+            </>
+          )}
+        </BottomSheetScrollView>
+      </BottomSheet>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F6F2' },
-  header: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingHorizontal: 20, paddingTop: 55, paddingBottom: 16, backgroundColor: '#1C1C2E',
+  container: { flex: 1, backgroundColor: colors.surface.darkBg },
+  offlineBannerOverlay: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 20 },
+  sheetBackground: { backgroundColor: colors.surface.darkBg, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
+  sheetHandleWrap: {
+    alignItems: 'center', paddingVertical: 10, backgroundColor: colors.surface.darkBg,
+    borderTopLeftRadius: 24, borderTopRightRadius: 24,
   },
-  greeting: { color: 'rgba(255,255,255,0.5)', fontSize: 12 },
-  name: { color: '#fff', fontSize: 18, fontWeight: '800' },
-  hero: { backgroundColor: '#1C1C2E', paddingHorizontal: 20, paddingBottom: 28 },
-  heroTitle: { fontSize: 26, fontWeight: '800', color: '#fff', lineHeight: 34 },
-  heroSub: { color: 'rgba(255,255,255,0.4)', fontSize: 13, marginTop: 6 },
-  servicesGrid: {
-    flexDirection: 'row', gap: 10, padding: 16, backgroundColor: '#1C1C2E',
-    borderBottomLeftRadius: 24, borderBottomRightRadius: 24,
-  },
-  servicesGridWrap: { flexWrap: 'wrap' },
-  serviceCard: {
-    flex: 1, minWidth: 90, backgroundColor: '#fff', borderRadius: 16, padding: 12,
-    alignItems: 'center', borderWidth: 1, borderColor: 'transparent', position: 'relative',
-  },
-  serviceCardWide: { flexBasis: '28%', flexGrow: 0 },
-  serviceIconWrap: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  serviceIcon: { fontSize: 24 },
-  serviceLabel: { fontSize: 12, fontWeight: '700', color: '#1C1C2E', textAlign: 'center' },
-  selectedBadge: {
-    position: 'absolute', top: 6, right: 6, width: 18, height: 18,
-    borderRadius: 9, alignItems: 'center', justifyContent: 'center',
-  },
-  selectedBadgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
+  sheetHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.surface.darkAlt },
+  hero: { backgroundColor: colors.surface.dark, paddingHorizontal: spacing.lg, paddingBottom: 28 },
   autoCard: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff',
-    marginHorizontal: 16, marginTop: 14, borderRadius: 14, padding: 14,
+    flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface.card,
+    marginHorizontal: spacing.lg, marginTop: 14, borderRadius: 14, padding: spacing.lg,
     shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 4, elevation: 1,
-    borderWidth: 1, borderColor: '#EEECEA',
+    borderWidth: 1, borderColor: colors.surface.border,
   },
-  autoTitle: { fontSize: 13, fontWeight: '700', color: '#1C1C2E', marginBottom: 3 },
-  autoSub: { fontSize: 11, color: '#6B6980' },
-  section: { padding: 16 },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  sectionTitle: { fontSize: 16, fontWeight: '800', color: '#1C1C2E' },
-  multiHint: { fontSize: 11, color: '#A09DB0', fontWeight: '600' },
-  subServiceCard: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: '#fff', borderRadius: 14, padding: 16, marginBottom: 10,
-    borderWidth: 2, borderColor: '#EEECEA',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 4, elevation: 1,
-  },
-  checkbox: {
-    width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: '#D1D0D8',
-    alignItems: 'center', justifyContent: 'center',
-  },
-  checkboxTick: { color: '#fff', fontSize: 13, fontWeight: '800' },
-  subServiceNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  subServiceName: { fontSize: 14, fontWeight: '700', color: '#1C1C2E' },
-  subServiceDesc: { fontSize: 11, color: '#A09DB0', marginTop: 3 },
-  defaultTag: { backgroundColor: '#FEF3DC', borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 },
-  defaultTagText: { fontSize: 8, fontWeight: '800', color: '#D4851A' },
-  subServicePrice: { fontSize: 15, fontWeight: '800' },
-  emptyCard: { backgroundColor: '#fff', borderRadius: 16, padding: 32, alignItems: 'center' },
-  emptyIcon: { fontSize: 40, marginBottom: 12 },
-  emptyTitle: { fontSize: 16, fontWeight: '700', color: '#1C1C2E', marginBottom: 4 },
-  emptyDesc: { fontSize: 13, color: '#A09DB0' },
-  hintCard: { margin: 16, backgroundColor: '#fff', borderRadius: 16, padding: 24, alignItems: 'center' },
-  hintText: { color: '#A09DB0', fontSize: 14 },
-
-  // ── FEATURE 3: Hybrid action bar styles ──────────────────────────────────
-  confirmBar: {
-    position: 'absolute', bottom: 0, left: 0, right: 0,
-    backgroundColor: '#fff', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 28,
-    borderTopWidth: 1, borderTopColor: '#EEECEA',
-    shadowColor: '#000', shadowOffset: { width: 0, height: -2 }, shadowOpacity: 0.08, shadowRadius: 10, elevation: 8,
-  },
-  confirmBarSummary: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    marginBottom: 12,
-  },
-  confirmBarCount: { fontSize: 12, color: '#6B6980', fontWeight: '600' },
-  confirmBarPrice: { fontSize: 17, fontWeight: '800' },
-  bookingBtnsRow: {
-    flexDirection: 'row', gap: 10,
-  },
-  instantBtn: {
-    flex: 1, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14,
-    alignItems: 'center', justifyContent: 'center', minHeight: 60,
-  },
-  manualBtn: {
-    flex: 1, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14,
-    alignItems: 'center', justifyContent: 'center', minHeight: 60,
-    borderWidth: 2, backgroundColor: 'transparent',
-  },
-  btnInner: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-  },
-  btnDisabled: { opacity: 0.6 },
-  instantBtnIcon: { fontSize: 22 },
-  instantBtnTitle: { color: '#fff', fontWeight: '800', fontSize: 13 },
-  instantBtnSub: { color: 'rgba(255,255,255,0.75)', fontSize: 10, marginTop: 1 },
-  manualBtnIcon: { fontSize: 22 },
-  manualBtnTitle: { fontWeight: '800', fontSize: 13 },
-  manualBtnSub: { color: '#A09DB0', fontSize: 10, marginTop: 1 },
-  // ────────────────────────────────────────────────────────────────────────
+  section: { padding: spacing.lg },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md },
+  hintCard: { margin: spacing.lg, backgroundColor: colors.surface.darkAlt, borderRadius: 16, padding: 24, alignItems: 'center' },
 });

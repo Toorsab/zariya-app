@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zariya — Legal</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0A0A0A; color: #E5E5E5; min-height: 100vh; }
+
+  .nav { background: #111; border-bottom: 1px solid #222; padding: 16px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .logo-icon { width: 36px; height: 36px; background: #F5A623; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .logo-text { font-size: 22px; font-weight: 800; color: #fff; }
+  .logo-accent { color: #F5A623; }
+
+  .tabs { display: flex; gap: 0; background: #1A1A1A; border-radius: 12px; padding: 4px; margin-left: auto; }
+  .tab { padding: 8px 20px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; color: #888; border: none; background: none; transition: all .2s; }
+  .tab.active { background: #F5A623; color: #000; }
+
+  .hero { text-align: center; padding: 60px 24px 40px; background: linear-gradient(180deg, #111 0%, #0A0A0A 100%); border-bottom: 1px solid #1A1A1A; }
+  .hero-badge { display: inline-block; background: rgba(245,166,35,0.15); border: 1px solid rgba(245,166,35,0.3); color: #F5A623; font-size: 12px; font-weight: 700; padding: 6px 16px; border-radius: 20px; margin-bottom: 16px; letter-spacing: 0.5px; text-transform: uppercase; }
+  .hero h1 { font-size: 36px; font-weight: 800; color: #fff; margin-bottom: 8px; }
+  .hero p { color: #666; font-size: 15px; }
+
+  .content { max-width: 760px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .last-updated { background: #111; border: 1px solid #1E1E1E; border-radius: 10px; padding: 12px 16px; margin-bottom: 32px; font-size: 13px; color: #666; }
+  .last-updated span { color: #F5A623; font-weight: 600; }
+
+  .section { margin-bottom: 36px; }
+  .section-num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; background: #F5A623; border-radius: 8px; font-size: 12px; font-weight: 800; color: #000; margin-right: 10px; flex-shrink: 0; }
+  .section h2 { font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 14px; display: flex; align-items: center; }
+  .section p { font-size: 14px; line-height: 1.8; color: #AAA; margin-bottom: 10px; }
+  .section ul { padding-left: 0; list-style: none; }
+  .section ul li { font-size: 14px; line-height: 1.8; color: #AAA; padding: 6px 0 6px 16px; border-left: 2px solid #222; margin-bottom: 6px; padding-left: 14px; }
+  .section ul li::before { content: ''; display: none; }
+
+  .highlight-box { background: #111; border: 1px solid #1E1E1E; border-left: 3px solid #F5A623; border-radius: 10px; padding: 16px 18px; margin: 16px 0; }
+  .highlight-box p { margin: 0; font-size: 13px; color: #AAA; line-height: 1.7; }
+  .highlight-box strong { color: #F5A623; }
+
+  .data-table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+  .data-table th { background: #111; color: #F5A623; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 14px; text-align: left; border-bottom: 1px solid #1E1E1E; }
+  .data-table td { padding: 10px 14px; font-size: 13px; color: #AAA; border-bottom: 1px solid #111; }
+  .data-table tr:last-child td { border-bottom: none; }
+
+  .contact-card { background: #111; border: 1px solid #1E1E1E; border-radius: 14px; padding: 24px; text-align: center; margin-top: 40px; }
+  .contact-card h3 { color: #fff; font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  .contact-card p { color: #666; font-size: 13px; margin-bottom: 16px; }
+  .contact-btn { display: inline-block; background: #25D366; color: #fff; font-weight: 700; font-size: 14px; padding: 12px 28px; border-radius: 12px; text-decoration: none; }
+
+  .divider { border: none; border-top: 1px solid #1A1A1A; margin: 32px 0; }
+
+  .tag { display: inline-block; background: rgba(245,166,35,0.1); color: #F5A623; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; margin-right: 6px; text-transform: uppercase; letter-spacing: 0.3px; }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <a class="logo" href="#">
+    <div class="logo-icon">⚡</div>
+    <span class="logo-text">Zari<span class="logo-accent">ya</span></span>
+  </a>
+  <div class="tabs">
+    <button class="tab active" onclick="showPage('privacy', this)">Privacy Policy</button>
+    <button class="tab" onclick="showPage('terms', this)">Terms & Conditions</button>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════════ PRIVACY POLICY -->
+<div id="page-privacy" class="page active">
+
+  <div class="hero">
+    <div class="hero-badge">🔒 Privacy Policy</div>
+    <h1>Aapka Data, Hamari Zimmedari</h1>
+    <p>Zariya aapki privacy ko seriously leta hai. Yeh policy batati hai ke hum kya collect karte hain aur kyun.</p>
+  </div>
+
+  <div class="content">
+
+    <div class="last-updated">Aakhri update: <span>July 3, 2026</span> &nbsp;·&nbsp; Zariya — D-HAG Digital Solutions, Karachi, Pakistan</div>
+
+    <!-- 1 -->
+    <div class="section">
+      <h2><span class="section-num">1</span>Platform ke baare mein</h2>
+      <p>Zariya ek on-demand blue-collar service marketplace hai jo customers ko verified skilled workers se connect karta hai — electricians, plumbers, AC technicians, aur doosre professionals. Zariya ko D-HAG Digital Solutions, Karachi, Pakistan operate karta hai.</p>
+      <p>Yeh Privacy Policy un sab logon pe apply hoti hai jo Zariya app use karte hain — customers aur workers dono.</p>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 2 -->
+    <div class="section">
+      <h2><span class="section-num">2</span>Hum kya data collect karte hain</h2>
+
+      <table class="data-table">
+        <thead>
+          <tr><th>Data Category</th><th>Kya collect hota hai</th><th>Kiski zarurat hai</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="tag">Account</span></td><td>Naam, phone number, shehar, role (customer/worker)</td><td>Dono</td></tr>
+          <tr><td><span class="tag">Identity</span></td><td>CNIC front/back photo, selfie with CNIC</td><td>Sirf Workers</td></tr>
+          <tr><td><span class="tag">Profile</span></td><td>Profile photo, bio, skills, courses, working hours</td><td>Sirf Workers</td></tr>
+          <tr><td><span class="tag">Location</span></td><td>GPS coordinates (sirf jab worker online ho)</td><td>Sirf Workers</td></tr>
+          <tr><td><span class="tag">Bookings</span></td><td>Service type, address, price, date/time, status</td><td>Dono</td></tr>
+          <tr><td><span class="tag">Reviews</span></td><td>Rating (1-5 stars), comments</td><td>Dono</td></tr>
+          <tr><td><span class="tag">Device</span></td><td>Push notification token</td><td>Dono</td></tr>
+          <tr><td><span class="tag">Financial</span></td><td>Booking price, commission, worker earning</td><td>Dono</td></tr>
+        </tbody>
+      </table>
+
+      <div class="highlight-box">
+        <p><strong>Google se login karne wale customers:</strong> Agar aap Google account se login karte hain to hum aapka naam aur email Google se lete hain. Phone number nahi maanga jata aur aapka phone number kisi ko nahi dikhaya jata.</p>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 3 -->
+    <div class="section">
+      <h2><span class="section-num">3</span>Data kyun collect karte hain</h2>
+      <ul>
+        <li>App ki core services deliver karne ke liye — bookings, notifications, location-based worker matching</li>
+        <li>Workers ki identity verify karne ke liye — CNIC check admin karta hai</li>
+        <li>Push notifications bhejne ke liye — booking updates, job requests</li>
+        <li>Platform ko improve karne ke liye — usage patterns analyze karna</li>
+        <li>Disputes resolve karne ke liye — booking history aur evidence</li>
+        <li>Legal requirements poore karne ke liye</li>
+      </ul>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 4 -->
+    <div class="section">
+      <h2><span class="section-num">4</span>Data kise dikhta hai</h2>
+      <ul>
+        <li><strong style="color:#fff">Customer → Worker:</strong> Worker ko customer ka naam aur address dikhta hai (phone number nahi, jab tak customer ne phone se register na kiya ho)</li>
+        <li><strong style="color:#fff">Worker → Customer:</strong> Customer ko worker ka naam, service type, rating, aur phone number dikhta hai</li>
+        <li><strong style="color:#fff">Admin:</strong> Zariya admin CNIC/selfie photos sirf verification ke liye dekhta hai — kisi aur ke saath share nahi karta</li>
+        <li><strong style="color:#fff">Third Parties:</strong> Hum aapka personal data kisi third party ko nahi bechte</li>
+      </ul>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 5 -->
+    <div class="section">
+      <h2><span class="section-num">5</span>Economic Research aur Data Use</h2>
+      <div class="highlight-box">
+        <p><strong>Zariya ka ek broader mission hai:</strong> Pakistan ki blue-collar economy — jo abhi 90% informal hai — ko digital aur formal banana. Iske liye hum aggregate aur anonymized data use karte hain.</p>
+      </div>
+      <p>Hum aggregate, anonymized data (jisme koi personal identification nahi hoti) use kar sakte hain:</p>
+      <ul>
+        <li>Economic research aur analysis ke liye — city-wise demand, service trends, worker earnings patterns</li>
+        <li>Government agencies (SMEDA, PBS) ke saath collaboration ke liye — informal economy ko formal karne mein madad</li>
+        <li>Financial inclusion ke liye — workers ki earning history se microfinance ke raaste kholna</li>
+        <li>Policy makers ko data provide karna — blue-collar workforce ki accurate picture</li>
+        <li>Academic research institutions ke saath — Pakistan ki labor market study</li>
+      </ul>
+      <p><strong style="color:#fff">Important:</strong> Yeh research data mein aapka naam, phone number, CNIC, ya koi bhi identifying information nahi hogi. Sirf anonymized aggregate statistics (jaise "Karachi mein July mein 245 electrician bookings hueen") use ki jaati hain.</p>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 6 -->
+    <div class="section">
+      <h2><span class="section-num">6</span>CNIC aur Sensitive Data</h2>
+      <ul>
+        <li>CNIC photos aur selfie <strong style="color:#fff">private encrypted storage</strong> mein rakhi jaati hain — publicly accessible nahi hain</li>
+        <li>Sirf Zariya admin verification ke liye dekh sakta hai</li>
+        <li>Verification complete hone ke baad bhi legal reasons se rakhi jaati hain</li>
+        <li>Koi bhi third party in photos ko access nahi kar sakti</li>
+      </ul>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 7 -->
+    <div class="section">
+      <h2><span class="section-num">7</span>Location Data</h2>
+      <ul>
+        <li>Worker ka GPS location sirf tab liya jata hai jab woh app mein <strong style="color:#fff">Online</strong> toggle kare</li>
+        <li>Offline hone pe location collect nahi hoti</li>
+        <li>Location sirf nearby customer matching ke liye use hoti hai</li>
+        <li>Customers ka exact location sirf booking ke waqt worker ko dikhta hai</li>
+      </ul>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 8 -->
+    <div class="section">
+      <h2><span class="section-num">8</span>Data Security</h2>
+      <ul>
+        <li>Supabase (SOC 2 compliant) use karte hain — industry-standard security</li>
+        <li>All data HTTPS ke zariye transfer hoti hai</li>
+        <li>CNIC/selfie/dispute photos private buckets mein — time-limited signed URLs use karte hain</li>
+        <li>Passwords encrypted store hote hain — hum nahi dekh sakte</li>
+        <li>Push notification tokens encrypted store hote hain</li>
+      </ul>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 9 -->
+    <div class="section">
+      <h2><span class="section-num">9</span>Aapke Rights</h2>
+      <ul>
+        <li><strong style="color:#fff">Access:</strong> Apna data dekhne ki request kar sakte hain</li>
+        <li><strong style="color:#fff">Correction:</strong> Galat information update kar sakte hain app mein directly</li>
+        <li><strong style="color:#fff">Deletion:</strong> Account delete karne ki request WhatsApp pe bhej sakte hain</li>
+        <li><strong style="color:#fff">Objection:</strong> Research use se opt-out ki request kar sakte hain</li>
+      </ul>
+      <p>Yeh sab requests WhatsApp ke zariye bhej saktay hain (neeche contact details hain).</p>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 10 -->
+    <div class="section">
+      <h2><span class="section-num">10</span>Children's Privacy</h2>
+      <p>Zariya 18 saal se kam umar ke logon ke liye nahi hai. Agar aap minor hain to app use na karein. Agar humein pata chale ke kisi minor ka data collect hua hai, hum use immediately delete kar denge.</p>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 11 -->
+    <div class="section">
+      <h2><span class="section-num">11</span>Policy mein changes</h2>
+      <p>Hum yeh policy update kar sakte hain. Bade changes ke baare mein app notification ke zariye bataya jayega. Continued use of app means acceptance of updated policy.</p>
+    </div>
+
+    <div class="contact-card">
+      <h3>Privacy ke baare mein sawaal?</h3>
+      <p>Zariya Support Team se rabta karein — hum 24 ghante ke andar jawab denge</p>
+      <a href="https://wa.me/923706325098?text=Privacy+Policy+ke+baare+mein+sawaal" class="contact-btn">💬 WhatsApp pe Baat Karein</a>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════ TERMS & CONDITIONS -->
+<div id="page-terms" class="page">
+
+  <div class="hero">
+    <div class="hero-badge">📋 Terms & Conditions</div>
+    <h1>Platform Use ke Usool</h1>
+    <p>Zariya use karne se pehle yeh terms zaroor padh lein.</p>
+  </div>
+
+  <div class="content">
+
+    <div class="last-updated">Aakhri update: <span>July 3, 2026</span> &nbsp;·&nbsp; Applicable Law: Pakistan &nbsp;·&nbsp; Jurisdiction: Karachi</div>
+
+    <!-- 1 -->
+    <div class="section">
+      <h2><span class="section-num">1</span>Agreement</h2>
+      <p>Zariya app download ya use karne se aap yeh Terms & Conditions accept karte hain. Agar agree nahi karte to app use na karein.</p>
+      <p>Zariya ek <strong style="color:#fff">marketplace platform</strong> hai — hum sirf customers aur workers ko connect karte hain. Service ki quality ki zimmedari worker ki hai, Zariya ki nahi.</p>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 2 -->
+    <div class="section">
+      <h2><span class="section-num">2</span>Account Registration</h2>
+      <ul>
+        <li>Aapko apna asli naam aur phone number dena hoga</li>
+        <li>Ek phone number pe sirf ek account allowed hai</li>
+        <li>Aap apna account kisi aur ko nahi de sakte</li>
+        <li>18 saal se kam umar ke log register nahi kar sakte</li>
+        <li>Fake information dene pe account permanently ban ho sakta hai</li>
+      </ul>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 3 -->
+    <div class="section">
+      <h2><span class="section-num">3</span>Workers ke liye Rules</h2>
+      <ul>
+        <li><strong style="color:#fff">Verification zaroori:</strong> CNIC aur selfie submit karna required hai — bina verification ke bookings nahi milengi</li>
+        <li><strong style="color:#fff">Accurate information:</strong> Skills, experience, aur service type sahi batani hogi</li>
+        <li><strong style="color:#fff">Availability:</strong> Online hone pe aane ke liye ready rehna hoga — baar baar decline karne pe ranking affect hogi</li>
+        <li><strong style="color:#fff">Commission:</strong> Har booking pe platform commission dena hoga (admin-set percentage)</li>
+        <li><strong style="color:#fff">Professional conduct:</strong> Customer se respectfully pesh aana zaroori hai</li>
+        <li><strong style="color:#fff">Platform bypass:</strong> App ke bahar directly deals karna allowed nahi — is se account ban ho sakta hai</li>
+      </ul>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 4 -->
+    <div class="section">
+      <h2><span class="section-num">4</span>Customers ke liye Rules</h2>
+      <ul>
+        <li>Bookings sirf genuine service requests ke liye karein — fake bookings account ban ka sabab banegi</li>
+        <li>Worker ke saath respectfully pesh aayein</li>
+        <li>Payment directly worker ko karein — Zariya direct payment process nahi karta (abhi ke liye)</li>
+        <li>Dispute hone pe 24 ghante ke andar report karein</li>
+        <li>Cancellation: booking cancel karne se pehle worker ko inform karein</li>
+      </ul>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 5 -->
+    <div class="section">
+      <h2><span class="section-num">5</span>Zariya ki Role aur Limitations</h2>
+      <div class="highlight-box">
+        <p><strong>Important:</strong> Zariya ek technology platform hai — hum sirf connection provide karte hain. Hum workers ke employer nahi hain aur service quality guarantee nahi karte.</p>
+      </div>
+      <ul>
+        <li>Zariya kisi kaam ya service ki quality guarantee nahi karta</li>
+        <li>Zariya kisi bhi accident, nuqsan, ya property damage ka zimmedar nahi</li>
+        <li>Workers independent contractors hain — Zariya ke employees nahi</li>
+        <li>Payment disputes workers aur customers ke beech settle honge — Zariya mediator ki haisiyat se koshish karega lekin final decision parties ka hoga</li>
+      </ul>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 6 -->
+    <div class="section">
+      <h2><span class="section-num">6</span>Prohibited Activities</h2>
+      <ul>
+        <li>Fake accounts banana ya doosron ki identity use karna</li>
+        <li>Spam, harassment, ya abusive behavior</li>
+        <li>Illegal services request ya provide karna</li>
+        <li>Platform ko reverse engineer karna ya hack karne ki koshish</li>
+        <li>Other users ki personal information share karna</li>
+        <li>App ko bypass karka directly workers hire karna (after meeting through Zariya)</li>
+        <li>Fake reviews likhna</li>
+      </ul>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 7 -->
+    <div class="section">
+      <h2><span class="section-num">7</span>Intellectual Property</h2>
+      <p>Zariya app, logo, naam, aur content D-HAG Digital Solutions ki property hai. Bina permission ke use nahi kar sakte.</p>
+      <p>Aap jo content upload karte hain (profile photo, bio, reviews) uski ownership aapki hai — lekin aap Zariya ko use ka license dete hain platform operations ke liye.</p>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 8 -->
+    <div class="section">
+      <h2><span class="section-num">8</span>Data aur Economic Research</h2>
+      <p>App use karne se aap agree karte hain ke Zariya anonymized, aggregate data economic research ke liye use kar sakta hai — jiska maqsad Pakistan ki blue-collar economy ko formal aur documented karna hai, GDP mein is sector ka hissa darz karna, aur workers ke liye financial inclusion ke raaste kholna.</p>
+      <p>Yeh use kabhi bhi aapki personal identifying information include nahi karega.</p>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 9 -->
+    <div class="section">
+      <h2><span class="section-num">9</span>Account Suspension aur Termination</h2>
+      <ul>
+        <li>Zariya kisi bhi account ko bina notice ke suspend ya terminate kar sakta hai — terms violation pe</li>
+        <li>Suspended accounts appeal kar sakte hain WhatsApp ke zariye</li>
+        <li>Serious violations (fraud, harassment) pe permanent ban hoga</li>
+      </ul>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 10 -->
+    <div class="section">
+      <h2><span class="section-num">10</span>Liability Limitation</h2>
+      <ul>
+        <li>Zariya ki maximum liability kisi bhi claim ke liye woh amount hai jo aapne platform ko pay ki hai</li>
+        <li>Indirect, incidental, ya consequential damages ke liye Zariya zimmedar nahi</li>
+        <li>Service interruptions, data loss, ya third party actions ke liye Zariya zimmedar nahi</li>
+      </ul>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 11 -->
+    <div class="section">
+      <h2><span class="section-num">11</span>Governing Law</h2>
+      <p>Yeh Terms Pakistan ke law ke mutabiq hain. Koi bhi dispute Karachi ki courts mein resolve hoga.</p>
+      <p>Consumer protection matters mein Pakistan Competition Commission aur relevant authorities se contact kiya ja sakta hai.</p>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 12 -->
+    <div class="section">
+      <h2><span class="section-num">12</span>Changes to Terms</h2>
+      <p>Zariya yeh terms update kar sakta hai. 30 din pehle notification di jayegi significant changes ke liye. Continued use means acceptance.</p>
+    </div>
+
+    <div class="contact-card">
+      <h3>Terms ke baare mein sawaal?</h3>
+      <p>Zariya Support Team se rabta karein</p>
+      <a href="https://wa.me/923706325098?text=Terms+and+Conditions+ke+baare+mein+sawaal" class="contact-btn">💬 WhatsApp pe Baat Karein</a>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function showPage(page, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  btn.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>

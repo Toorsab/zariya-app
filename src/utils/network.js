@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import NetInfo from '@react-native-community/netinfo';
-import { logSupabaseError } from './errors';
 
 // Simple hook — returns true if connected, false if offline
 export function useNetworkStatus() {

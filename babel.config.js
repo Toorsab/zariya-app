@@ -8,6 +8,9 @@ module.exports = function (api) {
       // keep console.error — logger.js relies on errors always surfacing in
       // production device logs / future crash-reporting hooks.
       ...(isProd ? [['transform-remove-console', { exclude: ['error'] }]] : []),
+      // react-native-reanimated's Babel plugin MUST be listed last, or the
+      // worklet transform silently fails and bottom-sheet animations break.
+      'react-native-reanimated/plugin',
     ],
   };
 };

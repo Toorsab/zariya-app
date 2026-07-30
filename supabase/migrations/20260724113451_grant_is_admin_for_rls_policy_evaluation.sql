@@ -1,0 +1,31 @@
+-- Critical follow-up fix. The column-grant restriction on profiles
+-- (20260722100000 / 20260722100500) broke RLS policy evaluation on SIX
+-- OTHER tables -- bookings, disputes, platform_settings, profiles itself,
+-- services, sub_services -- because their admin-check RLS policies contain
+-- subqueries like:
+--   EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND is_admin = true)
+-- Evaluating that subquery requires SELECT privilege on profiles.is_admin
+-- for whichever role is running the outer query -- `authenticated` didn't
+-- have it, so ANY query against these six tables as `authenticated` threw
+-- `permission denied for table profiles`. This wasn't admin-panel-only:
+-- Postgres evaluates every applicable RLS policy for a role, including
+-- the admin-check ones, even for a regular non-admin customer/worker
+-- querying their own bookings -- confirmed live, a plain
+-- `SELECT id FROM bookings` as a non-admin authenticated user also threw
+-- this error before this fix. This is why bookings stopped showing in
+-- both the admin panel AND (until this migration) the mobile app itself.
+--
+-- `role` was already granted (used by the sibling `role = 'admin'` check
+-- policies) -- `is_admin` was the one column missed. Granting it here is
+-- not a meaningful re-exposure: it's a boolean authorization flag, not
+-- PII, and its truth-value was already an indirect side channel via
+-- which of these queries succeeded/failed.
+--
+-- Longer-term, the more robust fix is to replace these inline subqueries
+-- with a single SECURITY DEFINER `is_admin()` helper function (bypasses
+-- grants entirely, same pattern as get_my_profile()) so this class of bug
+-- can't recur when column grants change again -- not done here to avoid
+-- rewriting 10 policies across 6 tables under time pressure while things
+-- are actively broken; worth doing as a follow-up, not urgently.
+
+GRANT SELECT (is_admin) ON public.profiles TO authenticated;

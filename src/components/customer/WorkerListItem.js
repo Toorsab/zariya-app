@@ -1,0 +1,98 @@
+import React from 'react';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text, Card, Badge } from '../ui';
+import { colors, spacing, radii } from '../../theme/tokens';
+
+// PERFORMANCE: previously this whole card was an inline arrow function
+// inside WorkerSelectionScreen's <FlatList renderItem={...}> — a new
+// function (and new JSX tree) was created on every render of the screen,
+// and every row re-rendered whenever the screen re-rendered (e.g. once per
+// `topRatedId` recompute), regardless of whether that individual worker's
+// data actually changed. Extracting it into its own component wrapped in
+// React.memo lets a row skip re-rendering when its own props are unchanged.
+// Same JSX, same styles, same behavior — no logic moved or altered.
+function WorkerListItem({ item, isTopRated, accentColor, onSelect, onViewProfile }) {
+  return (
+    <Card style={[styles.workerCard, isTopRated && styles.workerCardTop]}>
+      {isTopRated && (
+        <View style={styles.topRatedTag}>
+          <Text style={{ color: colors.text.inverse, fontSize: 10, fontWeight: '800' }}>⭐ TOP RATED</Text>
+        </View>
+      )}
+      <View style={styles.workerRow}>
+        {/* Tapping the photo/name opens the worker's public profile (reviews,
+            job count, bio) — separate from "Select →" which books directly,
+            same as tapping a seller's name vs. "Buy" on a marketplace listing. */}
+        <TouchableOpacity
+          style={styles.workerTapArea}
+          activeOpacity={0.7}
+          onPress={() => onViewProfile(item)}>
+          <View style={styles.workerAvatar}>
+            <Text style={styles.avatarText}>{item.name?.[0]?.toUpperCase()}</Text>
+          </View>
+          <View style={styles.workerInfo}>
+            <View style={styles.workerNameRow}>
+              <Text variant="bodyStrong">{item.name}</Text>
+              {item.is_verified && <Badge variant="success">✓ Verified</Badge>}
+            </View>
+            <View style={styles.metaRow}>
+              {item.avg_rating > 0 ? (
+                <Text variant="caption" style={{ color: colors.brand.default, fontWeight: '700' }}>
+                  ⭐ {Number(item.avg_rating).toFixed(1)}
+                </Text>
+              ) : (
+                <Text variant="caption" color="muted">Naya worker</Text>
+              )}
+              <View style={styles.availBadge}>
+                <View style={styles.availDot} />
+                <Text variant="caption" style={{ color: colors.semantic.success, fontWeight: '600' }}>
+                  Available
+                </Text>
+              </View>
+            </View>
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[
+            styles.bookBtn,
+            { backgroundColor: accentColor },
+            isTopRated && styles.bookBtnProminent,
+          ]}
+          onPress={() => onSelect(item)}>
+          <Text style={{ color: colors.text.inverse, fontWeight: '700', fontSize: 13 }}>Select →</Text>
+        </TouchableOpacity>
+      </View>
+    </Card>
+  );
+}
+
+export default React.memo(WorkerListItem);
+
+const styles = StyleSheet.create({
+  workerCard: { marginBottom: spacing.sm },
+  workerCardTop: {
+    borderWidth: 2, borderColor: colors.brand.default,
+  },
+  topRatedTag: {
+    position: 'absolute', top: -1, left: spacing.md,
+    backgroundColor: colors.brand.default, paddingHorizontal: spacing.sm, paddingVertical: 3,
+    borderBottomLeftRadius: radii.sm, borderBottomRightRadius: radii.sm,
+  },
+  workerRow: { flexDirection: 'row', alignItems: 'center' },
+  workerTapArea: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+  workerAvatar: {
+    width: 48, height: 48, borderRadius: 24, backgroundColor: colors.brand.default,
+    alignItems: 'center', justifyContent: 'center', marginRight: spacing.md,
+  },
+  avatarText: { color: colors.text.inverse, fontWeight: '800', fontSize: 20 },
+  workerInfo: { flex: 1 },
+  workerNameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xs },
+  availBadge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  availDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.semantic.success },
+  bookBtn: { borderRadius: radii.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  bookBtnProminent: {
+    paddingHorizontal: spacing.xl, shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15, shadowRadius: 4, elevation: 3,
+  },
+});

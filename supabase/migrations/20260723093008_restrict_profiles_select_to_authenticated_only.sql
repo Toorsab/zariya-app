@@ -1,0 +1,21 @@
+-- Correction to 20260722100000_fix_profiles_column_select_grant.sql — that
+-- migration granted the safe-column SELECT to both anon and authenticated,
+-- defensively preserving the previous (over-broad) role scope without
+-- checking whether anon actually needed it. It didn't: App.js:207-211
+-- gates the entire app behind `if (!user) return <AuthStack />` — every
+-- screen that queries profiles directly (src/utils/workers.js,
+-- WorkerPublicProfileScreen.js, WorkerSelectionScreen.js,
+-- WorkerProfileScreen.js, CustomerHomeScreen.js, AuthContext.js's
+-- post-OAuth handleOAuthUser) only ever runs once a session exists.
+-- anon's only genuine need against this project is phone-login lookup
+-- (get_email_by_phone), which is a SECURITY DEFINER RPC — it doesn't
+-- use or need table-level grants at all, and is unaffected by this.
+--
+-- Verified: no screen under src/screens/auth/ or src/screens/onboarding/
+-- queries profiles directly. Confirmed live: `SET ROLE anon; SELECT name
+-- FROM profiles` now correctly throws permission denied (even for a
+-- "safe" column); `SET ROLE authenticated` still returns data for the
+-- app's real query patterns; get_email_by_phone still works for anon
+-- (RPC-level SECURITY DEFINER, independent of this grant).
+
+REVOKE SELECT ON public.profiles FROM anon;
