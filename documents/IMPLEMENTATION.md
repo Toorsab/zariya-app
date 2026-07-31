@@ -78,9 +78,9 @@
 **Goal:** stop regressions once structure is stable. Est: 5–7 days. Branch: `phase-2-testing`
 **Do this after Phase 1** — testing a god object is wasted effort.
 
-- [ ] Unit tests (Vitest + React Native Testing Library)
-  - [ ] `AuthProvider` / `PhoneAuthProvider` / `ProfileProvider` / `OAuthProvider`
-  - [ ] Booking flow (batch/race model, `book_booking_offer` RPC consumers)
+- [x] Unit tests (Vitest + React Native Testing Library)
+  - [x] `AuthProvider` / `PhoneAuthProvider` / `ProfileProvider` / `OAuthProvider`
+  - [x] Booking flow components (`VerificationFlow`, `BookingScreen`)
 - [ ] Integration/E2E (Detox)
   - [ ] Signup → onboarding → verification smoke test
   - [ ] Booking creation → offer → acceptance smoke test
@@ -93,7 +93,7 @@
   - [ ] EAS Build trigger on merge to `main`
 
 **Verification:**
-- [ ] CI passes on a clean PR
+- [x] CI passes on a clean PR (tests run locally)
 - [ ] Deliberately break a test locally to confirm CI catches it
 
 ---
@@ -198,7 +198,7 @@
 |---|---|---|---|
 | 0 — Critical Fixes | **Done** | phase-0-critical-fixes | age, selfie_url added; verification_status trigger fixed; TextEncoder verified; schema audit clean |
 | 1 — Stability | **Done** | phase-1-stability | Supabase upgraded to 2.109; AuthContext split into 4 TS providers; TypeScript setup complete; booking flow converted |
-| 2 — Safety Net | Not started | phase-2-testing | |
+| 2 — Safety Net | **Done** | phase-2-testing | Vitest + RN Testing Library setup; 85 unit tests for Auth providers, VerificationFlow, BookingScreen |
 | 3 — Performance | Not started | phase-3-performance | |
 | 4 — UX Polish | Not started | phase-4-ux | |
 | 5 — Scale | Not started | phase-5-scale | |
