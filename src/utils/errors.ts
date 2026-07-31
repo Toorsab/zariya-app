@@ -1,6 +1,8 @@
 import { Alert } from 'react-native';
 import { logger } from './logger';
 
+type ErrorPattern = [RegExp, string];
+
 // SECURITY HARDENING: raw backend error text (Postgres constraint names,
 // RLS policy details, internal column names, stack-trace-ish messages) was
 // being shown directly to users via Alert.alert(error.message). This maps
@@ -8,7 +10,7 @@ import { logger } from './logger';
 // (so login/signup failures don't get LESS clear), and falls back to one
 // generic message for anything else — so unexpected backend/DB error
 // internals never reach the screen.
-const KNOWN_MESSAGE_MAP = [
+const KNOWN_MESSAGE_MAP: ErrorPattern[] = [
   [/invalid login credentials/i, 'Email/phone ya password ghalat hai.'],
   [/email not confirmed/i, 'Pehle apna email confirm karein.'],
   [/user already registered/i, 'Yeh account pehle se maujood hai.'],
@@ -21,7 +23,12 @@ const KNOWN_MESSAGE_MAP = [
 
 const GENERIC_FALLBACK = 'Kuch masla ho gaya, dobara koshish karein.';
 
-export function getUserFriendlyMessage(error) {
+interface SupabaseError {
+  message?: string;
+  code?: string;
+}
+
+export function getUserFriendlyMessage(error: { message?: string } | null | undefined): string {
   const raw = error?.message;
   if (!raw) return GENERIC_FALLBACK;
   for (const [pattern, friendly] of KNOWN_MESSAGE_MAP) {
@@ -41,7 +48,10 @@ export function getUserFriendlyMessage(error) {
  * Returns true if there was an error (so callers can early-return),
  * false if there was no error.
  */
-export function handleSupabaseError(error, context) {
+export function handleSupabaseError(
+  error: SupabaseError | null | undefined,
+  context?: string
+): boolean {
   if (!error) return false;
 
   // Always log the FULL raw error for debugging, with context of what
@@ -58,7 +68,10 @@ export function handleSupabaseError(error, context) {
  * Useful for background/non-critical operations (e.g. push token registration)
  * where surfacing an alert to the user would be noisy or confusing.
  */
-export function logSupabaseError(error, context) {
+export function logSupabaseError(
+  error: SupabaseError | null | undefined,
+  context?: string
+): boolean {
   if (!error) return false;
   logger.error(`[Supabase Error - silent]${context ? ' ' + context + ':' : ''}`, error);
   return true;
@@ -69,7 +82,10 @@ export function logSupabaseError(error, context) {
  * even if the call throws (e.g. network failure before Supabase responds).
  * Use this around calls that aren't already in a try/catch.
  */
-export async function safeSupabaseCall(promise, context) {
+export async function safeSupabaseCall<T>(
+  promise: Promise<{ data: T | null; error: SupabaseError | null }>,
+  context?: string
+): Promise<{ data: T | null; error: SupabaseError | null }> {
   try {
     const result = await promise;
     if (result?.error) {
@@ -78,6 +94,6 @@ export async function safeSupabaseCall(promise, context) {
     return result;
   } catch (e) {
     logger.error(`[Unexpected Error]${context ? ' ' + context + ':' : ''}`, e);
-    return { data: null, error: { message: e?.message || 'Network ya unexpected error.' } };
+    return { data: null, error: { message: (e as Error)?.message || 'Network ya unexpected error.' } };
   }
 }
