@@ -7,6 +7,7 @@ import { logSupabaseError } from '../../utils/errors';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { Text, Card, Button, LoadingState } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
+import { compressWithPreset } from '../../utils/imageCompression';
 
 import CnicStep from '../../components/worker/verificationSteps/CnicStep';
 import { PhoneStep, ExperienceStep } from '../../components/worker/verificationSteps/PhoneAndExperienceSteps';
@@ -85,9 +86,12 @@ export default function VerificationFlow({
     return nums.slice(0, 5) + '-' + nums.slice(5, 12) + '-' + nums.slice(12);
   }, []);
 
-  // Upload helper
-  const uploadImage = useCallback(async (localUri: string, folder: string, fileName: string): Promise<string> => {
-    const response = await fetch(localUri);
+  // Upload helper with compression
+  const uploadImage = useCallback(async (localUri: string, folder: string, fileName: string, preset: 'cnic' | 'selfie'): Promise<string> => {
+    // Compress image before upload
+    const { uri: compressedUri } = await compressWithPreset(localUri, preset);
+
+    const response = await fetch(compressedUri);
     const arrayBuffer = await response.arrayBuffer();
     const path = `${folder}/${userId || profile?.id}/${fileName}.jpg`;
     const { error } = await supabase.storage
@@ -133,7 +137,7 @@ export default function VerificationFlow({
     setUrl(null);
     setUploading(true);
     try {
-      const path = await uploadImage(uri, 'cnic', `${side}_${Date.now()}`);
+      const path = await uploadImage(uri, 'cnic', `${side}_${Date.now()}`, 'cnic');
       const { data: signedData, error: signError } = await supabase.storage
         .from('verification-docs')
         .createSignedUrl(path, 60 * 60);
@@ -164,7 +168,7 @@ export default function VerificationFlow({
     setSelfieUrl(null);
     setSelfieUploading(true);
     try {
-      const path = await uploadImage(uri, 'selfie', `selfie_${Date.now()}`);
+      const path = await uploadImage(uri, 'selfie', `selfie_${Date.now()}`, 'selfie');
       const { data: signedData, error: signError } = await supabase.storage
         .from('verification-docs')
         .createSignedUrl(path, 60 * 60);

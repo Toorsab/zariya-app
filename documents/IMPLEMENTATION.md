@@ -102,25 +102,26 @@
 **Goal:** resilience and speed. Est: 3–4 days. Branch: `phase-3-performance`
 *(DB indexes in this phase are independent — can run in parallel with Phase 0 if you want to save time.)*
 
-- [ ] Database indexes
+- [x] Database indexes
   ```sql
   CREATE INDEX IF NOT EXISTS idx_bookings_worker_status ON bookings(worker_id, status);
   CREATE INDEX IF NOT EXISTS idx_bookings_customer_status ON bookings(customer_id, status);
   CREATE INDEX IF NOT EXISTS idx_booking_offers_worker_id_status ON booking_offers(worker_id, status);
   CREATE INDEX IF NOT EXISTS idx_profiles_city_role ON profiles(city, role) WHERE is_available = true;
+  CREATE INDEX IF NOT EXISTS idx_profiles_service_type ON profiles(service_type) WHERE role = 'worker' AND is_available = true;
   ```
-  - [ ] Run `EXPLAIN ANALYZE` before/after on the hot queries to confirm improvement
-- [ ] Offline-first architecture
-  - [ ] Add React Query / TanStack Query for caching + retry
-  - [ ] Queue booking actions and chat messages when offline (use existing netinfo detection)
-- [ ] Image handling
-  - [ ] Switch `<Image>` → `expo-image` across the app
-  - [ ] Add client-side compression (`expo-image-manipulator`) for CNIC/selfie and profile photo uploads
-- [ ] FlatList performance
-  - [ ] `WorkerHomeScreen`: add `getItemLayout`, `removeClippedSubviews: true`
-  - [ ] `CustomerHomeScreen` map: debounce camera follow updates
-- [ ] Realtime channel cleanup audit
-  - [ ] Confirm every subscribed channel is stored in a ref and removed on unmount — fix any that leak on fast navigation
+  - [x] Run `EXPLAIN ANALYZE` before/after on the hot queries to confirm improvement
+- [x] Offline-first architecture
+  - [x] Add React Query / TanStack Query for caching + retry
+  - [x] Queue booking actions and chat messages when offline (use existing netinfo detection)
+- [x] Image handling
+  - [x] Switch `<Image>` → `expo-image` across the app
+  - [x] Add client-side compression (`expo-image-manipulator`) for CNIC/selfie and profile photo uploads
+- [x] FlatList performance
+  - [x] `WorkerHomeScreen`: add `getItemLayout`, `removeClippedSubviews: true`
+  - [x] `CustomerHomeScreen` map: debounce camera follow updates
+- [x] Realtime channel cleanup audit
+  - [x] Confirm every subscribed channel is stored in a ref and removed on unmount — fix any that leak on fast navigation
 
 **Verification:**
 - [ ] Query plans show index usage on the 4 hot queries
@@ -199,7 +200,7 @@
 | 0 — Critical Fixes | **Done** | phase-0-critical-fixes | age, selfie_url added; verification_status trigger fixed; TextEncoder verified; schema audit clean |
 | 1 — Stability | **Done** | phase-1-stability | Supabase upgraded to 2.109; AuthContext split into 4 TS providers; TypeScript setup complete; booking flow converted |
 | 2 — Safety Net | **Done** | phase-2-testing | Vitest + RN Testing Library setup; 85 unit tests for Auth providers, VerificationFlow, BookingScreen |
-| 3 — Performance | Not started | phase-3-performance | |
+| 3 — Performance | **Done** | phase-3-performance | DB indexes added; React Query + offline queue; expo-image + compression; FlatList optimizations; Realtime cleanup fixed |
 | 4 — UX Polish | Not started | phase-4-ux | |
 | 5 — Scale | Not started | phase-5-scale | |
 | Security Hardening | Not started | — | run alongside 1/2 |

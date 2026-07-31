@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { handleSupabaseError, logSupabaseError, getUserFriendlyMessage } from '../../utils/errors';
 import { fetchPlatformSettings } from '../../lib/settings';
+import { compressWithPreset } from '../../utils/imageCompression';
 import { colors } from '../../theme/tokens';
 import { ErrorState } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
@@ -253,7 +254,9 @@ export default function WorkerProfileScreen({ navigation }) {
     const uri = result.assets[0].uri;
     setPhotoUploading(true);
     try {
-      const response = await fetch(uri);
+      // Compress before upload
+      const { uri: compressedUri } = await compressWithPreset(uri, 'profilePhoto');
+      const response = await fetch(compressedUri);
       const arrayBuffer = await response.arrayBuffer();
       const path = `${profile.id}/profile.jpg`;
       const { error: uploadError } = await supabase.storage

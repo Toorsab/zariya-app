@@ -27,6 +27,7 @@ import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { CallProvider } from './src/context/CallProvider';
 import { SidebarProvider } from './src/context/SidebarContext';
 import { ToastProvider } from './src/context/ToastContext';
+import { QueryProvider } from './src/providers/QueryProvider';
 import { navigationRef } from './src/navigation/navigationRef';
 import ErrorBoundary, { withErrorBoundary } from './src/components/ErrorBoundary';
 import CustomerSidebar from './src/components/CustomerSidebar';
@@ -286,11 +287,13 @@ export default function App() {
         <ErrorBoundary>
           <ToastProvider>
             <AuthProvider>
-              <CallProvider>
+              <QueryProvider>
+                <CallProvider>
                 <NavigationContainer ref={navigationRef}>
                   <RootNavigation />
                 </NavigationContainer>
               </CallProvider>
+              </QueryProvider>
             </AuthProvider>
           </ToastProvider>
         </ErrorBoundary>

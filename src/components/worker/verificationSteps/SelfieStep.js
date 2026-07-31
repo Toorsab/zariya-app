@@ -1,6 +1,7 @@
 import React from 'react';
-import { View, TouchableOpacity, ActivityIndicator, Image, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
 import { Text, Button } from '../../ui';
+import { Image } from '../../ui/Image';
 import { colors, spacing, radii } from '../../../theme/tokens';
 
 export default function SelfieStep({

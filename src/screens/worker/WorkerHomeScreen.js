@@ -89,7 +89,7 @@ export default function WorkerHomeScreen({ navigation }) {
   const [available, setAvailable] = useState(profile?.is_available ?? false);
   const [disputeBooking, setDisputeBooking] = useState(null);
   const [declineBooking, setDeclineBooking] = useState(null);
-  const channelRef = useRef(null);
+  const channelRefs = useRef([]);
   const jobTimeoutSecondsRef = useRef(3 * 60);
   const prevBookingIds = useRef(new Set());
   // isMounted guard — this screen has heavy async churn (bookings fetch,
@@ -256,6 +256,7 @@ export default function WorkerHomeScreen({ navigation }) {
         event: '*', schema: 'public', table: 'booking_offers', filter: `worker_id=eq.${profile.id}`,
       }, () => { fetchOfferedJobs(); })
       .subscribe();
+    channelRefs.current.push(channel);
     return () => { supabase.removeChannel(channel); };
   }, [profile?.id, fetchOfferedJobs]);
 
@@ -373,9 +374,9 @@ export default function WorkerHomeScreen({ navigation }) {
         }
       });
 
-    channelRef.current = channel;
+    channelRefs.current.push(channel);
     return () => {
-      if (channelRef.current) supabase.removeChannel(channelRef.current);
+      channelRefs.current.forEach(c => supabase.removeChannel(c));
     };
   }, [profile?.id]);
 

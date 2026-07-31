@@ -89,6 +89,8 @@ export default function CustomerHomeScreen({ navigation }) {
   const [etaMinutes, setEtaMinutes] = useState(null);
   const [distanceKm, setDistanceKm] = useState(null);
   const trackingPollRef = useRef(null);
+  // Debounce for camera follow - max once per 3s when not tracking a booking
+  const cameraFollowDebounceRef = useRef(false);
 
   // ── inDrive-style map + bottom sheet ──────────────────────────────────────
   const fallbackCenter = CITY_CENTERS[(profile?.city || '').toLowerCase()] || CITY_CENTERS.karachi;
@@ -140,15 +142,15 @@ export default function CustomerHomeScreen({ navigation }) {
                 zoomLevel: LIVE_ZOOM,
                 animationDuration: 500,
               });
-            } else {
-              // Keep the camera following the live dot, same as inDrive.
-              // (Skipped while actively tracking a booking — that effect
-              // takes over the camera to frame both customer + worker.)
+            } else if (!activeBooking && !cameraFollowDebounceRef.current) {
+              // Debounce camera follow: max once per 3s when NOT tracking a booking
+              cameraFollowDebounceRef.current = true;
               cameraRef.current?.setCamera({
                 centerCoordinate: [next.longitude, next.latitude],
                 zoomLevel: LIVE_ZOOM,
                 animationDuration: 800,
               });
+              setTimeout(() => { cameraFollowDebounceRef.current = false; }, 3000);
             }
           }
         );
@@ -164,7 +166,7 @@ export default function CustomerHomeScreen({ navigation }) {
       isMounted = false;
       locationSubscription.current?.remove();
     };
-  }, []);
+  }, [activeBooking]);
 
   // Expand the sheet once a service is picked (so sub-services + buttons are
   // visible), collapse back to half-height when deselected. Also expand for

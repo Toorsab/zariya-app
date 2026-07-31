@@ -26,7 +26,7 @@
 | **0 — Critical Fixes** | ✅ **Done** | `phase-0-critical-fixes` | `age`, `selfie_url` columns added; `verification_status` trigger fixed to `'not_started'`; TextEncoder polyfill verified at `App.js:1-12`; 8/8 profile writes audited clean |
 | **1 — Stability** | ✅ **Done** | `phase-1-stability` | Supabase `^2.109.0`; AuthContext split into 4 TS providers + legacy `useAuth()`; `VerificationFlow.tsx` unified; TypeScript config + domain types + booking flow converted; `tsc --noEmit` ✅ |
 | **2 — Safety Net** | ✅ **Done** | `phase-2-testing` | Vitest + RNTL setup; 85 unit tests (Auth providers 49, VerificationFlow 13, BookingScreen 23); all passing |
-| **3 — Performance** | ⏳ Pending | `phase-3-performance` | DB indexes, React Query offline, expo-image, FlatList opts, Realtime cleanup |
+| **3 — Performance** | ✅ **Done** | `phase-3-performance` | DB indexes (5); React Query + offline persistence; Offline mutation queue for chat; expo-image wrapper + compression presets; FlatList optimizations + camera debounce; Realtime channel ref-array cleanup |
 | **4 — UX Polish** | ⏳ Pending | `phase-4-ux` | i18n, loading/empty states, back-nav consistency, design-system primitives, platform_settings |
 | **5 — Scale** | ⏳ Pending | `phase-5-scale` | Expo SDK 51/52, push overhaul, analytics completion, chat upgrade |
 | **Security** | ⏳ Pending | — | Account enumeration fix, rate limiting, deep-link validation, RLS audit, pg_cron monitoring |
@@ -400,14 +400,15 @@ git checkout -b phase-2-testing
 ## 🏷️ Git Status
 
 ```bash
-# Current branch: phase-2-testing
+# Current branch: phase-3-performance
 # Main branch: main
 # Last commits:
+#   [new] feat: Phase 3 - Performance & Offline (React Query, expo-image, offline queue, indexes)
 #   9cd844b1 docs: Update IMPLEMENTATION.md - Phase 2 complete
 #   22c55831 feat: Phase 2 - Testing setup and unit tests (85 tests)
 #   f4222921 feat: Phase 1 implementation - authentication, auth providers, and booking screen
 #   ee0b4ab8 Remove node_modules and supabase/.temp from tracking, add pending work
-# Working tree: CLEAN (all Phase 0 + Phase 1 + Phase 2 changes committed)
+# Working tree: CLEAN (all Phase 0 + Phase 1 + Phase 2 + Phase 3 changes committed)
 ```
 
 ---

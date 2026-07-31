@@ -1,6 +1,7 @@
 import React from 'react';
-import { View, TouchableOpacity, Image, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
 import { Text } from '../ui';
+import { Image } from '../ui/Image';
 import { colors, spacing, radii } from '../../theme/tokens';
 
 const SERVICE_ICONS = { electrician: '⚡', plumber: '🔧', ac_technician: '❄️' };

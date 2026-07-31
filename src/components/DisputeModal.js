@@ -6,6 +6,7 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '../lib/supabase';
 import { handleSupabaseError, logSupabaseError, getUserFriendlyMessage } from '../utils/errors';
+import { compressWithPreset } from '../utils/imageCompression';
 import { colors, spacing, radii } from '../theme/tokens';
 
 const REASONS = [
@@ -59,7 +60,9 @@ export default function DisputeModal({ visible, onClose, booking, userId, userRo
     if (photoUri) {
       setUploadingPhoto(true);
       try {
-        const response = await fetch(photoUri);
+        // Compress before upload
+        const { uri: compressedUri } = await compressWithPreset(photoUri, 'dispute');
+        const response = await fetch(compressedUri);
         const arrayBuffer = await response.arrayBuffer();
         const path = `${booking.id}/${Date.now()}.jpg`;
         const { error: uploadError } = await supabase.storage

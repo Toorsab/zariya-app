@@ -1,7 +1,8 @@
 import React from 'react';
-import { View, TextInput, TouchableOpacity, ActivityIndicator, Image, StyleSheet } from 'react-native';
+import { View, TextInput, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
 import { Video, ResizeMode } from 'expo-av';
 import { Text, Button } from '../../ui';
+import { Image } from '../../ui/Image';
 import { colors, spacing, radii } from '../../../theme/tokens';
 
 export default function CnicStep({
