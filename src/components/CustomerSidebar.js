@@ -3,7 +3,7 @@ import {
   View, Text, StyleSheet, TouchableOpacity, Pressable,
   Animated, Dimensions, Linking, Modal,
 } from 'react-native';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context';
 import { useSidebar } from '../context/SidebarContext';
 import { navigate } from '../navigation/navigationRef';
 import { colors, spacing } from '../theme/tokens';

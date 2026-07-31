@@ -11,7 +11,7 @@ import OfflineBanner from '../../components/OfflineBanner';
 import WorkerListItem from '../../components/customer/WorkerListItem';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context';
 
 export default function WorkerSelectionScreen({ route, navigation }) {
   const { serviceType, selectedSubServices = [] } = route.params || {};

@@ -7,7 +7,7 @@ import {
 import { LoadingState, ErrorState, EmptyState } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
 import { supabase } from '../../lib/supabase';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context';
 import { useSidebar } from '../../context/SidebarContext';
 import { fetchPlatformSettings } from '../../lib/settings';
 import DisputeModal from '../../components/DisputeModal';
@@ -23,6 +23,7 @@ import BookingsHeader from '../../components/customer/BookingsHeader';
 import BookingsWhatsAppBanner from '../../components/customer/BookingsWhatsAppBanner';
 import BookingCard from '../../components/customer/BookingCard';
 import ReportWorkerModal from '../../components/customer/ReportWorkerModal';
+import { track } from '../../utils/profiling';
 
 // Enable LayoutAnimation on Android (no-op on iOS, already enabled)
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -388,6 +389,8 @@ export default function CustomerBookingsScreen({ navigation }) {
     </View>
   );
 }
+
+export default track(CustomerBookingsScreen, 'CustomerBookingsScreen');
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface.background },

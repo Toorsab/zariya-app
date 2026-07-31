@@ -5,7 +5,7 @@ import {
   ActivityIndicator, RefreshControl, TouchableOpacity
 } from 'react-native';
 import { supabase } from '../../lib/supabase';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context';
 import { logSupabaseError } from '../../utils/errors';
 import { DEFAULT_PAGE_SIZE, getRangeForPage } from '../../utils/pagination';
 import { dedupeById } from '../../utils/api';

@@ -1,5 +1,5 @@
 // AuthContext index — Combined provider wrapper for backward compatibility
-// All screens can continue using `useAuth()` from '@/context/AuthContext'
+// All screens can continue using `useAuth()` from '@/context'
 import React, { createContext, useContext, useMemo, ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { logSupabaseError } from '../utils/errors';

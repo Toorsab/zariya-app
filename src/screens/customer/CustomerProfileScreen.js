@@ -4,7 +4,7 @@ import {
   Alert, ScrollView, ActivityIndicator, Switch, Linking,
   KeyboardAvoidingView, Platform, StyleSheet
 } from 'react-native';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context';
 import { useSidebar } from '../../context/SidebarContext';
 import { supabase } from '../../lib/supabase';
 import { handleSupabaseError, getUserFriendlyMessage } from '../../utils/errors';

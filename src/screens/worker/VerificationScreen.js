@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { View, ScrollView, Alert, Platform, KeyboardAvoidingView, StyleSheet } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '../../lib/supabase';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context';
 import { logSupabaseError } from '../../utils/errors';
 import { colors } from '../../theme/tokens';
 import OfflineBanner from '../../components/OfflineBanner';

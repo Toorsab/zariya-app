@@ -3,7 +3,7 @@ import {
   View, StyleSheet, Alert,
   KeyboardAvoidingView, Platform, ScrollView
 } from 'react-native';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context';
 import { fetchPlatformSettings, getEnabledCities } from '../../lib/settings';
 import { getUserFriendlyMessage } from '../../utils/errors';
 import { Card, Button, LoadingState, ErrorState, OptionCard } from '../../components/ui';

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ScrollView, KeyboardAvoidingView, Platform, StyleSheet, Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context';
 import { supabase } from '../../lib/supabase';
 import { handleSupabaseError, logSupabaseError, getUserFriendlyMessage } from '../../utils/errors';
 import { fetchPlatformSettings } from '../../lib/settings';

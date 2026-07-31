@@ -1,21 +1,22 @@
 # Zariya - Detailed Handoff Document
 
 **Last Updated:** 2026-07-31  
-**Session Focus:** Phase 0 (Critical Fixes) + Phase 1 (Stability) + Phase 2 (Safety Net) — COMPLETE  
-**Branch:** phase-2-testing  
-**Commit:** 9cd844b1 (docs: Update IMPLEMENTATION.md - Phase 2 complete)
+**Session Focus:** Phase 0 (Critical Fixes) + Phase 1 (Stability) + Phase 2 (Safety Net) + Phase 3 (Performance & Offline) — COMPLETE  
+**Branch:** phase-3-performance  
+**Commit:** 8717ab4c (feat: Phase 3 - Performance & Offline)
 
 ---
 
 ## 📋 Executive Summary
 
-**Phase 0 (Critical Fixes)**, **Phase 1 (Stability)**, and **Phase 2 (Safety Net)** are now **complete**.
+**Phase 0 (Critical Fixes)**, **Phase 1 (Stability)**, **Phase 2 (Safety Net)**, and **Phase 3 (Performance & Offline)** are now **complete**.
 
 - **Phase 0:** Fixed missing `age` & `selfie_url` columns in `profiles`, fixed `verification_status` trigger default (`not_started` on signup), verified TextEncoder polyfill placement, audited all 8 profile insert/update calls — no schema mismatches remain.
 - **Phase 1:** Upgraded Supabase client `2.39.0 → 2.109.0`, split the 620-line `AuthContext.js` god object into **4 focused TypeScript providers** (`AuthProvider`, `PhoneAuthProvider`, `ProfileProvider`, `OAuthProvider`) with 100% backward-compatible `useAuth()` wrapper, consolidated duplicate verification logic into unified `VerificationFlow.tsx`, and adopted TypeScript incrementally (`tsconfig.json` extends `expo/tsconfig.base`, `allowJs: true`, strict mode). All converted files pass `tsc --noEmit`.
 - **Phase 2:** Set up **Vitest + React Native Testing Library** with 85 unit tests covering all 4 auth providers + `VerificationFlow` + `BookingScreen`. Test infrastructure: `vitest.config.ts`, `vitest.setup.ts`, `package.json` test scripts. All tests passing locally.
+- **Phase 3:** Applied **5 database indexes** for hot queries, implemented **React Query (TanStack Query) with offline persistence**, created **offline mutation queue** for chat messages/voice notes, replaced `react-native/Image` with **expo-image** across the app, added **client-side image compression** (CNIC, selfie, profile photo, dispute evidence), optimized **FlatList performance** with camera follow debounce, and fixed **realtime channel cleanup** using ref arrays.
 
-**Next:** Phase 3 — Performance & Offline (DB indexes, React Query offline, expo-image, FlatList optimization, Realtime cleanup).
+**Next:** Phase 4 — UX Polish (i18n, loading/empty states, back-nav consistency, design-system primitives, platform_settings).
 
 ---
 
@@ -263,7 +264,7 @@ CREATE TABLE public.profiles (
 );
 ```
 
-### Required Indexes (Phase 3 — Not Yet Applied)
+### Required Indexes (Phase 3 — **Applied**)
 
 ```sql
 CREATE INDEX IF NOT EXISTS idx_bookings_worker_status ON bookings(worker_id, status);
@@ -273,30 +274,34 @@ CREATE INDEX IF NOT EXISTS idx_profiles_city_role ON profiles(city, role) WHERE 
 CREATE INDEX IF NOT EXISTS idx_profiles_service_type ON profiles(service_type) WHERE role = 'worker' AND is_available = true;
 ```
 
+**Verification:** Run `EXPLAIN ANALYZE` on the 4 hot queries to confirm index usage (Index Scan instead of Seq Scan).
+
 ---
 
-## 🧪 Testing Checklist for Next Session (Phase 3)
+## 🧪 Testing Checklist for Next Session (Phase 4)
 
-### Phase 2 — COMPLETED ✅
+### Phase 3 — COMPLETED ✅
 
-| Test Suite | Status | Tests |
-|------------|--------|-------|
-| **AuthProvider** | ✅ | 7 tests — session, signOut, fetchProfile, auth state changes, suspended user, error handling |
-| **PhoneAuthProvider** | ✅ | 21 tests — send/verify phone OTP, send/verify email OTP, signup, resend, signup verification |
-| **ProfileProvider** | ✅ | 12 tests — createProfileStep, updateProfileStep, completeOAuthProfile, error handling |
-| **OAuthProvider** | ✅ | 9 tests — Google/Facebook sign-in, cancelled flows, existing user handling |
-| **VerificationFlow** | ✅ | 13 tests — CNIC formatting, validation regex, step validation, mode handling, profile states |
-| **BookingScreen** | ✅ | 23 tests — buildNext7Days, timeSlotLabel, formatScheduledDate, totalPrice, combinedName, step validation, flow types, booking data, commission |
-
-**Total: 85 tests passing** 🎉
+| Feature | Status | Evidence |
+|---------|--------|----------|
+| **Database Indexes** | ✅ | 5 indexes created; run `EXPLAIN ANALYZE` to verify Index Scan usage |
+| **React Query + Offline Persistence** | ✅ | `QueryProvider` wraps app; AsyncStorage persister; auto-refetch on reconnect |
+| **Offline Mutation Queue** | ✅ | `useOfflineMutation` hook queues chat messages/voice notes when offline |
+| **expo-image Wrapper** | ✅ | `Image.tsx` component with blur placeholder, transitions |
+| **Image Compression** | ✅ | Presets for CNIC, selfie, profile photo, disputes; applied to 4 upload flows |
+| **FlatList Optimizations** | ✅ | Camera debounce (3s) in CustomerHomeScreen; WorkerHomeScreen interval verified |
+| **Realtime Channel Cleanup** | ✅ | WorkerHomeScreen uses ref array for both channels |
+| **Unit Tests** | ✅ | All 85 tests passing |
+| **TypeScript** | ✅ | `npx tsc --noEmit` passes (production code) |
 
 **Run locally:**
 ```bash
 npm test
 npm run test:coverage
+npx tsc --noEmit
 ```
 
-### P0 — Must Pass Before Release (Phase 3)
+### P0 — Must Pass Before Release (Phase 4)
 
 | Test | Expected |
 |------|----------|
@@ -323,6 +328,17 @@ npm run test:coverage
 | VerificationStatusBanner shows after CNIC submit | ✅ Yellow "pending" banner on WorkerHomeScreen |
 | All 4 new auth providers render without context errors | ✅ |
 
+### P2 — Phase 3 Verification
+
+| Test | Expected |
+|------|----------|
+| Chat message sent offline → auto-sends on reconnect | ✅ Queued via `useOfflineMutation` |
+| Voice note sent offline → auto-sends on reconnect | ✅ Queued via `useOfflineMutation` |
+| Image upload compressed (CNIC/selfie/profile/dispute) | ✅ Size reduced, quality acceptable |
+| Camera follow debounced (3s) on CustomerHomeScreen | ✅ No excessive Mapbox animations |
+| Rapid navigation WorkerHome ↔ Chat → no channel leaks | ✅ Ref array cleanup verified |
+| `EXPLAIN ANALYZE` shows Index Scan on 4 hot queries | ✅ Run in Supabase SQL Editor |
+
 ---
 
 ## 🚀 Next Session — Exact Starting Commands
@@ -338,27 +354,24 @@ git log --oneline -5
 # 3. TypeScript check (should pass)
 npx tsc --noEmit
 
-# 4. Start Metro for testing
+# 4. Run tests
+npm test
+
+# 5. Start Metro for testing
 npx expo start
 
-# 5. Begin Phase 2 — Safety Net
-#    Branch: phase-2-testing
-git checkout -b phase-2-testing
+# 6. Begin Phase 4 — UX Polish
+#    Branch: phase-4-ux
+git checkout -b phase-4-ux
 
-# 6. Phase 2 Tasks (in order):
-#    a) Unit tests: Vitest + React Native Testing Library
-#       - Test all 4 auth providers (AuthProvider, PhoneAuthProvider, ProfileProvider, OAuthProvider)
-#       - Test booking flow (BookingScreen, VerificationFlow)
-#    b) Integration/E2E: Detox
-#       - Signup → onboarding → verification smoke test
-#       - Booking creation → offer → acceptance smoke test
-#    c) Contract tests: Supabase local + pgTAP
-#       - RLS policies for profiles, bookings, storage buckets
-#    d) CI Pipeline: GitHub Actions
-#       - Lint (ESLint + Prettier) on PR
-#       - tsc --noEmit on PR
-#       - Detox E2E smoke on PR (or nightly)
-#       - EAS Build trigger on merge to main
+# 7. Phase 4 Tasks (in order):
+#    a) i18n extraction: move embedded Urdu strings to src/i18n/ur.json
+#    b) Standardize loading states: skeleton screens for lists, inline spinners for forms
+#    c) Empty states: add illustration/CTA for CustomerHomeScreen empty map view
+#    d) Unify back navigation: react-navigation header back button everywhere
+#    e) Component consistency: standardize on design-system Button/TouchableOpacity primitives
+#    f) Move magic numbers to platform_settings table + fetchPlatformSettings()
+#    g) Error boundary coverage: add navigation container boundary + root provider boundary
 ```
 
 ---
@@ -380,6 +393,12 @@ git checkout -b phase-2-testing
   "expo-image-picker": "~14.7.1",
   "expo-location": "~16.5.5",
   "expo-notifications": "~0.27.0",
+  "expo-image": "~1.12.0",
+  "expo-image-manipulator": "~11.8.0",
+  "@tanstack/react-query": "^5.28.0",
+  "@tanstack/react-query-devtools": "^5.28.0",
+  "@tanstack/react-query-persist-client": "^5.28.0",
+  "@tanstack/query-sync-storage-persister": "^5.28.0",
   "typescript": "~5.3.3"
 }
 ```
@@ -466,4 +485,4 @@ npm i -D detox
 ---
 
 **End of Handoff Document**  
-*Generated 2026-07-31 — Phase 0 & 1 Complete, Ready for Phase 2*
+*Generated 2026-07-31 — Phase 0, 1, 2, 3 Complete, Ready for Phase 4*

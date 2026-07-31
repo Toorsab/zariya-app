@@ -8,7 +8,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Text } from 'react-native';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context';
 import { colors } from '../theme/tokens';
 
 import LoginScreen from '../screens/auth/LoginScreen';

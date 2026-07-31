@@ -1,5 +1,5 @@
 // ProfileProvider — Profile CRUD operations
-import React, { createContext, useContext, useCallback } from 'react';
+import React, { createContext, useContext, useCallback, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import type { ProfileAPI, Profile, ProfileData, CompleteOAuthProfileData } from './AuthTypes';
 import { useCoreAuth } from './AuthProvider';
@@ -59,14 +59,14 @@ export const ProfileProvider = ({ children }: { children: React.ReactNode }) => 
     await fetchProfile(userId);
   }, [fetchProfile]);
 
+  const value = useMemo(() => ({
+    createProfileStep,
+    updateProfileStep,
+    completeOAuthProfile,
+  }), [createProfileStep, updateProfileStep, completeOAuthProfile]);
+
   return (
-    <ProfileContext.Provider
-      value={{
-        createProfileStep,
-        updateProfileStep,
-        completeOAuthProfile,
-      }}
-    >
+    <ProfileContext.Provider value={value}>
       {children}
     </ProfileContext.Provider>
   );

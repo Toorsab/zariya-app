@@ -3,7 +3,7 @@ import React, {
 } from 'react';
 import { PermissionsAndroid, Platform } from 'react-native';
 import { supabase } from '../lib/supabase';
-import { useAuth } from './AuthContext';
+import { useAuth } from '.';
 import { fetchAgoraToken, makeAgoraUid } from '../lib/agora';
 import { logSupabaseError } from '../utils/errors';
 import CallOverlay from '../components/CallOverlay';

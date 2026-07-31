@@ -5,7 +5,7 @@ import {
   Image
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context';
 import { getUserFriendlyMessage } from '../../utils/errors';
 import { supabase } from '../../lib/supabase';
 import { Text, Card, Button, LoadingState } from '../../components/ui';

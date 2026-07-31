@@ -1,5 +1,5 @@
 // OAuthProvider — Google & Facebook OAuth
-import React, { createContext, useContext, useCallback, useRef, useEffect } from 'react';
+import React, { createContext, useContext, useCallback, useRef, useEffect, useMemo } from 'react';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '../lib/supabase';
 import { logSupabaseError } from '../utils/errors';
@@ -91,13 +91,13 @@ export const OAuthProvider = ({ children }: { children: React.ReactNode }) => {
   const signInWithGoogle = useCallback(() => _signInWithOAuthProvider('google'), [_signInWithOAuthProvider]);
   const signInWithFacebook = useCallback(() => _signInWithOAuthProvider('facebook'), [_signInWithOAuthProvider]);
 
+  const value = useMemo(() => ({
+    signInWithGoogle,
+    signInWithFacebook,
+  }), [signInWithGoogle, signInWithFacebook]);
+
   return (
-    <OAuthContext.Provider
-      value={{
-        signInWithGoogle,
-        signInWithFacebook,
-      }}
-    >
+    <OAuthContext.Provider value={value}>
       {children}
     </OAuthContext.Provider>
   );

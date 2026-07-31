@@ -4,7 +4,7 @@ import {
   StyleSheet, Alert,
   KeyboardAvoidingView, Platform, ScrollView
 } from 'react-native';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context';
 import { handleSupabaseError } from '../../utils/errors';
 import { fetchPlatformSettings, getEnabledCities } from '../../lib/settings';
 import { fetchServices } from '../../lib/services';

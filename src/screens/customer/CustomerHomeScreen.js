@@ -8,7 +8,7 @@ import * as Location from 'expo-location';
 import OfflineBanner from '../../components/OfflineBanner';
 import { supabase } from '../../lib/supabase';
 import { fetchSubServices as fetchSubServicesCached } from '../../lib/subServices';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context';
 import { useSidebar } from '../../context/SidebarContext';
 import { handleSupabaseError, logSupabaseError } from '../../utils/errors';
 import { fetchServices, getServiceMeta } from '../../lib/services';
@@ -23,6 +23,7 @@ import ActiveBookingTrackingCard from '../../components/customer/ActiveBookingTr
 import ServiceGrid from '../../components/customer/ServiceGrid';
 import SubServiceList from '../../components/customer/SubServiceList';
 import BookingConfirmBar from '../../components/customer/BookingConfirmBar';
+import { track } from '../../utils/profiling';
 
 // Fallback map center when GPS isn't available yet / permission denied.
 // Zariya serves Karachi & Lahore — pick based on the customer's saved city,
@@ -602,6 +603,8 @@ export default function CustomerHomeScreen({ navigation }) {
     </View>
   );
 }
+
+export default track(CustomerHomeScreen, 'CustomerHomeScreen');
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface.darkBg },

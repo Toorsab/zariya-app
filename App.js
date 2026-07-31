@@ -23,7 +23,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import * as Sentry from '@sentry/react-native';
 import { PostHogProvider } from 'posthog-react-native';
 import Mapbox from '@rnmapbox/maps';
-import { AuthProvider, useAuth } from './src/context/AuthContext';
+import './src/utils/profiling'; // Enable why-did-you-render profiling
+import { AuthProviders } from './src/context';
 import { CallProvider } from './src/context/CallProvider';
 import { SidebarProvider } from './src/context/SidebarContext';
 import { ToastProvider } from './src/context/ToastContext';
@@ -286,7 +287,7 @@ export default function App() {
       <GestureHandlerRootView style={{ flex: 1 }}>
         <ErrorBoundary>
           <ToastProvider>
-            <AuthProvider>
+            <AuthProviders>
               <QueryProvider>
                 <CallProvider>
                 <NavigationContainer ref={navigationRef}>
@@ -294,7 +295,7 @@ export default function App() {
                 </NavigationContainer>
               </CallProvider>
               </QueryProvider>
-            </AuthProvider>
+            </AuthProviders>
           </ToastProvider>
         </ErrorBoundary>
       </GestureHandlerRootView>

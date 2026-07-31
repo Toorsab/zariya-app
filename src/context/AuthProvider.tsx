@@ -1,5 +1,5 @@
 // AuthProvider — Core session, user, profile state
-import React, { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { Alert, AppState } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '../lib/supabase';
@@ -148,13 +148,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     supabase.auth.signOut().catch((e) => logSupabaseError({ message: e?.message }, 'signOut'));
   }, [profile]);
 
-  const value: CoreAuthAPI = {
+  const value = useMemo<CoreAuthAPI>(() => ({
     user,
     profile,
     loading,
     signOut,
     fetchProfile: fetchProfileExternal,
-  };
+  }), [user, profile, loading, signOut, fetchProfileExternal]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

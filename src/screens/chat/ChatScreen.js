@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { Audio } from 'expo-av';
 import { supabase } from '../../lib/supabase';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context';
 import {
   fetchMessages, sendMessage, sendVoiceMessage, markMessagesRead, isChatActive,
   VOICE_MESSAGE_MAX_SECONDS, getVoiceMessageUrl,

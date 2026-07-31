@@ -1,5 +1,5 @@
 // PhoneAuthProvider — Phone & Email OTP flows
-import React, { createContext, useContext, useCallback } from 'react';
+import React, { createContext, useContext, useCallback, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { logSupabaseError } from '../utils/errors';
 import type { PhoneAuthAPI, PhoneOtpResult, EmailOtpResult } from './AuthTypes';
@@ -162,18 +162,18 @@ export const PhoneAuthProvider = ({ children }: { children: React.ReactNode }) =
     await fetchProfile(authUser.id);
   }, [fetchProfile]);
 
+  const value = useMemo(() => ({
+    sendPhoneOtp,
+    verifyPhoneOtp,
+    sendEmailOtp,
+    verifyEmailOtp,
+    signUpWithEmail,
+    resendSignupOtp,
+    verifySignupOtp,
+  }), [sendPhoneOtp, verifyPhoneOtp, sendEmailOtp, verifyEmailOtp, signUpWithEmail, resendSignupOtp, verifySignupOtp]);
+
   return (
-    <PhoneAuthContext.Provider
-      value={{
-        sendPhoneOtp,
-        verifyPhoneOtp,
-        sendEmailOtp,
-        verifyEmailOtp,
-        signUpWithEmail,
-        resendSignupOtp,
-        verifySignupOtp,
-      }}
-    >
+    <PhoneAuthContext.Provider value={value}>
       {children}
     </PhoneAuthContext.Provider>
   );
