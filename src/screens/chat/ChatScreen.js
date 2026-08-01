@@ -9,6 +9,7 @@ import { useAuth } from '../../context';
 import {
   fetchMessages, sendMessage, sendVoiceMessage, markMessagesRead, isChatActive,
   VOICE_MESSAGE_MAX_SECONDS, getVoiceMessageUrl,
+  startTyping, stopTyping, subscribeToTyping, TYPING_DEBOUNCE_MS,
 } from '../../lib/chat';
 import { useCall } from '../../context/CallProvider';
 import { colors, spacing } from '../../theme/tokens';
@@ -72,6 +73,55 @@ export default function ChatScreen({ route, navigation }) {
 
   const chatOpen = isChatActive(status);
 
+  // ── Typing indicator state ──────────────────────────────────────────────────
+  const [typingUserId, setTypingUserId] = useState(null);
+  const typingTimeoutRef = useRef(null);
+
+  // Debounced typing indicator: call startTyping on input change, stopTyping after debounce
+  const handleInputChange = useCallback((text) => {
+    setInput(text);
+    if (!chatOpen || !bookingId || !myId) return;
+
+    // Clear any pending stopTyping call
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+    }
+
+    // Send startTyping (upserts timestamp)
+    startTyping(bookingId, myId).catch(() => {}); // fire-and-forget, non-critical
+
+    // Schedule stopTyping after debounce
+    typingTimeoutRef.current = setTimeout(() => {
+      stopTyping(bookingId, myId).catch(() => {});
+    }, TYPING_DEBOUNCE_MS);
+  }, [chatOpen, bookingId, myId]);
+
+  // Subscribe to other party's typing indicator
+  useEffect(() => {
+    if (!bookingId || !myId || !chatOpen) return;
+    const unsubscribe = subscribeToTyping(bookingId, myId, ({ userId, isTyping }) => {
+      if (isTyping) {
+        setTypingUserId(userId);
+      } else if (typingUserId === userId) {
+        setTypingUserId(null);
+      }
+    });
+    return unsubscribe;
+  }, [bookingId, myId, chatOpen]);
+
+  // Cleanup typing timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+      // Also stop typing indicator when leaving screen
+      if (bookingId && myId) {
+        stopTyping(bookingId, myId).catch(() => {});
+      }
+    };
+  }, [bookingId, myId]);
+
   // Add a message while guarding against duplicates (optimistic + realtime echo).
   const addMessage = useCallback((msg) => {
     if (!msg || seenIds.current.has(msg.id)) return;
@@ -104,7 +154,7 @@ export default function ChatScreen({ route, navigation }) {
     reportLoaded({ message_count: desc.length });
     // Mark the other party's messages as read now that we're viewing them.
     markMessagesRead(bookingId, myId);
-  }, [bookingId, myId]);
+  }, [bookingId, myId, reportLoaded]);
 
   // Realtime subscription (scoped to this screen only, so the WebSocket
   // channel is torn down when the user leaves — conserves Realtime
@@ -336,6 +386,9 @@ export default function ChatScreen({ route, navigation }) {
           {!!serviceType && (
             <Text style={styles.headerSub} numberOfLines={1}>{serviceType}</Text>
           )}
+          {typingUserId && (
+            <Text style={styles.typingIndicator} numberOfLines={1}>typing...</Text>
+          )}
         </View>
         {chatOpen && callAvailable && otherId && (
           <TouchableOpacity
@@ -396,7 +449,7 @@ export default function ChatScreen({ route, navigation }) {
                 placeholder="Message likhein..."
                 placeholderTextColor={colors.text.secondary}
                 value={input}
-                onChangeText={setInput}
+                onChangeText={handleInputChange}
                 multiline
                 maxLength={1000}
               />
@@ -440,6 +493,7 @@ const styles = StyleSheet.create({
   backText: { color: colors.brand.default, fontSize: 34, lineHeight: 34, marginTop: -4 },
   headerName: { color: colors.text.inverse, fontSize: 16, fontWeight: '700' },
   headerSub: { color: colors.text.muted, fontSize: 12, marginTop: 1, textTransform: 'capitalize' },
+  typingIndicator: { color: colors.brand.default, fontSize: 11, fontStyle: 'italic', marginTop: 1 },
   callHeaderBtn: {
     width: 40, height: 40, borderRadius: 20, backgroundColor: colors.semantic.success + '22',
     alignItems: 'center', justifyContent: 'center', marginLeft: spacing.sm,

@@ -17,10 +17,10 @@ const mockSupabase = vi.hoisted(() => ({
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
     single: vi.fn(),
+    maybeSingle: vi.fn(),
     insert: vi.fn().mockReturnThis(),
     update: vi.fn().mockReturnThis(),
     delete: vi.fn().mockReturnThis(),
-    maybeSingle: vi.fn(),
   })),
   rpc: vi.fn(),
 }));
@@ -31,6 +31,12 @@ vi.mock('../lib/supabase', () => ({
 
 vi.mock('../lib/notifications', () => ({
   registerForPushNotifications: vi.fn().mockResolvedValue('test-push-token'),
+  setNotificationHandler: vi.fn(),
+  configureNotificationChannels: vi.fn().mockResolvedValue(undefined),
+  addNotificationResponseReceivedListener: vi.fn(() => ({ remove: vi.fn() })),
+  getInitialNotification: vi.fn().mockResolvedValue(null),
+  getScreenFromNotification: vi.fn().mockReturnValue(null),
+  getBookingIdFromNotification: vi.fn().mockReturnValue(null),
 }));
 
 vi.mock('../utils/errors', () => ({
@@ -127,7 +133,11 @@ describe('PhoneAuthProvider', () => {
       mockSupabase.from.mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
         maybeSingle: vi.fn().mockResolvedValue({ data: { id: 'existing-user-id', role: 'customer' }, error: null }),
+        insert: vi.fn().mockReturnThis(),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
       mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'existing-user-id', name: 'Existing User' }], error: null });
 
@@ -149,7 +159,11 @@ describe('PhoneAuthProvider', () => {
       mockSupabase.from.mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
         maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+        insert: vi.fn().mockReturnThis(),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
 
       const { result } = renderHook(() => usePhoneAuth(), { wrapper });
@@ -225,7 +239,11 @@ describe('PhoneAuthProvider', () => {
       mockSupabase.from.mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
         maybeSingle: vi.fn().mockResolvedValue({ data: { id: 'existing-email-user', role: 'customer' }, error: null }),
+        insert: vi.fn().mockReturnThis(),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
       mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'existing-email-user', name: 'Email User' }], error: null });
 
@@ -247,7 +265,11 @@ describe('PhoneAuthProvider', () => {
       mockSupabase.from.mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
         maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+        insert: vi.fn().mockReturnThis(),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
 
       const { result } = renderHook(() => usePhoneAuth(), { wrapper });
@@ -388,8 +410,11 @@ describe('PhoneAuthProvider', () => {
       mockSupabase.from.mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
         maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
         insert: vi.fn().mockReturnThis(),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
       mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'signup-user', name: 'Test User' }], error: null });
 
@@ -410,7 +435,11 @@ describe('PhoneAuthProvider', () => {
       mockSupabase.from.mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
         maybeSingle: vi.fn().mockResolvedValue({ data: { id: 'existing-signup-user', role: 'customer' }, error: null }),
+        insert: vi.fn().mockReturnThis(),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
       mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'existing-signup-user', name: 'Existing' }], error: null });
 

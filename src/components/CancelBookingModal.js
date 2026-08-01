@@ -5,6 +5,7 @@ import {
 import { supabase } from '../lib/supabase';
 import { handleSupabaseError } from '../utils/errors';
 import { colors, spacing, radii } from '../theme/tokens';
+import { CANCELLABLE_STATUSES } from '../lib/bookingStatuses';
 
 const CANCEL_REASONS = [
   'Worker nahi aaya',
@@ -31,7 +32,7 @@ export default function CancelBookingModal({ visible, onClose, booking, onCancel
       .from('bookings')
       .update({ status: 'cancelled', cancellation_reason: reason })
       .eq('id', booking.id)
-      .in('status', ['pending', 'accepted'])
+      .in('status', CANCELLABLE_STATUSES)
       .select('id');
     setLoading(false);
     if (handleSupabaseError(error, 'Booking cancel karte waqt')) return;

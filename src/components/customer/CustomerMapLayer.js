@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   workerDotOuter: {
     width: 34, height: 34, borderRadius: 17,
     backgroundColor: colors.text.primary, borderWidth: 2, borderColor: colors.brand.default,
-    alignItems: 'center', justifyContent='center',
+    alignItems: 'center', justifyContent: 'center',
   },
   workerDotIcon: { fontSize: 16 },
   emptyOverlay: {

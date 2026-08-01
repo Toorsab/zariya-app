@@ -24,6 +24,7 @@ import OfferedJobCard from '../../components/worker/OfferedJobCard';
 import ActiveJobLocationTracker from '../../components/worker/ActiveJobLocationTracker';
 import BookingTimerManager from '../../components/worker/BookingTimerManager';
 import { track } from '../../utils/profiling';
+import { WORKER_TRACKING_STATUSES } from '../../lib/bookingStatuses';
 
 const NEXT_STATUS = {
   pending:     { next: 'accepted',    label: 'Accept Karein',      color: colors.semantic.success, bg: colors.semantic.successLight },
@@ -47,7 +48,7 @@ const NEXT_STATUS = {
 const SLOT_START_HOUR = { morning: 8, afternoon: 12, evening: 17 };
 const SLOT_LABELS = { morning: 'Subah (8am-12pm)', afternoon: 'Dopahar (12pm-5pm)', evening: 'Shaam (5pm-9pm)' };
 
-export default function WorkerHomeScreen({ navigation }) {
+function WorkerHomeScreen({ navigation }) {
   const { profile, signOut, fetchProfile } = useAuth();
   const { reportLoaded } = useScreenTracking('Home', { role: 'worker' });
   const [bookings, setBookings] = useState([]);
@@ -67,7 +68,12 @@ export default function WorkerHomeScreen({ navigation }) {
   const [available, setAvailable] = useState(profile?.is_available ?? false);
   const [disputeBooking, setDisputeBooking] = useState(null);
   const [declineBooking, setDeclineBooking] = useState(null);
-  const channelRefs = useRef([]);
+  // BUG FIX: two separate realtime effects (offers channel, bookings
+  // channel) used to share this single array, both pushing into it and
+  // never clearing it. Each effect's cleanup ended up removing the OTHER
+  // effect's channel too (and re-removing already-removed ones), which
+  // could silently drop realtime subscriptions. Each effect now owns its
+  // own channel variable and removes only that one — see below.
   const prevBookingIds = useRef(new Set());
   // isMounted guard — this screen has heavy async churn (bookings fetch,
   // status updates, expiry writes, location watch) and previously had no
@@ -145,7 +151,7 @@ export default function WorkerHomeScreen({ navigation }) {
     reportLoaded({ booking_count: (data || []).length });
     const ids = new Set((data || []).map(b => b.id));
     prevBookingIds.current = ids;
-  }, [profile?.id]);
+  }, [profile?.id, reportLoaded]);
 
   // WORKER MATCHING REDESIGN: fetch jobs currently offered to this worker
   // (booking_offers row, status='pending') that they haven't responded to
@@ -188,7 +194,6 @@ export default function WorkerHomeScreen({ navigation }) {
         event: '*', schema: 'public', table: 'booking_offers', filter: `worker_id=eq.${profile.id}`,
       }, () => { fetchOfferedJobs(); })
       .subscribe();
-    channelRefs.current.push(channel);
     return () => { supabase.removeChannel(channel); };
   }, [profile?.id, fetchOfferedJobs]);
 
@@ -307,9 +312,8 @@ export default function WorkerHomeScreen({ navigation }) {
         }
       });
 
-    channelRefs.current.push(channel);
     return () => {
-      channelRefs.current.forEach(c => supabase.removeChannel(c));
+      supabase.removeChannel(channel);
     };
   }, [profile?.id]);
 
@@ -417,9 +421,7 @@ export default function WorkerHomeScreen({ navigation }) {
     }
   };
 
-  const hasActiveJob = bookings.some(b =>
-    ['accepted', 'on_the_way', 'arrived', 'in_progress'].includes(b.status)
-  );
+  const hasActiveJob = bookings.some(b => WORKER_TRACKING_STATUSES.includes(b.status));
 
   const handleExpiryToast = (bookingId, actuallyExpired) => {
     if (actuallyExpired) setExpiryToast('Request expire ho gayi');

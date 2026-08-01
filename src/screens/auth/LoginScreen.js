@@ -12,6 +12,7 @@ import PasswordField from '../../components/auth/PasswordField';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { useTranslation } from '../../i18n';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 // Same "03XXXXXXXXX" phone validation used everywhere else in the app
 // (RegisterScreen, VerificationScreen). Anything with "@" is treated as
@@ -20,6 +21,7 @@ const PHONE_REGEX = /^03\d{9}$/;
 
 export default function LoginScreen({ navigation }) {
   const { t } = useTranslation();
+  const { reportLoaded } = useScreenTracking('Login');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);

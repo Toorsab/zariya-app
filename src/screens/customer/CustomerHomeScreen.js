@@ -24,6 +24,7 @@ import ServiceGrid from '../../components/customer/ServiceGrid';
 import SubServiceList from '../../components/customer/SubServiceList';
 import BookingConfirmBar from '../../components/customer/BookingConfirmBar';
 import { track } from '../../utils/profiling';
+import { ACTIVE_BOOKING_STATUSES } from '../../lib/bookingStatuses';
 
 // Fallback map center when GPS isn't available yet / permission denied.
 // Zariya serves Karachi & Lahore — pick based on the customer's saved city,
@@ -36,7 +37,7 @@ const CITY_CENTERS = {
   lahore:  [74.3587, 31.5204],
 };
 
-export default function CustomerHomeScreen({ navigation }) {
+function CustomerHomeScreen({ navigation }) {
   const { profile, fetchProfile } = useAuth();
   const { openSidebar } = useSidebar();
   const { reportLoaded } = useScreenTracking('Home', { role: 'customer' });
@@ -164,7 +165,11 @@ export default function CustomerHomeScreen({ navigation }) {
       isMounted = false;
       locationSubscription.current?.remove();
     };
-  }, [activeBooking]);
+    // LIVE_ZOOM/LOCATION_WATCH_INTERVAL_MS come from platformSettings, which
+    // can load asynchronously after this effect's first run — without these
+    // in the deps, a late-arriving setting would never take effect until
+    // activeBooking happened to change too.
+  }, [activeBooking, LIVE_ZOOM, LOCATION_WATCH_INTERVAL_MS]);
 
   // Expand the sheet once a service is picked (so sub-services + buttons are
   // visible), collapse back to half-height when deselected. Also expand for
@@ -285,7 +290,7 @@ export default function CustomerHomeScreen({ navigation }) {
     fetchServices()
       .then(data => { setServices(data); setServicesLoading(false); setServicesError(false); reportLoaded({ service_count: data.length }); })
       .catch(() => { setServicesLoading(false); setServicesError(true); reportLoaded({ result: 'error' }); });
-  }, []);
+  }, [reportLoaded]);
 
   useEffect(() => {
     loadServices();

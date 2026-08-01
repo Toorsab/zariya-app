@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
 import { colors, spacing, radii } from '../../theme/tokens';
 
 // Format a timestamp as a short local time like "3:07 PM".
@@ -23,6 +23,25 @@ function fmtDuration(totalSeconds) {
   return `${m}:${rem < 10 ? '0' : ''}${rem}`;
 }
 
+// Generate a deterministic pseudo-waveform pattern based on message ID.
+// This gives a consistent "waveform" look without needing actual audio analysis.
+// Returns an array of 20 values between 0.15 and 1.0 representing relative bar heights.
+function generateWaveform(seed) {
+  // Simple deterministic PRNG from seed string
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = ((hash << 5) - hash) + seed.charCodeAt(i);
+    hash |= 0; // to 32bit int
+  }
+  const values = [];
+  for (let i = 0; i < 20; i++) {
+    hash = (hash * 1664525 + 1013904223) & 0xffffffff;
+    // Map to 0.15 - 1.0 range
+    values.push(0.15 + (hash / 0xffffffff) * 0.85);
+  }
+  return values;
+}
+
 // PERFORMANCE: previously this whole bubble was an inline arrow function
 // (ChatScreen's `renderItem`) — a new JSX tree was built for every message
 // on every render of the screen (e.g. every time a new message arrived),
@@ -32,6 +51,8 @@ function fmtDuration(totalSeconds) {
 // same styles, same behavior — no logic moved or altered.
 function MessageBubble({ item, mine, isPlaying, onPlayVoice }) {
   const isVoice = item.message_type === 'voice';
+  const waveform = isVoice ? generateWaveform(item.id) : null;
+
   return (
     <View style={[styles.bubbleRow, mine ? styles.rowMine : styles.rowTheirs]}>
       <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]}>
@@ -40,8 +61,17 @@ function MessageBubble({ item, mine, isPlaying, onPlayVoice }) {
             <View style={[styles.voicePlayBtn, mine ? styles.voicePlayBtnMine : styles.voicePlayBtnTheirs]}>
               <Text style={styles.voicePlayIcon}>{isPlaying ? '⏸' : '▶'}</Text>
             </View>
-            <View style={styles.voiceWaveBar}>
-              <View style={[styles.voiceWaveFill, mine ? styles.voiceWaveFillMine : styles.voiceWaveFillTheirs]} />
+            <View style={styles.voiceWaveContainer}>
+              {waveform.map((height, idx) => (
+                <View
+                  key={idx}
+                  style={[
+                    styles.voiceWaveBar,
+                    mine ? styles.voiceWaveBarMine : styles.voiceWaveBarTheirs,
+                    { height: Math.round(20 * height) }
+                  ]}
+                />
+              ))}
             </View>
             <Text style={[styles.voiceDuration, mine ? styles.msgTextMine : styles.msgTextTheirs]}>
               {fmtDuration(item.voice_duration_seconds)}
@@ -92,11 +122,14 @@ const styles = StyleSheet.create({
   voicePlayBtnMine: { backgroundColor: 'rgba(0,0,0,0.15)' },
   voicePlayBtnTheirs: { backgroundColor: 'rgba(245,166,35,0.2)' },
   voicePlayIcon: { fontSize: 13 },
-  voiceWaveBar: {
-    flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(0,0,0,0.15)', marginRight: spacing.sm, overflow: 'hidden',
+  voiceWaveContainer: {
+    flex: 1, height: 20, flexDirection: 'row', alignItems: 'flex-end',
+    marginRight: spacing.sm, justifyContent: 'space-between',
   },
-  voiceWaveFill: { width: '40%', height: '100%', borderRadius: 2 },
-  voiceWaveFillMine: { backgroundColor: 'rgba(0,0,0,0.35)' },
-  voiceWaveFillTheirs: { backgroundColor: colors.brand.default },
-  voiceDuration: { fontSize: 12, fontWeight: '600' },
+  voiceWaveBar: {
+    width: 3, borderRadius: 1.5,
+  },
+  voiceWaveBarMine: { backgroundColor: 'rgba(0,0,0,0.4)' },
+  voiceWaveBarTheirs: { backgroundColor: colors.brand.default },
+  voiceDuration: { fontSize: 12, fontWeight: '600', marginLeft: spacing.xs },
 });

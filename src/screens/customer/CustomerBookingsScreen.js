@@ -18,6 +18,7 @@ import { dedupeById } from '../../utils/api';
 import { fetchServices, getServiceMeta } from '../../lib/services';
 import { isChatActive, getUnreadCounts } from '../../lib/chat';
 import { colors } from '../../theme/tokens';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 import BookingsHeader from '../../components/customer/BookingsHeader';
 import BookingsWhatsAppBanner from '../../components/customer/BookingsWhatsAppBanner';
@@ -32,9 +33,10 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 
 const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
-export default function CustomerBookingsScreen({ navigation }) {
+function CustomerBookingsScreen({ navigation }) {
   const { profile } = useAuth();
   const { openSidebar } = useSidebar();
+  const { reportLoaded } = useScreenTracking('Bookings', { role: 'customer' });
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -219,7 +221,7 @@ export default function CustomerBookingsScreen({ navigation }) {
     return () => {
       if (channelRef.current) supabase.removeChannel(channelRef.current);
     };
-  }, [profile?.id]);
+  }, [profile?.id, fetchBookings]);
 
   // BUG FIX: only prompt rating ONCE per booking, not on every bookings state change
   useEffect(() => {
@@ -235,7 +237,7 @@ export default function CustomerBookingsScreen({ navigation }) {
         serviceType: unrated.service_type,
       });
     }
-  }, [bookings, reviewsEnabled]);
+  }, [bookings, reviewsEnabled, navigation]);
 
   const openReportModal = (booking) => {
     setReportReason('');

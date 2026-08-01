@@ -11,9 +11,11 @@ import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { useTranslation } from '../../i18n';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 export default function CitySelectionScreen({ route, navigation }) {
   const { t } = useTranslation();
+  const { reportLoaded } = useScreenTracking('CitySelection');
   const { userId, phone, email, serviceType, name, age, role, isNewUser } = route.params || {};
   const [enabledCities, setEnabledCities] = useState([]);
   const [city, setCity] = useState('');

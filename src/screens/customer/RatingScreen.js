@@ -9,9 +9,11 @@ import { logSupabaseError, getUserFriendlyMessage } from '../../utils/errors';
 import { Text, Card, Button } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 export default function RatingScreen({ route, navigation }) {
   const { booking, workerName, serviceType } = route.params || {};
+  const { reportLoaded } = useScreenTracking('Rating', { booking_id: booking?.id, service_type: serviceType });
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(false);

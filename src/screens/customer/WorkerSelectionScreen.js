@@ -26,13 +26,7 @@ export default function WorkerSelectionScreen({ route, navigation }) {
 
   const totalPrice = selectedSubServices.reduce((sum, s) => sum + (s.price || 0), 0);
 
-  useEffect(() => {
-    // fetchServices is cached — no extra DB hit after first call in session
-    fetchServices().then(setServices);
-    fetchWorkers();
-  }, []);
-
-  const fetchWorkers = async () => {
+  const fetchWorkers = useCallback(async () => {
     setLoading(true);
     setError(null);
     // is_verified is a HARD filter (matches selectBestWorker's auto-assign
@@ -66,7 +60,14 @@ export default function WorkerSelectionScreen({ route, navigation }) {
     }
     setWorkers(data || []);
     reportLoaded({ result: 'success', worker_count: (data || []).length });
-  };
+  }, [profile?.city_id, serviceType, reportLoaded]);
+
+  useEffect(() => {
+    // fetchServices is cached — no extra DB hit after first call in session
+    fetchServices().then(setServices);
+    fetchWorkers();
+  }, [fetchWorkers]);
+
 
   const viewWorkerProfile = useCallback((worker) => {
     track('worker_profile_viewed', { worker_id: worker.id, service_type: serviceType });

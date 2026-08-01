@@ -12,6 +12,7 @@ import { dedupeById } from '../../utils/api';
 import { Text, LoadingState, ErrorState, EmptyState } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing } from '../../theme/tokens';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
 import EarningsCards from '../../components/worker/EarningsCards';
 import HistoryJobCard from '../../components/worker/HistoryJobCard';
 
@@ -57,6 +58,7 @@ const TABS = [
 
 export default function WorkerHistoryScreen() {
   const { profile } = useAuth();
+  const { reportLoaded } = useScreenTracking('History', { role: 'worker' });
   const [activeTab, setActiveTab] = useState('week');
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);

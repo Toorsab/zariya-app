@@ -5,6 +5,7 @@ import {
 import { supabase } from '../lib/supabase';
 import { handleSupabaseError } from '../utils/errors';
 import { colors, spacing, radii } from '../theme/tokens';
+import { CANCELLABLE_STATUSES } from '../lib/bookingStatuses';
 
 const DECLINE_REASONS = [
   'Mujhse door hai',
@@ -31,7 +32,7 @@ export default function DeclineReasonModal({ visible, onClose, booking, onDeclin
       .from('bookings')
       .update({ status: 'cancelled', description: 'DECLINE: ' + selectedReason })
       .eq('id', booking.id)
-      .in('status', ['pending', 'accepted'])
+      .in('status', CANCELLABLE_STATUSES)
       .select('id');
     setLoading(false);
     if (handleSupabaseError(error, 'Booking decline karte waqt')) return;

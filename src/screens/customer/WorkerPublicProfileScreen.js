@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, StyleSheet, ScrollView, TouchableOpacity, Alert
 } from 'react-native';
@@ -8,6 +8,7 @@ import { fetchServices, getServiceMeta } from '../../lib/services';
 import { Text, Card, Badge, LoadingState, ErrorState, EmptyState } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 function formatDate(dateStr) {
   if (!dateStr) return '—';
@@ -18,6 +19,7 @@ function formatDate(dateStr) {
 
 export default function WorkerPublicProfileScreen({ route, navigation }) {
   const { worker: initialWorker, selectedSubServices, startAtStep } = route.params;
+  const { reportLoaded } = useScreenTracking('WorkerPublicProfile', { worker_id: initialWorker?.id });
   const [worker, setWorker] = useState(initialWorker);
   const [reviews, setReviews] = useState([]);
   const [jobCount, setJobCount] = useState(0);
@@ -25,12 +27,7 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
   const [error, setError] = useState(null);
   const [services, setServices] = useState([]);
 
-  useEffect(() => {
-    fetchServices().then(setServices);
-    loadFullProfile();
-  }, []);
-
-  const loadFullProfile = async () => {
+  const loadFullProfile = useCallback(async () => {
     setError(null);
     try {
       // Fetch full profile
@@ -74,7 +71,12 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [initialWorker.id]);
+
+  useEffect(() => {
+    fetchServices().then(setServices);
+    loadFullProfile();
+  }, [loadFullProfile]);
 
   const meta = getServiceMeta(services, worker?.service_type);
   const avgRating = reviews.length > 0

@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import * as Location from 'expo-location';
-import { supabase } from '../../lib/supabase';
-import { logSupabaseError } from '../../utils/errors';
+import { supabase } from '../lib/supabase';
+import { logSupabaseError } from '../utils/errors';
 
 // Isolated component for one-time location update when worker goes online
 // Does not cause re-renders - just a side effect

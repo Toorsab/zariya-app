@@ -14,6 +14,7 @@ import OptionCard from '../../components/auth/OptionCard';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { useTranslation } from '../../i18n';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 // ─── CompleteProfileScreen ────────────────────────────────────────────────
 // Shown after a BRAND NEW sign-in via Google, Facebook, or Email OTP (no
@@ -27,6 +28,7 @@ import { useTranslation } from '../../i18n';
 // ─────────────────────────────────────────────────────────────────────────
 export default function CompleteProfileScreen({ route, navigation }) {
   const { t } = useTranslation();
+  const { reportLoaded } = useScreenTracking('CompleteProfile');
   const { userId, name: prefillName, email, provider } = route.params || {};
   const { completeOAuthProfile } = useAuth();
 

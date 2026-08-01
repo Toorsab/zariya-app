@@ -12,9 +12,11 @@ import OptionCard from '../../components/auth/OptionCard';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { useTranslation } from '../../i18n';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 export default function CompleteProfileCustomer({ route, navigation }) {
   const { t } = useTranslation();
+  const { reportLoaded } = useScreenTracking('CompleteProfileCustomer');
   const { userId, phone, email, name, city, isNewUser } = route.params || {};
   const [nameInput, setNameInput] = useState(name || '');
   const [cityInput, setCityInput] = useState(city || '');

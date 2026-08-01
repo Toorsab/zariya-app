@@ -6,6 +6,7 @@ import { useAuth } from '../../context';
 import { logSupabaseError } from '../../utils/errors';
 import { colors } from '../../theme/tokens';
 import OfflineBanner from '../../components/OfflineBanner';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 import VerificationHeader from '../../components/worker/VerificationHeader';
 import VerificationResultCard from '../../components/worker/VerificationResultCard';
@@ -16,6 +17,7 @@ import ConfirmStep from '../../components/worker/verificationSteps/ConfirmStep';
 
 export default function VerificationScreen({ navigation }) {
   const { profile, fetchProfile } = useAuth();
+  const { reportLoaded } = useScreenTracking('Verification');
   const [step, setStep] = useState(1);
   const [cnic, setCnic] = useState('');
   const [phone, setPhone] = useState(profile?.phone || '');

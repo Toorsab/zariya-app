@@ -24,7 +24,7 @@ import * as Sentry from '@sentry/react-native';
 import { PostHogProvider } from 'posthog-react-native';
 import Mapbox from '@rnmapbox/maps';
 import './src/utils/profiling'; // Enable why-did-you-render profiling
-import { AuthProviders } from './src/context';
+import { AuthProviders, useAuth } from './src/context';
 import { CallProvider } from './src/context/CallProvider';
 import { SidebarProvider } from './src/context/SidebarContext';
 import { ToastProvider } from './src/context/ToastContext';
@@ -35,6 +35,7 @@ import CustomerSidebar from './src/components/CustomerSidebar';
 import BrandSplash from './src/components/BrandSplash';
 import { MAPBOX_ACCESS_TOKEN } from './src/lib/mapbox';
 import { colors } from './src/theme/tokens';
+import { logSupabaseError } from './src/utils/errors';
 
 // ── Navigation-level ErrorBoundary ──────────────────────────────────────────────
 // Catches render crashes specifically inside NavigationContainer — shows a
@@ -267,7 +268,7 @@ function AuthStack() {
 }
 
 function RootNavigation() {
-  const { user, profile, loading } = useAuth();
+  const { user, profile, loading, signOut } = useAuth();
   const [onboardingDone, setOnboardingDone] = useState(null);
   const [appReady, setAppReady] = useState(false);
 
@@ -289,6 +290,24 @@ function RootNavigation() {
       SplashScreen.hideAsync().catch(() => {});
     }
   }, [loading, onboardingDone, appReady]);
+
+  // BUG FIX: "user && !profile" below could previously render BrandSplash
+  // forever with no way out — AuthProvider's own 6s safety timer only
+  // clears `loading`, it doesn't guarantee `profile` ever gets set (e.g. if
+  // the profile fetch hangs on a slow/blocked network instead of erroring
+  // cleanly). That left real devices stuck on what looks like the splash
+  // screen indefinitely. This is a second, independent grace period: once
+  // we're logged in but stuck without a profile for too long, force a
+  // sign-out (same recovery path fetchProfile's own error branch already
+  // uses) so the user lands back on the login screen instead of a dead end.
+  useEffect(() => {
+    if (!user || profile || loading) return;
+    const timer = setTimeout(() => {
+      logSupabaseError({ message: 'Profile never loaded after grace period — forcing sign-out' }, 'RootNavigation stuck-profile guard');
+      signOut();
+    }, 8000);
+    return () => clearTimeout(timer);
+  }, [user, profile, loading, signOut]);
 
   if (loading || (user && onboardingDone === null)) {
     return <BrandSplash />;

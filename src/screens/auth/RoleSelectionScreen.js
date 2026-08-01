@@ -9,9 +9,11 @@ import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { useTranslation } from '../../i18n';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 export default function RoleSelectionScreen({ route, navigation }) {
   const { t } = useTranslation();
+  const { reportLoaded } = useScreenTracking('RoleSelection');
   const { userId, name: prefillName, email, provider, isNewUser } = route.params || {};
   const [role, setRole] = useState(null);
   const [loading, setLoading] = useState(false);

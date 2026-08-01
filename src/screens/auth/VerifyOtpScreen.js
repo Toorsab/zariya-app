@@ -11,6 +11,7 @@ import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { useTranslation } from '../../i18n';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 // ─── VerifyOtpScreen ──────────────────────────────────────────────────────
 // Two modes, controlled by route.params.mode:
@@ -24,6 +25,7 @@ import { useTranslation } from '../../i18n';
 // ────────────────────────────────────────────────────────────────────────
 export default function VerifyOtpScreen({ route, navigation }) {
   const { t } = useTranslation();
+  const { reportLoaded } = useScreenTracking('VerifyOtp', { mode: 'signup' });
   const { email, mode = 'signup' } = route.params || {};
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);

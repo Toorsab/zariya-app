@@ -1,9 +1,9 @@
 // AuthProvider — Core session, user, profile state
 import React, { createContext, useContext, useEffect, useState, useRef, useCallback, useMemo } from 'react';
-import { Alert, AppState } from 'react-native';
+import { Alert, AppState, Linking } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '../lib/supabase';
-import { registerForPushNotifications } from '../lib/notifications';
+import { registerForPushNotifications, setNotificationHandler, configureNotificationChannels, addNotificationResponseReceivedListener, getInitialNotification, getScreenFromNotification, getBookingIdFromNotification } from '../lib/notifications';
 import { logSupabaseError } from '../utils/errors';
 import type { Profile, CoreAuthAPI } from './AuthTypes';
 
@@ -112,6 +112,43 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     profileFetched.current = false;
     startSafetyTimer();
 
+    // Set up notification handler and channels
+    setNotificationHandler();
+    configureNotificationChannels().catch((e) =>
+      logSupabaseError({ message: e?.message }, 'configureNotificationChannels')
+    );
+
+    // Handle notification response when app is opened from a notification (background/killed)
+    const responseListener = addNotificationResponseReceivedListener((response) => {
+      const screen = getScreenFromNotification(response.notification);
+      const bookingId = getBookingIdFromNotification(response.notification);
+
+      if (screen && bookingId) {
+        // Store the navigation intent for the navigation container to pick up
+        // We use Linking to trigger a deep link that the navigation can handle
+        const url = `zariya://${screen.toLowerCase()}?bookingId=${bookingId}`;
+        Linking.openURL(url).catch((e) =>
+          logSupabaseError({ message: e?.message }, 'notification: deep link navigation')
+        );
+      }
+    });
+
+    // Check if app was launched from a notification (cold start)
+    getInitialNotification().then((response) => {
+      if (response && isMounted.current) {
+        const screen = getScreenFromNotification(response.notification);
+        const bookingId = getBookingIdFromNotification(response.notification);
+        if (screen && bookingId) {
+          const url = `zariya://${screen.toLowerCase()}?bookingId=${bookingId}`;
+          Linking.openURL(url).catch((e) =>
+            logSupabaseError({ message: e?.message }, 'notification: initial deep link navigation')
+          );
+        }
+      }
+    }).catch((e) =>
+      logSupabaseError({ message: e?.message }, 'getInitialNotification')
+    );
+
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!isMounted.current) return;
 
@@ -131,6 +168,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       isMounted.current = false;
       clearSafetyTimer();
       listener.subscription.unsubscribe();
+      responseListener.remove();
     };
   }, [fetchProfile, startSafetyTimer, clearSafetyTimer]);
 

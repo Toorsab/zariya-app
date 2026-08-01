@@ -10,11 +10,13 @@ import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { useTranslation } from '../../i18n';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 const PHONE_REGEX = /^03\d{9}$/;
 
 export default function PhoneEntryScreen({ navigation, route }) {
   const { t } = useTranslation();
+  const { reportLoaded } = useScreenTracking('PhoneEntry');
   const initialPhone = route.params?.phone || '';
   const [phone, setPhone] = useState(initialPhone);
   const [loading, setLoading] = useState(false);

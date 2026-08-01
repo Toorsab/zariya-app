@@ -9,6 +9,7 @@ import { fetchRoute } from '../../lib/mapbox';
 import { Text, Card } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 const LOCATION_WATCH_INTERVAL_MS = 3000; // worker's own dot on this screen — a bit less frequent than the customer's, this is a focused single-purpose screen
 const ROUTE_REFRESH_INTERVAL_MS = 15000; // matches the polling cadence used elsewhere for worker→customer tracking
@@ -21,6 +22,7 @@ const ROUTE_REFRESH_INTERVAL_MS = 15000; // matches the polling cadence used els
 export default function WorkerNavigationMap({ route, navigation }) {
   const { customerName, destLat, destLng, address } = route.params || {};
   const hasDestination = typeof destLat === 'number' && typeof destLng === 'number';
+  const { reportLoaded } = useScreenTracking('WorkerNavigationMap', { booking_id: address });
 
   const [myLocation, setMyLocation] = useState(null);
   // BUG FIX (verified-bugs pass): updateRoute below was only recreated when
@@ -70,7 +72,10 @@ export default function WorkerNavigationMap({ route, navigation }) {
       isMounted = false;
       watchRef.current?.remove();
     };
-  }, []);
+    // hasDestination derives from route.params, which never change after
+    // this screen is pushed (no setParams call anywhere) — safe to omit
+    // functionally, included here only to satisfy the lint rule.
+  }, [hasDestination]);
 
   // Fetch/refresh the route + frame the camera whenever we have both points.
   useEffect(() => {

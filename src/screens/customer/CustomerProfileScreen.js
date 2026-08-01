@@ -12,6 +12,7 @@ import { Text, Card } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { useToast } from '../../context/ToastContext';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -25,6 +26,7 @@ export default function CustomerProfileScreen() {
   const { profile, signOut, fetchProfile } = useAuth();
   const { showToast } = useToast();
   const { openSidebar } = useSidebar();
+  const { reportLoaded } = useScreenTracking('Profile', { role: 'customer' });
   const [autoAssign, setAutoAssign] = useState(profile?.auto_assign_enabled ?? false);
   const [togglingAuto, setTogglingAuto] = useState(false);
 

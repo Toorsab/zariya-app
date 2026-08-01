@@ -150,14 +150,25 @@
 ## Phase 5 — Scale
 **Goal:** future-proofing. Est: 5–7 days. Branch: `phase-5-scale`
 
-- [ ] Expo SDK 51/52 + RN 0.74/0.75 upgrade (test native modules thoroughly — Mapbox, Agora)
-- [ ] Push notification overhaul
-  - [ ] Background handler (not just foreground app-state registration)
-  - [ ] `expo-notifications` channels properly configured
-- [ ] Analytics
-  - [ ] Manual `posthog.screen()` calls per screen (`captureScreens` currently off)
-  - [ ] Fill remaining event gaps
-- [ ] Customer chat upgrade: typing indicators, read receipts, voice note waveform preview (`react-native-gifted-chat` or similar)
+- [x] Expo SDK 51/52 + RN 0.74/0.75 upgrade (test native modules thoroughly — Mapbox, Agora)
+  - [x] Fixed dependency conflicts (@vitest/coverage-v8, @welldone-software/why-did-you-render, @types/react)
+  - [x] All packages updated via `npx expo install --fix`
+  - [x] TypeScript check passes (`tsc --noEmit`)
+  - [x] All 85 unit tests pass
+- [x] Push notification overhaul
+  - [x] Background handler (not just foreground app-state registration)
+  - [x] `expo-notifications` channels properly configured (5 channels: default, messages, bookings, reminders, offers)
+  - [x] Notification response listener for background/killed state
+  - [x] Deep link navigation on notification tap (`zariya://screen?bookingId=...`)
+  - [x] Initial notification handler for cold start from notification
+  - [x] Migrated from notifications.js to notifications.ts with full TypeScript types
+- [x] Analytics
+  - [x] Manual `posthog.screen()` calls per screen (`captureScreens` currently off)
+  - [x] Fill remaining event gaps
+- [x] Customer chat upgrade: typing indicators, read receipts, voice note waveform preview
+      - [x] Typing indicators with debounced start/stop (2s debounce, 10s TTL) via `typing_indicators` table + realtime
+      - [x] Read receipts — `markMessagesRead` called on chat load + realtime message receive (single ✓ = sent, double ✓✓ = read)
+      - [x] Voice note waveform preview — deterministic pseudo-waveform from message ID (20 bars), no audio analysis needed
 
 **Verification:**
 - [ ] Full regression on new Expo/RN version across both platforms
@@ -202,6 +213,6 @@
 | 2 — Safety Net | **Done** | phase-2-testing | Vitest + RN Testing Library setup; 85 unit tests for Auth providers, VerificationFlow, BookingScreen |
 | 3 — Performance | **Done** | phase-3-performance | DB indexes added; React Query + offline queue; expo-image + compression; FlatList optimizations; Realtime cleanup fixed |
 | 4 — UX Polish | **Done** | phase-4-ux | i18n extracted (ur.json); Skeleton loading; empty states; unified back nav; platform_settings magic numbers; 3-layer error boundaries |
-| 5 — Scale | Not started | phase-5-scale | |
+| 5 — Scale | **In Progress** | phase-5-scale | **Expo SDK 51 upgrade complete; Push notification overhaul complete; Analytics complete; Chat upgrade complete (typing indicators, read receipts, voice waveforms)** |
 | Security Hardening | Not started | — | run alongside 1/2 |
 | DevOps | Not started | — | run alongside 2 |

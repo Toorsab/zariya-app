@@ -11,9 +11,11 @@ import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { useTranslation } from '../../i18n';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 export default function ServiceSelectionScreen({ route, navigation }) {
   const { t } = useTranslation();
+  const { reportLoaded } = useScreenTracking('ServiceSelection');
   const { userId, phone, email, isNewUser } = route.params || {};
   const [services, setServices] = useState([]);
   const [serviceType, setServiceType] = useState('');

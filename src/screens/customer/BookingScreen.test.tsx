@@ -353,7 +353,7 @@ describe('BookingScreen', () => {
 
     it('identifies manual preselected flow', () => {
       const hasPreSelection = true;
-      const startAtStep = 2;
+      const startAtStep = 2 as number;
       const isInstantFlow = startAtStep === 3;
       const flowType = isInstantFlow ? 'instant' : hasPreSelection ? 'manual_preselected' : 'manual';
       expect(flowType).toBe('manual_preselected');
@@ -361,7 +361,7 @@ describe('BookingScreen', () => {
 
     it('identifies manual flow', () => {
       const hasPreSelection = false;
-      const startAtStep = 1;
+      const startAtStep = 1 as number;
       const isInstantFlow = startAtStep === 3;
       const flowType = isInstantFlow ? 'instant' : hasPreSelection ? 'manual_preselected' : 'manual';
       expect(flowType).toBe('manual');

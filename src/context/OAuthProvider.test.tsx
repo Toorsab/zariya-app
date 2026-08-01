@@ -15,10 +15,10 @@ const mockSupabase = vi.hoisted(() => ({
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
     single: vi.fn(),
+    maybeSingle: vi.fn(),
     insert: vi.fn().mockReturnThis(),
     update: vi.fn().mockReturnThis(),
     delete: vi.fn().mockReturnThis(),
-    maybeSingle: vi.fn(),
   })),
   rpc: vi.fn(),
 }));
@@ -41,6 +41,12 @@ vi.mock('../lib/supabase', () => ({
 
 vi.mock('../lib/notifications', () => ({
   registerForPushNotifications: vi.fn().mockResolvedValue('test-push-token'),
+  setNotificationHandler: vi.fn(),
+  configureNotificationChannels: vi.fn().mockResolvedValue(undefined),
+  addNotificationResponseReceivedListener: vi.fn(() => ({ remove: vi.fn() })),
+  getInitialNotification: vi.fn().mockResolvedValue(null),
+  getScreenFromNotification: vi.fn().mockReturnValue(null),
+  getBookingIdFromNotification: vi.fn().mockReturnValue(null),
 }));
 
 vi.mock('../utils/errors', () => ({
@@ -109,7 +115,11 @@ describe('OAuthProvider', () => {
       mockSupabase.from.mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
         maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+        insert: vi.fn().mockReturnThis(),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
       mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'google-user', name: 'Google User' }], error: null });
 
@@ -199,7 +209,11 @@ describe('OAuthProvider', () => {
       mockSupabase.from.mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
         maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+        insert: vi.fn().mockReturnThis(),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
       mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'facebook-user', name: 'Facebook User' }], error: null });
 
@@ -264,7 +278,11 @@ describe('OAuthProvider', () => {
       mockSupabase.from.mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
         maybeSingle: vi.fn().mockResolvedValue({ data: { id: 'existing-oauth-user', role: 'customer' }, error: null }),
+        insert: vi.fn().mockReturnThis(),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
       mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'existing-oauth-user', name: 'Existing OAuth User' }], error: null });
 
@@ -284,7 +302,11 @@ describe('OAuthProvider', () => {
       mockSupabase.from.mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
         maybeSingle: vi.fn().mockResolvedValue({ data: { id: 'existing-user', role: 'customer' }, error: null }),
+        insert: vi.fn().mockReturnThis(),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
       mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'existing-user', name: 'Existing' }], error: null });
 
@@ -319,7 +341,11 @@ describe('OAuthProvider', () => {
       mockSupabase.from.mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
         maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+        insert: vi.fn().mockReturnThis(),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
 
       const { result } = renderHook(() => useOAuth(), { wrapper });

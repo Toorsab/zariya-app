@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ScrollView, KeyboardAvoidingView, Platform, StyleSheet, Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '../../context';
@@ -9,6 +9,7 @@ import { compressWithPreset } from '../../utils/imageCompression';
 import { colors } from '../../theme/tokens';
 import { ErrorState } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 import ProfileHero from '../../components/worker/ProfileHero';
 import ProfileInfoCard from '../../components/worker/ProfileInfoCard';
@@ -23,6 +24,7 @@ import { useToast } from '../../context/ToastContext';
 export default function WorkerProfileScreen({ navigation }) {
   const { profile, signOut, fetchProfile } = useAuth();
   const { showToast } = useToast();
+  const { reportLoaded } = useScreenTracking('Profile', { role: 'worker' });
   // BUG FIX (Sentry-reported crash): loadReviews/loadJobsDone/loadProfileData
   // are fired on mount and can still be in flight when the user taps Sign
   // Out — signOut() clears user/profile synchronously, which unmounts this
@@ -70,16 +72,7 @@ export default function WorkerProfileScreen({ navigation }) {
   const [draftNewCourseOrg, setDraftNewCourseOrg] = useState('');
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    loadProfileData();
-    loadReviews();
-    loadJobsDone();
-    fetchPlatformSettings()
-      .then(s => { if (isMountedRef.current && s.support_whatsapp) setWhatsappNumber(s.support_whatsapp); })
-      .catch(() => {});
-  }, []);
-
-  const loadProfileData = async () => {
+  const loadProfileData = useCallback(async () => {
     const { data, error } = await supabase
       .from('profiles')
       .select('bio, experience, skills, courses, working_hours, profile_photo_url')
@@ -101,9 +94,9 @@ export default function WorkerProfileScreen({ navigation }) {
       setExperience(data.experience || '');
       setWorkingHours(data.working_hours || { morning: true, afternoon: true, evening: false });
     }
-  };
+  }, [profile.id]);
 
-  const loadReviews = async () => {
+  const loadReviews = useCallback(async () => {
     setReviewsLoading(true);
     const { data, error } = await supabase
       .from('bookings')
@@ -122,9 +115,9 @@ export default function WorkerProfileScreen({ navigation }) {
     }
     setReviewsError(false);
     setReviews(data || []);
-  };
+  }, [profile.id]);
 
-  const loadJobsDone = async () => {
+  const loadJobsDone = useCallback(async () => {
     const { count, error } = await supabase
       .from('bookings')
       .select('id', { count: 'exact', head: true })
@@ -132,7 +125,17 @@ export default function WorkerProfileScreen({ navigation }) {
       .eq('status', 'completed');
     if (!isMountedRef.current) return;
     if (!error && count !== null) setJobsDone(count);
-  };
+  }, [profile.id]);
+
+  useEffect(() => {
+    loadProfileData();
+    loadReviews();
+    loadJobsDone();
+    fetchPlatformSettings()
+      .then(s => { if (isMountedRef.current && s.support_whatsapp) setWhatsappNumber(s.support_whatsapp); })
+      .catch(() => {});
+  }, [loadProfileData, loadReviews, loadJobsDone]);
+
 
   // ── Open profile edit modal with current values ──────────────────────────
   const openProfileModal = () => {

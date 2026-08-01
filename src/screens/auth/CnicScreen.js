@@ -13,11 +13,13 @@ import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { useTranslation } from '../../i18n';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 const CNIC_REGEX = /^\d{5}-\d{7}-\d$/;
 
 export default function CnicScreen({ route, navigation }) {
   const { t } = useTranslation();
+  const { reportLoaded } = useScreenTracking('Cnic');
   const { userId, phone, email, serviceType, name, age, city, isNewUser } = route.params || {};
   const [cnic, setCnic] = useState('');
   const [cnicFront, setCnicFront] = useState(null);

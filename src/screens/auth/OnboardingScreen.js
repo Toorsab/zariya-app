@@ -6,11 +6,13 @@ import {
 import { Text, Button } from '../../components/ui';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { useTranslation } from '../../i18n';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 const { width } = Dimensions.get('window');
 
 export default function OnboardingScreen({ onDone }) {
   const { t } = useTranslation();
+  const { reportLoaded } = useScreenTracking('Onboarding');
 
   const SLIDES = [
     {

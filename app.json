@@ -60,7 +60,9 @@
       ],
       [
         "@rnmapbox/maps",
-        {}
+        {
+          "RNMapboxMapsDownloadToken": "sk.eyJ1IjoiemFyaXlhIiwiYSI6ImNtczl5dWNmbzBveTkzMHIyaXMxdGdsanoifQ.ptSih0LlaIPCEnIV02cy7A"
+        }
       ],
       [
         "@sentry/react-native/expo",
@@ -69,7 +71,9 @@
           "project": "react-native",
           "url": "https://sentry.io/"
         }
-      ]
+      ],
+      "expo-secure-store",
+      "expo-localization"
     ],
     "extra": {
       "eas": {
