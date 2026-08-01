@@ -10,8 +10,10 @@ import { Text, Card, Button, LoadingState, ErrorState, OptionCard } from '../../
 import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
+import { useTranslation } from '../../i18n';
 
 export default function ServiceSelectionScreen({ route, navigation }) {
+  const { t } = useTranslation();
   const { userId, phone, email, isNewUser } = route.params || {};
   const [services, setServices] = useState([]);
   const [serviceType, setServiceType] = useState('');
@@ -38,7 +40,7 @@ export default function ServiceSelectionScreen({ route, navigation }) {
 
   const handleContinue = async () => {
     if (!serviceType) {
-      Alert.alert('Zariya', 'Apni service select karein');
+      Alert.alert(t('common.appName'), t('auth.errors.selectService'));
       return;
     }
     setLoading(true);
@@ -46,7 +48,7 @@ export default function ServiceSelectionScreen({ route, navigation }) {
       await updateProfileStep(userId, { service_type: serviceType });
       navigation.navigate('NameScreen', { userId, phone, email, serviceType, isNewUser });
     } catch (e) {
-      Alert.alert('Error', getUserFriendlyMessage(e));
+      Alert.alert(t('common.error'), getUserFriendlyMessage(e));
     } finally {
       setLoading(false);
     }
@@ -58,7 +60,7 @@ export default function ServiceSelectionScreen({ route, navigation }) {
         <ScrollView style={styles.container} contentContainerStyle={styles.inner}>
           <AuthLogo size="sm" />
           <Card style={styles.card}>
-            <LoadingState fullScreen={false} message="Services load ho rahi hain..." />
+            <LoadingState fullScreen={false} message={t('serviceSelection.loadingServices')} />
           </Card>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -72,17 +74,17 @@ export default function ServiceSelectionScreen({ route, navigation }) {
         <AuthLogo size="sm" />
 
         <Card style={styles.card}>
-          <Text variant="h2" style={styles.cardTitle}>Apni Service Select Karein</Text>
+          <Text variant="h2" style={styles.cardTitle}>{t('serviceSelection.screenTitle')}</Text>
           <Text variant="body" color="secondary" style={styles.cardSub}>
-            Aap kya kaam karte hain? (Multiple select kar sakte hain)
+            {t('serviceSelection.screenSubtitle')}
           </Text>
 
           {servicesError ? (
-            <ErrorState fullScreen={false} message="Services load nahi ho sake" onRetry={loadServices} />
+            <ErrorState fullScreen={false} message={t('serviceSelection.servicesLoadFailed')} onRetry={loadServices} />
           ) : services.length === 0 ? (
             <View style={styles.emptyState}>
               <Text variant="body" color="secondary" style={{ textAlign: 'center' }}>
-                Abhi koi service available nahi
+                {t('serviceSelection.noServicesAvailable')}
               </Text>
             </View>
           ) : (
@@ -106,11 +108,11 @@ export default function ServiceSelectionScreen({ route, navigation }) {
             loading={loading}
             style={styles.submitBtn}
           >
-            Aage Barhein →
+            {t('auth.continueButton')}
           </Button>
 
           <TouchableOpacity style={styles.backLink} onPress={() => navigation.goBack()}>
-            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>← Wapas</Text>
+            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>{t('auth.backButton')}</Text>
           </TouchableOpacity>
         </Card>
       </ScrollView>

@@ -9,8 +9,10 @@ import { Text, Card, Button } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
+import { useTranslation } from '../../i18n';
 
 export default function NameScreen({ route, navigation }) {
+  const { t } = useTranslation();
   const { userId, phone, email, serviceType, isNewUser } = route.params || {};
   const [name, setName] = useState(route.params?.name || '');
   const [loading, setLoading] = useState(false);
@@ -19,11 +21,11 @@ export default function NameScreen({ route, navigation }) {
   const handleContinue = async () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      Alert.alert('Zariya', 'Naam likhein');
+      Alert.alert(t('common.appName'), t('auth.errors.enterName'));
       return;
     }
     if (trimmed.length < 2) {
-      Alert.alert('Zariya', 'Sahi naam likhein');
+      Alert.alert(t('common.appName'), t('auth.errors.validName'));
       return;
     }
     setLoading(true);
@@ -31,7 +33,7 @@ export default function NameScreen({ route, navigation }) {
       await updateProfileStep(userId, { name: trimmed });
       navigation.navigate('AgeScreen', { userId, phone, email, serviceType, name: trimmed, isNewUser });
     } catch (e) {
-      Alert.alert('Error', getUserFriendlyMessage(e));
+      Alert.alert(t('common.error'), getUserFriendlyMessage(e));
     } finally {
       setLoading(false);
     }
@@ -44,15 +46,15 @@ export default function NameScreen({ route, navigation }) {
         <AuthLogo size="sm" />
 
         <Card style={styles.card}>
-          <Text variant="h2" style={styles.cardTitle}>Apna Naam Likhein</Text>
+          <Text variant="h2" style={styles.cardTitle}>{t('auth.nameScreenTitle')}</Text>
           <Text variant="body" color="secondary" style={styles.cardSub}>
-            Customers aapko is naam se pehchaneinge
+            {t('auth.nameScreenSubtitle')}
           </Text>
 
-          <Text variant="label" style={styles.label}>Poora Naam</Text>
+          <Text variant="label" style={styles.label}>{t('auth.nameLabel')}</Text>
           <TextInput
             style={styles.input}
-            placeholder="Muhammad Ali"
+            placeholder={t('auth.namePlaceholder')}
             value={name}
             onChangeText={setName}
             placeholderTextColor={colors.text.muted}
@@ -66,11 +68,11 @@ export default function NameScreen({ route, navigation }) {
             loading={loading}
             style={styles.submitBtn}
           >
-            Aage Barhein →
+            {t('auth.continueButton')}
           </Button>
 
           <TouchableOpacity style={styles.backLink} onPress={() => navigation.goBack()}>
-            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>← Wapas</Text>
+            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>{t('auth.backButton')}</Text>
           </TouchableOpacity>
         </Card>
       </ScrollView>

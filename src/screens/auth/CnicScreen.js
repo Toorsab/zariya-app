@@ -12,10 +12,12 @@ import { Text, Card, Button, LoadingState } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
+import { useTranslation } from '../../i18n';
 
 const CNIC_REGEX = /^\d{5}-\d{7}-\d$/;
 
 export default function CnicScreen({ route, navigation }) {
+  const { t } = useTranslation();
   const { userId, phone, email, serviceType, name, age, city, isNewUser } = route.params || {};
   const [cnic, setCnic] = useState('');
   const [cnicFront, setCnicFront] = useState(null);
@@ -40,7 +42,7 @@ export default function CnicScreen({ route, navigation }) {
         else if (type === 'selfie') setSelfie({ uri: asset.uri });
       }
     } catch (e) {
-      Alert.alert('Error', 'Tasveer select nahi ho saki');
+      Alert.alert(t('common.error'), t('cnic.imageSelectFailed'));
     }
   };
 
@@ -58,18 +60,18 @@ export default function CnicScreen({ route, navigation }) {
         else if (type === 'selfie') setSelfie({ uri: asset.uri });
       }
     } catch (e) {
-      Alert.alert('Error', 'Camera se photo nahi le sakte');
+      Alert.alert(t('common.error'), t('cnic.cameraFailed'));
     }
   };
 
   const showImageOptions = (type) => {
     Alert.alert(
-      type === 'selfie' ? 'Selfie' : `CNIC ${type === 'front' ? 'Front' : 'Back'}`,
-      'Kaise add karein?',
+      type === 'selfie' ? t('cnic.selfieTitle') : `${t('cnic.cnicTitle')} ${type === 'front' ? t('cnic.frontLabel') : t('cnic.backLabel')}`,
+      t('cnic.howToAdd'),
       [
-        { text: 'Camera', onPress: () => takePhoto(type) },
-        { text: 'Gallery', onPress: () => pickImage(type) },
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('cnic.cameraOption'), onPress: () => takePhoto(type) },
+        { text: t('cnic.galleryOption'), onPress: () => pickImage(type) },
+        { text: t('common.cancel'), style: 'cancel' },
       ]
     );
   };
@@ -95,7 +97,7 @@ export default function CnicScreen({ route, navigation }) {
     const trimmed = cnic.trim();
 
     if (trimmed && !CNIC_REGEX.test(trimmed)) {
-      Alert.alert('Zariya', 'CNIC format: 12345-1234567-1');
+      Alert.alert(t('common.appName'), t('cnic.invalidFormat'));
       return;
     }
 
@@ -134,7 +136,7 @@ export default function CnicScreen({ route, navigation }) {
 
       // RootNavigation handles routing based on role
     } catch (e) {
-      Alert.alert('Error', getUserFriendlyMessage(e));
+      Alert.alert(t('common.error'), getUserFriendlyMessage(e));
     } finally {
       setLoading(false);
       setUploading(false);
@@ -157,7 +159,7 @@ export default function CnicScreen({ route, navigation }) {
         selfieUrl: null,
       });
     } catch (e) {
-      Alert.alert('Error', getUserFriendlyMessage(e));
+      Alert.alert(t('common.error'), getUserFriendlyMessage(e));
     } finally {
       setLoading(false);
     }
@@ -171,7 +173,7 @@ export default function CnicScreen({ route, navigation }) {
         <>
           <Text style={styles.imageIcon}>📷</Text>
           <Text style={styles.imageLabel}>{label}</Text>
-          <Text style={styles.imageHint}>Tap karke add karein</Text>
+          <Text style={styles.imageHint}>{t('cnic.tapToAdd')}</Text>
         </>
       )}
     </TouchableOpacity>
@@ -184,15 +186,15 @@ export default function CnicScreen({ route, navigation }) {
         <AuthLogo size="sm" />
 
         <Card style={styles.card}>
-          <Text variant="h2" style={styles.cardTitle}>CNIC Verification</Text>
+          <Text variant="h2" style={styles.cardTitle}>{t('cnic.screenTitle')}</Text>
           <Text variant="body" color="secondary" style={styles.cardSub}>
-            Customers ko trust dilane ke liye (Optional - skip kar sakte hain)
+            {t('cnic.screenSubtitle')}
           </Text>
 
-          <Text variant="label" style={styles.label}>CNIC Number</Text>
+          <Text variant="label" style={styles.label}>{t('cnic.numberLabel')}</Text>
           <TextInput
             style={styles.input}
-            placeholder="12345-1234567-1"
+            placeholder={t('cnic.numberPlaceholder')}
             value={cnic}
             onChangeText={setCnic}
             placeholderTextColor={colors.text.muted}
@@ -201,24 +203,24 @@ export default function CnicScreen({ route, navigation }) {
           />
 
           <View style={styles.section}>
-            <Text variant="label" style={styles.label}>CNIC Front</Text>
-            {renderImagePicker({ label: 'Front', image: cnicFront, onPress: () => showImageOptions('front') })}
+            <Text variant="label" style={styles.label}>{t('cnic.frontLabel')}</Text>
+            {renderImagePicker({ label: t('cnic.frontLabel'), image: cnicFront, onPress: () => showImageOptions('front') })}
           </View>
 
           <View style={styles.section}>
-            <Text variant="label" style={styles.label}>CNIC Back</Text>
-            {renderImagePicker({ label: 'Back', image: cnicBack, onPress: () => showImageOptions('back') })}
+            <Text variant="label" style={styles.label}>{t('cnic.backLabel')}</Text>
+            {renderImagePicker({ label: t('cnic.backLabel'), image: cnicBack, onPress: () => showImageOptions('back') })}
           </View>
 
           <View style={styles.section}>
-            <Text variant="label" style={styles.label}>Selfie (CNIC ke saath)</Text>
-            {renderImagePicker({ label: 'Selfie', image: selfie, onPress: () => showImageOptions('selfie') })}
+            <Text variant="label" style={styles.label}>{t('cnic.selfieLabel')}</Text>
+            {renderImagePicker({ label: t('cnic.selfieLabel'), image: selfie, onPress: () => showImageOptions('selfie') })}
           </View>
 
           <View style={styles.infoBox}>
             <Text style={styles.infoIcon}>ℹ️</Text>
             <Text variant="caption" style={{ flex: 1, color: colors.semantic.info, lineHeight: 18 }}>
-              CNIC optional hai. Skip karne par 'Verification pending' rahega. Baad mein Profile se upload kar sakte hain.
+              {t('cnic.optionalInfo')}
             </Text>
           </View>
 
@@ -228,15 +230,15 @@ export default function CnicScreen({ route, navigation }) {
             loading={loading || uploading}
             style={styles.submitBtn}
           >
-            {uploading ? 'Upload ho rahi hain...' : 'Mukammal Karein ✅'}
+            {uploading ? t('cnic.uploading') : t('cnic.completeButton')}
           </Button>
 
           <TouchableOpacity style={styles.skipBtn} onPress={handleSkip} disabled={loading}>
-            <Text variant="body" style={{ color: colors.text.secondary }}>Abhi Skip Karein →</Text>
+            <Text variant="body" style={{ color: colors.text.secondary }}>{t('cnic.skipButton')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.backLink} onPress={() => navigation.goBack()}>
-            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>← Wapas</Text>
+            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>{t('auth.backButton')}</Text>
           </TouchableOpacity>
         </Card>
       </ScrollView>

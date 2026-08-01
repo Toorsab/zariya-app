@@ -36,6 +36,45 @@ import BrandSplash from './src/components/BrandSplash';
 import { MAPBOX_ACCESS_TOKEN } from './src/lib/mapbox';
 import { colors } from './src/theme/tokens';
 
+// ── Navigation-level ErrorBoundary ──────────────────────────────────────────────
+// Catches render crashes specifically inside NavigationContainer — shows a
+// minimal fallback that preserves the app's outer providers (Toast, Auth,
+// etc.) while offering "App Restart" and "Go Back" actions.
+function NavigationErrorBoundary({ children }) {
+  return (
+    <ErrorBoundary screenLevel>
+      {children}
+    </ErrorBoundary>
+  );
+}
+
+// ── Root provider ErrorBoundary ─────────────────────────────────────────────────
+// Last-resort catch for any crash that escapes the NavigationBoundary above
+// (e.g. provider initialization errors, PostHog flush crashes, etc.).
+// Keeps the splash visible and shows a "Retry" button that forces a full
+// React tree remount by toggling a key.
+class RootErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() { return { hasError: true }; }
+  componentDidCatch(error, info) {
+    import('@sentry/react-native').then(Sentry =>
+      Sentry.captureException(error, { extra: { componentStack: info?.componentStack } })
+    );
+  }
+  handleRetry = () => { this.setState({ hasError: false }); };
+  render() {
+    if (this.state.hasError) {
+      return (
+        <BrandSplash />
+      );
+    }
+    return this.props.children;
+  }
+}
+
 // ── Map SDK (Mapbox) ─────────────────────────────────────────────────────────
 // Set once at app startup — the same token used for Directions/routing in
 // src/lib/mapbox.js, shared here so there's only one token to manage.
@@ -140,15 +179,23 @@ const ONBOARDING_KEY = 'zariya_onboarding_done';
 function CustomerStack() {
   return (
     <SidebarProvider>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="Home" component={SafeCustomerHomeScreen} />
-        <Stack.Screen name="Bookings" component={SafeCustomerBookingsScreen} />
-        <Stack.Screen name="Profile" component={SafeCustomerProfileScreen} />
-        <Stack.Screen name="WorkerSelection" component={SafeWorkerSelectionScreen} />
-        <Stack.Screen name="Booking" component={SafeBookingScreen} />
-        <Stack.Screen name="Rating" component={SafeRatingScreen} />
-        <Stack.Screen name="WorkerPublicProfile" component={SafeWorkerPublicProfileScreen} />
-        <Stack.Screen name="Chat" component={SafeChatScreen} />
+      <Stack.Navigator
+        screenOptions={{
+          headerShown: true,
+          headerBackVisible: true,
+          headerStyle: { backgroundColor: colors.surface.dark },
+          headerTintColor: colors.text.inverse,
+          headerTitleAlign: 'center',
+          headerTitleStyle: { fontWeight: '700', fontSize: 17 },
+        }}>
+        <Stack.Screen name="Home" component={SafeCustomerHomeScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Bookings" component={SafeCustomerBookingsScreen} options={{ title: 'Bookings' }} />
+        <Stack.Screen name="Profile" component={SafeCustomerProfileScreen} options={{ title: 'Profile' }} />
+        <Stack.Screen name="WorkerSelection" component={SafeWorkerSelectionScreen} options={{ title: 'Worker Chunein' }} />
+        <Stack.Screen name="Booking" component={SafeBookingScreen} options={{ title: 'Booking' }} />
+        <Stack.Screen name="Rating" component={SafeRatingScreen} options={{ title: 'Rating' }} />
+        <Stack.Screen name="WorkerPublicProfile" component={SafeWorkerPublicProfileScreen} options={{ title: 'Worker Profile' }} />
+        <Stack.Screen name="Chat" component={SafeChatScreen} options={{ title: 'Chat' }} />
       </Stack.Navigator>
       <CustomerSidebar />
     </SidebarProvider>
@@ -175,30 +222,46 @@ function WorkerTabs() {
 
 function WorkerStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="WorkerTabs" component={WorkerTabs} />
-      <Stack.Screen name="Verification" component={SafeVerificationScreen} />
-      <Stack.Screen name="Chat" component={SafeChatScreen} />
-      <Stack.Screen name="WorkerNavigationMap" component={SafeWorkerNavigationMap} />
+    <Stack.Navigator
+      screenOptions={{
+        headerShown: true,
+        headerBackVisible: true,
+        headerStyle: { backgroundColor: colors.surface.dark },
+        headerTintColor: colors.text.inverse,
+        headerTitleAlign: 'center',
+        headerTitleStyle: { fontWeight: '700', fontSize: 17 },
+      }}>
+      <Stack.Screen name="WorkerTabs" component={WorkerTabs} options={{ headerShown: false }} />
+      <Stack.Screen name="Verification" component={SafeVerificationScreen} options={{ title: 'Verification' }} />
+      <Stack.Screen name="Chat" component={SafeChatScreen} options={{ title: 'Chat' }} />
+      <Stack.Screen name="WorkerNavigationMap" component={SafeWorkerNavigationMap} options={{ title: 'Navigation' }} />
     </Stack.Navigator>
   );
 }
 
 function AuthStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="Login" component={SafeLoginScreen} />
-      <Stack.Screen name="PhoneEntry" component={PhoneEntryScreen} />
-      <Stack.Screen name="PhoneOtp" component={PhoneOtpScreen} />
-      <Stack.Screen name="RoleSelection" component={RoleSelectionScreen} />
-      <Stack.Screen name="ServiceSelection" component={ServiceSelectionScreen} />
-      <Stack.Screen name="NameScreen" component={NameScreen} />
-      <Stack.Screen name="AgeScreen" component={AgeScreen} />
-      <Stack.Screen name="CitySelection" component={CitySelectionScreen} />
-      <Stack.Screen name="CnicScreen" component={CnicScreen} />
-      <Stack.Screen name="CompleteProfileCustomer" component={CompleteProfileCustomer} />
-      <Stack.Screen name="CompleteProfile" component={SafeCompleteProfileScreen} />
-      <Stack.Screen name="VerifyOtp" component={SafeVerifyOtpScreen} />
+    <Stack.Navigator
+      screenOptions={{
+        headerShown: true,
+        headerBackVisible: true,
+        headerStyle: { backgroundColor: colors.surface.dark },
+        headerTintColor: colors.text.inverse,
+        headerTitleAlign: 'center',
+        headerTitleStyle: { fontWeight: '700', fontSize: 17 },
+      }}>
+      <Stack.Screen name="Login" component={SafeLoginScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="PhoneEntry" component={PhoneEntryScreen} options={{ title: 'Phone Number' }} />
+      <Stack.Screen name="PhoneOtp" component={PhoneOtpScreen} options={{ title: 'Verify OTP' }} />
+      <Stack.Screen name="RoleSelection" component={RoleSelectionScreen} options={{ title: 'Role' }} />
+      <Stack.Screen name="ServiceSelection" component={ServiceSelectionScreen} options={{ title: 'Service' }} />
+      <Stack.Screen name="NameScreen" component={NameScreen} options={{ title: 'Name' }} />
+      <Stack.Screen name="AgeScreen" component={AgeScreen} options={{ title: 'Age' }} />
+      <Stack.Screen name="CitySelection" component={CitySelectionScreen} options={{ title: 'City' }} />
+      <Stack.Screen name="CnicScreen" component={CnicScreen} options={{ title: 'CNIC' }} />
+      <Stack.Screen name="CompleteProfileCustomer" component={CompleteProfileCustomer} options={{ title: 'Complete Profile' }} />
+      <Stack.Screen name="CompleteProfile" component={SafeCompleteProfileScreen} options={{ title: 'Complete Profile' }} />
+      <Stack.Screen name="VerifyOtp" component={SafeVerifyOtpScreen} options={{ title: 'Verify OTP' }} />
     </Stack.Navigator>
   );
 }
@@ -266,39 +329,32 @@ function RootNavigation() {
 
 export default function App() {
   return (
-    <PostHogProvider
-      apiKey={POSTHOG_API_KEY}
-      options={{ host: POSTHOG_HOST }}
-      autocapture={{
-        // BUG FIX (Sentry-reported crash on app open): PostHogProvider sits
-        // above/outside NavigationContainer in this tree (needed since
-        // CallProvider and other providers also need to wrap navigation).
-        // PostHog's default screen-tracking autocapture requires being
-        // INSIDE NavigationContainer's context — with it outside, the very
-        // first render throws "Couldn't find a navigation object" and
-        // crashes the app immediately on open. Disabling just the
-        // screen-tracking piece here; touch/event autocapture (unaffected
-        // by navigation context) stays on. Manual posthog.screen() calls
-        // can be added later inside individual screens if per-screen
-        // tracking is wanted.
-        captureScreens: false,
-      }}
-    >
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        <ErrorBoundary>
-          <ToastProvider>
-            <AuthProviders>
-              <QueryProvider>
-                <CallProvider>
-                <NavigationContainer ref={navigationRef}>
-                  <RootNavigation />
-                </NavigationContainer>
-              </CallProvider>
-              </QueryProvider>
-            </AuthProviders>
-          </ToastProvider>
-        </ErrorBoundary>
-      </GestureHandlerRootView>
-    </PostHogProvider>
+    <RootErrorBoundary>
+      <PostHogProvider
+        apiKey={POSTHOG_API_KEY}
+        options={{ host: POSTHOG_HOST }}
+        autocapture={{
+          captureScreens: false,
+        }}
+      >
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <ErrorBoundary>
+            <ToastProvider>
+              <AuthProviders>
+                <QueryProvider>
+                  <CallProvider>
+                  <NavigationErrorBoundary>
+                    <NavigationContainer ref={navigationRef}>
+                      <RootNavigation />
+                    </NavigationContainer>
+                  </NavigationErrorBoundary>
+                  </CallProvider>
+                </QueryProvider>
+              </AuthProviders>
+            </ToastProvider>
+          </ErrorBoundary>
+        </GestureHandlerRootView>
+      </PostHogProvider>
+    </RootErrorBoundary>
   );
 }

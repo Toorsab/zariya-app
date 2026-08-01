@@ -8,8 +8,10 @@ import { Text, Card, Button } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
+import { useTranslation } from '../../i18n';
 
 export default function AgeScreen({ route, navigation }) {
+  const { t } = useTranslation();
   const { userId, phone, email, serviceType, name, city, isNewUser } = route.params || {};
   const [age, setAge] = useState('');
   const [loading, setLoading] = useState(false);
@@ -18,11 +20,11 @@ export default function AgeScreen({ route, navigation }) {
   const handleContinue = async () => {
     const ageNum = parseInt(age.trim(), 10);
     if (!age.trim()) {
-      Alert.alert('Zariya', 'Umr likhein');
+      Alert.alert(t('common.appName'), t('auth.errors.enterAge'));
       return;
     }
     if (isNaN(ageNum) || ageNum < 18 || ageNum > 70) {
-      Alert.alert('Zariya', 'Umr 18 se 70 ke darmiyan honi chahiye');
+      Alert.alert(t('common.appName'), t('auth.errors.validAge'));
       return;
     }
     setLoading(true);
@@ -30,7 +32,7 @@ export default function AgeScreen({ route, navigation }) {
       await updateProfileStep(userId, { age: ageNum });
       navigation.navigate('CitySelection', { userId, phone, email, serviceType, name, age: ageNum, isNewUser });
     } catch (e) {
-      Alert.alert('Error', e?.message || 'Error');
+      Alert.alert(t('common.error'), e?.message || t('common.error'));
     } finally {
       setLoading(false);
     }
@@ -43,15 +45,15 @@ export default function AgeScreen({ route, navigation }) {
         <AuthLogo size="sm" />
 
         <Card style={styles.card}>
-          <Text variant="h2" style={styles.cardTitle}>Aapki Umr?</Text>
+          <Text variant="h2" style={styles.cardTitle}>{t('auth.ageScreenTitle')}</Text>
           <Text variant="body" color="secondary" style={styles.cardSub}>
-            Eligibility check ke liye zaroori hai
+            {t('auth.ageScreenSubtitle')}
           </Text>
 
-          <Text variant="label" style={styles.label}>Umr (Years)</Text>
+          <Text variant="label" style={styles.label}>{t('auth.ageLabel')}</Text>
           <TextInput
             style={styles.input}
-            placeholder="25"
+            placeholder={t('auth.agePlaceholder')}
             value={age}
             onChangeText={setAge}
             placeholderTextColor={colors.text.muted}
@@ -66,11 +68,11 @@ export default function AgeScreen({ route, navigation }) {
             loading={loading}
             style={styles.submitBtn}
           >
-            Aage Barhein →
+            {t('auth.continueButton')}
           </Button>
 
           <TouchableOpacity style={styles.backLink} onPress={() => navigation.goBack()}>
-            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>← Wapas</Text>
+            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>{t('auth.backButton')}</Text>
           </TouchableOpacity>
         </Card>
       </ScrollView>

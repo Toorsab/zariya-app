@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { colors, spacing, radii } from '../../theme/tokens';
+import { useTranslation } from '../../i18n';
 
 // Usage: <AuthLogo />                       — large, stacked (LoginScreen hero)
 //        <AuthLogo size="sm" />             — small, inline row (Register/VerifyOtp/CompleteProfile)
@@ -13,6 +14,7 @@ import { colors, spacing, radii } from '../../theme/tokens';
 // correctly inherits size/weight from its parent instead of resetting to
 // the wrapper's own typography variant.
 export default function AuthLogo({ size = 'lg', tagline }) {
+  const { t } = useTranslation();
   if (size === 'sm') {
     return (
       <View style={styles.rowWrap}>
@@ -34,7 +36,7 @@ export default function AuthLogo({ size = 'lg', tagline }) {
       <Text style={styles.textLg}>
         Zari<Text style={styles.accent}>ya</Text>
       </Text>
-      <Text style={styles.urdu}>زاریہ</Text>
+      <Text style={styles.urdu}>{t('auth.welcomeTagline')}</Text>
       {tagline ? <Text style={styles.tagline}>{tagline}</Text> : null}
     </View>
   );

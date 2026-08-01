@@ -35,25 +35,6 @@ const CITY_CENTERS = {
   karachi: [67.0011, 24.8607],
   lahore:  [74.3587, 31.5204],
 };
-const FALLBACK_ZOOM = 11;
-const LIVE_ZOOM = 16;
-// How often the map's "my location" dot refreshes — 1.5s sits in the
-// "1 ya 2 sec" window requested.
-const LOCATION_WATCH_INTERVAL_MS = 1500;
-
-// Statuses that mean "there's an active booking to track" — matches the set
-// WorkerHomeScreen uses to decide when to push live location.
-const ACTIVE_BOOKING_STATUSES = ['pending', 'accepted', 'on_the_way', 'arrived', 'in_progress'];
-// Roman Urdu status labels for the tracking sheet.
-const STATUS_LABELS = {
-  pending: 'Worker dhoonda ja raha hai...',
-  accepted: 'Worker ne accept kar liya',
-  on_the_way: 'Worker aa raha hai',
-  arrived: 'Worker pahunch gaya hai',
-  in_progress: 'Kaam shuru ho gaya hai',
-};
-// How often to re-poll the worker's location + recalculate the route while tracking.
-const TRACKING_POLL_INTERVAL_MS = 15000;
 
 export default function CustomerHomeScreen({ navigation }) {
   const { profile, fetchProfile } = useAuth();
@@ -75,6 +56,22 @@ export default function CustomerHomeScreen({ navigation }) {
   // FEATURE 3: separate loading states for the two buttons
   const [confirmingInstant, setConfirmingInstant] = useState(false);
   const [confirmingManual, setConfirmingManual] = useState(false);
+
+  // ── Platform settings (loaded once, cached) ─────────────────────────────────
+  const [platformSettings, setPlatformSettings] = useState({});
+
+  // Derived constants from platform settings
+  const FALLBACK_ZOOM = platformSettings?.fallback_zoom ? parseInt(platformSettings.fallback_zoom, 10) : 11;
+  const LIVE_ZOOM = platformSettings?.live_zoom ? parseInt(platformSettings.live_zoom, 10) : 16;
+  const LOCATION_WATCH_INTERVAL_MS = platformSettings?.location_watch_interval_ms ? parseInt(platformSettings.location_watch_interval_ms, 10) : 1500;
+  const TRACKING_POLL_INTERVAL_MS = platformSettings?.tracking_poll_interval_ms ? parseInt(platformSettings.tracking_poll_interval_ms, 10) : 15000;
+
+  // Load platform settings
+  useEffect(() => {
+    fetchPlatformSettings()
+      .then(s => setPlatformSettings(s))
+      .catch(() => {});
+  }, []);
 
   // ── Active-booking tracking mode (map + route + ETA) ──────────────────────
   const [activeBooking, setActiveBooking] = useState(null); // null = no active booking, show normal service selection
@@ -477,6 +474,7 @@ export default function CustomerHomeScreen({ navigation }) {
         liveCoords={liveCoords}
         workerLocation={workerLocation}
         routeCoords={routeCoords}
+        activeBooking={activeBooking}
       />
 
       <View style={styles.offlineBannerOverlay}>

@@ -10,8 +10,10 @@ import { Card, Button, LoadingState, ErrorState, OptionCard } from '../../compon
 import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
+import { useTranslation } from '../../i18n';
 
 export default function CitySelectionScreen({ route, navigation }) {
+  const { t } = useTranslation();
   const { userId, phone, email, serviceType, name, age, role, isNewUser } = route.params || {};
   const [enabledCities, setEnabledCities] = useState([]);
   const [city, setCity] = useState('');
@@ -42,7 +44,7 @@ export default function CitySelectionScreen({ route, navigation }) {
 
   const handleContinue = async () => {
     if (!city) {
-      Alert.alert('Zariya', 'Apna shehar select karein');
+      Alert.alert(t('common.appName'), t('auth.errors.selectCity'));
       return;
     }
     setLoading(true);
@@ -54,7 +56,7 @@ export default function CitySelectionScreen({ route, navigation }) {
         navigation.navigate('CompleteProfileCustomer', { userId, phone, email, name, city, isNewUser });
       }
     } catch (e) {
-      Alert.alert('Error', getUserFriendlyMessage(e));
+      Alert.alert(t('common.error'), getUserFriendlyMessage(e));
     } finally {
       setLoading(false);
     }
@@ -66,7 +68,7 @@ export default function CitySelectionScreen({ route, navigation }) {
         <ScrollView style={styles.container} contentContainerStyle={styles.inner}>
           <AuthLogo size="sm" />
           <Card style={styles.card}>
-            <LoadingState fullScreen={false} message="Shehar load ho rahe hain..." />
+            <LoadingState fullScreen={false} message={t('auth.loadingCities')} />
           </Card>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -80,17 +82,17 @@ export default function CitySelectionScreen({ route, navigation }) {
         <AuthLogo size="sm" />
 
         <Card style={styles.card}>
-          <Text variant="h2" style={styles.cardTitle}>Apna Shehar Select Karein</Text>
+          <Text variant="h2" style={styles.cardTitle}>{t('auth.cityScreenTitle')}</Text>
           <Text variant="body" color="secondary" style={styles.cardSub}>
-            Workers aapke paas milenge
+            {t('auth.cityScreenSubtitle')}
           </Text>
 
           {citiesError ? (
-            <ErrorState fullScreen={false} message="Shehar load nahi ho sake" onRetry={loadSettings} />
+            <ErrorState fullScreen={false} message={t('auth.citiesLoadFailed')} onRetry={loadSettings} />
           ) : enabledCities.length === 0 ? (
             <View style={styles.emptyState}>
               <Text variant="body" color="secondary" style={{ textAlign: 'center' }}>
-                Abhi koi shehar available nahi
+                {t('auth.noCitiesAvailable')}
               </Text>
             </View>
           ) : (
@@ -113,11 +115,11 @@ export default function CitySelectionScreen({ route, navigation }) {
             loading={loading}
             style={styles.submitBtn}
           >
-            {isWorker ? 'Aage Barhein →' : 'Mukammal Karein ✅'}
+            {isWorker ? t('auth.continueButton') : t('auth.completeCustomerButton')}
           </Button>
 
           <TouchableOpacity style={styles.backLink} onPress={() => navigation.goBack()}>
-            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>← Wapas</Text>
+            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>{t('auth.backButton')}</Text>
           </TouchableOpacity>
         </Card>
       </ScrollView>

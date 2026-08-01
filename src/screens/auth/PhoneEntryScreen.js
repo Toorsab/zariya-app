@@ -9,10 +9,12 @@ import { Text, Card, Button } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
+import { useTranslation } from '../../i18n';
 
 const PHONE_REGEX = /^03\d{9}$/;
 
 export default function PhoneEntryScreen({ navigation, route }) {
+  const { t } = useTranslation();
   const initialPhone = route.params?.phone || '';
   const [phone, setPhone] = useState(initialPhone);
   const [loading, setLoading] = useState(false);
@@ -21,11 +23,11 @@ export default function PhoneEntryScreen({ navigation, route }) {
   const handleSendOtp = async () => {
     const trimmed = phone.trim();
     if (!trimmed) {
-      Alert.alert('Zariya', 'Phone number likhein');
+      Alert.alert(t('common.appName'), t('auth.errors.enterPhone'));
       return;
     }
     if (!PHONE_REGEX.test(trimmed)) {
-      Alert.alert('Zariya', 'Phone number 03 se shuru aur 11 digits ka hona chahiye');
+      Alert.alert(t('common.appName'), t('auth.errors.validPhone'));
       return;
     }
     setLoading(true);
@@ -33,7 +35,7 @@ export default function PhoneEntryScreen({ navigation, route }) {
       await sendPhoneOtp(trimmed);
       navigation.navigate('PhoneOtp', { phone: trimmed, flow: 'signup' });
     } catch (error) {
-      Alert.alert('Error', getUserFriendlyMessage(error));
+      Alert.alert(t('common.error'), getUserFriendlyMessage(error));
     } finally {
       setLoading(false);
     }
@@ -43,18 +45,18 @@ export default function PhoneEntryScreen({ navigation, route }) {
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <OfflineBanner />
       <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
-        <AuthLogo tagline="Kaam dhundna ab aasaan hai" />
+        <AuthLogo />
 
         <Card style={styles.card}>
-          <Text variant="h3" style={styles.cardTitle}>Phone Number Verify Karein</Text>
+          <Text variant="h3" style={styles.cardTitle}>{t('auth.verifyPhoneTitle')}</Text>
           <Text variant="body" color="secondary" style={styles.cardSub}>
-            Hum aapke number par 6-digit code bhejeinge
+            {t('auth.phoneCodeSent')}
           </Text>
 
-          <Text variant="label" style={styles.label}>Phone Number</Text>
+          <Text variant="label" style={styles.label}>{t('auth.phoneLabel')}</Text>
           <TextInput
             style={styles.input}
-            placeholder="03XX-XXXXXXX"
+            placeholder={t('auth.phonePlaceholder')}
             value={phone}
             onChangeText={setPhone}
             keyboardType="phone-pad"
@@ -64,12 +66,12 @@ export default function PhoneEntryScreen({ navigation, route }) {
           />
 
           <Button loading={loading} disabled={loading} onPress={handleSendOtp} style={styles.submitBtn}>
-            Code Bhejein →
+            {t('auth.sendCodeButton')}
           </Button>
 
           <TouchableOpacity style={styles.linkRow} onPress={() => navigation.navigate('Login')}>
-            <Text variant="body" color="secondary">Pehle se account hai? </Text>
-            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>Login Karein</Text>
+            <Text variant="body" color="secondary">{t('auth.existingAccountPrompt')}</Text>
+            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>{t('auth.existingAccountLink')}</Text>
           </TouchableOpacity>
         </Card>
       </ScrollView>

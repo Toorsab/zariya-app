@@ -8,8 +8,10 @@ import { Text, Card, Button, OptionCard } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
+import { useTranslation } from '../../i18n';
 
 export default function RoleSelectionScreen({ route, navigation }) {
+  const { t } = useTranslation();
   const { userId, name: prefillName, email, provider, isNewUser } = route.params || {};
   const [role, setRole] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -31,7 +33,7 @@ export default function RoleSelectionScreen({ route, navigation }) {
       }, 150);
     } catch (e) {
       setLoading(false);
-      Alert.alert('Error', e?.message || 'Error');
+      Alert.alert(t('common.error'), e?.message || t('common.error'));
     }
   };
 
@@ -42,25 +44,25 @@ export default function RoleSelectionScreen({ route, navigation }) {
         <AuthLogo size="sm" />
 
         <Card style={styles.card}>
-          <Text variant="h2" style={styles.cardTitle}>Ek Qadam Aur! 🎉</Text>
+          <Text variant="h2" style={styles.cardTitle}>{t('auth.completeProfileTitle')}</Text>
           <Text variant="body" color="secondary" style={styles.cardSub}>
-            Aap Customer hain ya Worker?
+            {t('auth.roleQuestion')}
           </Text>
 
           <View style={styles.optionRow}>
             <OptionCard
               layout="block"
               icon="👤"
-              label="Customer"
-              desc="Service chahiye"
+              label={t('auth.roleCustomer')}
+              desc={t('auth.roleCustomerDesc')}
               selected={role === 'customer'}
               onPress={() => handleRoleSelect('customer')}
             />
             <OptionCard
               layout="block"
               icon="🔨"
-              label="Worker"
-              desc="Kaam karna hai"
+              label={t('auth.roleWorker')}
+              desc={t('auth.roleWorkerDesc')}
               selected={role === 'worker'}
               onPress={() => handleRoleSelect('worker')}
             />
@@ -73,7 +75,7 @@ export default function RoleSelectionScreen({ route, navigation }) {
               loading={loading}
               style={styles.submitBtn}
             >
-              Aage Barhein →
+              {t('auth.continueButton')}
             </Button>
           )}
         </Card>

@@ -10,6 +10,7 @@ import { Text, Card, Button } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
+import { useTranslation } from '../../i18n';
 
 // ─── VerifyOtpScreen ──────────────────────────────────────────────────────
 // Two modes, controlled by route.params.mode:
@@ -22,6 +23,7 @@ import { colors, spacing, radii } from '../../theme/tokens';
 //      no profile yet → forward to CompleteProfile).
 // ────────────────────────────────────────────────────────────────────────
 export default function VerifyOtpScreen({ route, navigation }) {
+  const { t } = useTranslation();
   const { email, mode = 'signup' } = route.params || {};
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
@@ -30,7 +32,7 @@ export default function VerifyOtpScreen({ route, navigation }) {
 
   const handleVerify = async () => {
     if (code.trim().length < 6) {
-      Alert.alert('Zariya', '6-digit code likhein'); return;
+      Alert.alert(t('common.appName'), t('auth.errors.enterCode')); return;
     }
     setLoading(true);
     try {
@@ -51,7 +53,7 @@ export default function VerifyOtpScreen({ route, navigation }) {
       }
       // Agar needsProfile false hai to RootNavigation automatically sahi stack show karega
     } catch (error) {
-      Alert.alert('Code Ghalat Hai', getUserFriendlyMessage(error));
+      Alert.alert(t('auth.errors.codeWrong'), getUserFriendlyMessage(error));
     } finally {
       setLoading(false);
     }
@@ -65,9 +67,9 @@ export default function VerifyOtpScreen({ route, navigation }) {
       } else {
         await sendEmailOtp(email);
       }
-      Alert.alert('Zariya', 'Naya code bhej diya gaya');
+      Alert.alert(t('common.appName'), t('auth.codeSent'));
     } catch (error) {
-      Alert.alert('Error', getUserFriendlyMessage(error));
+      Alert.alert(t('common.error'), getUserFriendlyMessage(error));
     } finally {
       setResending(false);
     }
@@ -80,15 +82,15 @@ export default function VerifyOtpScreen({ route, navigation }) {
         <AuthLogo size="sm" />
 
         <Card style={styles.card}>
-          <Text variant="h3" style={styles.cardTitle}>Code Verify Karein</Text>
+          <Text variant="h3" style={styles.cardTitle}>{t('auth.verifyCodeTitle')}</Text>
           <Text variant="body" color="secondary" style={styles.cardSub}>
-            {email} par 6-digit code bheja gaya hai
+            {t('auth.codeSentToEmail', { email })}
           </Text>
 
-          <Text variant="label" style={styles.label}>Code</Text>
+          <Text variant="label" style={styles.label}>{t('auth.codeLabel')}</Text>
           <TextInput
             style={styles.input}
-            placeholder="000000"
+            placeholder={t('auth.codePlaceholder')}
             value={code}
             onChangeText={setCode}
             keyboardType="number-pad"
@@ -97,13 +99,13 @@ export default function VerifyOtpScreen({ route, navigation }) {
           />
 
           <Button loading={loading} disabled={loading} onPress={handleVerify} style={styles.submitBtn}>
-            Verify Karein →
+            {t('auth.verifyButton')}
           </Button>
 
           <TouchableOpacity style={styles.linkRow} onPress={handleResend} disabled={resending}>
-            <Text variant="body" color="secondary">Code nahi mila? </Text>
+            <Text variant="body" color="secondary">{t('auth.codeNotReceived')}</Text>
             <Text variant="bodyStrong" style={{ color: colors.brand.default }}>
-              {resending ? 'Bhej rahe hain...' : 'Dobara Bhejein'}
+              {resending ? t('auth.resendingCode') : t('auth.resendCode')}
             </Text>
           </TouchableOpacity>
         </Card>

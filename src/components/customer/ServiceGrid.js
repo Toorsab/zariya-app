@@ -1,13 +1,13 @@
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
-import { Text, LoadingState, ErrorState, EmptyState } from '../ui';
+import { Text, LoadingState, ErrorState, EmptyState, Skeleton } from '../ui';
 import { colors, spacing, radii } from '../../theme/tokens';
 
 export default function ServiceGrid({ services, loading, error, selectedService, getServiceMeta, onSelect, onRetry }) {
   if (loading) {
     return (
       <View style={styles.grid}>
-        <LoadingState fullScreen={false} />
+        <Skeleton variant="serviceCard" count={4} />
       </View>
     );
   }

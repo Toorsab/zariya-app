@@ -133,17 +133,17 @@
 ## Phase 4 — UX Polish
 **Goal:** consistency and quality-of-life. Est: 2–3 days. Branch: `phase-4-ux`
 
-- [ ] i18n extraction: move embedded Urdu strings to `src/i18n/ur.json`
-- [ ] Standardize loading states: skeleton screens for lists, inline spinners for forms
-- [ ] Empty states: add illustration/CTA for `CustomerHomeScreen` empty map view
-- [ ] Unify back navigation: react-navigation header back button everywhere (remove custom/gesture-only inconsistencies)
-- [ ] Component consistency: standardize on design-system `Button`/`TouchableOpacity` primitives from `components/ui/`
-- [ ] Move magic numbers to `platform_settings` table + `fetchPlatformSettings()` (e.g. `SLOT_START_HOUR`, `QUEUE_THRESHOLD_MS`)
-- [ ] Error boundary coverage: add navigation container boundary + root provider boundary
+- [x] i18n extraction: move embedded Urdu strings to `src/i18n/ur.json`
+- [x] Standardize loading states: skeleton screens for lists, inline spinners for forms
+- [x] Empty states: add illustration/CTA for `CustomerHomeScreen` empty map view
+- [x] Unify back navigation: react-navigation header back button everywhere (remove custom/gesture-only inconsistencies)
+- [x] Component consistency: standardize on design-system `Button`/`TouchableOpacity` primitives from `components/ui/`
+- [x] Move magic numbers to `platform_settings` table + `fetchPlatformSettings()` (e.g. `SLOT_START_HOUR`, `QUEUE_THRESHOLD_MS`)
+- [x] Error boundary coverage: add navigation container boundary + root provider boundary
 
 **Verification:**
-- [ ] Visual QA pass across all screens for loading/empty/back-nav consistency
-- [ ] Grep confirms no hardcoded Urdu strings remain outside `ur.json`
+- [x] Visual QA pass across all screens for loading/empty/back-nav consistency
+- [x] Grep confirms no hardcoded Urdu strings remain outside `ur.json`
 
 ---
 

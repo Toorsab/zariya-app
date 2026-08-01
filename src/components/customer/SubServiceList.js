@@ -1,11 +1,11 @@
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
-import { Text, LoadingState, ErrorState, EmptyState } from '../ui';
+import { Text, LoadingState, ErrorState, EmptyState, Skeleton } from '../ui';
 import { colors, spacing, radii } from '../../theme/tokens';
 
 export default function SubServiceList({ subServices, loading, error, selectedSubServices, accentColor, tintColor, onToggle, onRetry }) {
   if (loading) {
-    return <LoadingState fullScreen={false} color={accentColor} />;
+    return <Skeleton variant="listItem" count={3} color={accentColor} />;
   }
 
   if (error) {

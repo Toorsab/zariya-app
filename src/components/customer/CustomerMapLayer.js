@@ -1,7 +1,8 @@
 import React from 'react';
 import { View, StyleSheet, Text } from 'react-native';
 import Mapbox from '@rnmapbox/maps';
-import { colors } from '../../theme/tokens';
+import { colors, spacing } from '../../theme/tokens';
+import { EmptyState } from '../../components/ui';
 
 // Extracted 1:1 from CustomerHomeScreen.js's <Mapbox.MapView> block. Takes
 // the already-computed coordinates as props — does not fetch or watch
@@ -15,7 +16,10 @@ export default function CustomerMapLayer({
   liveCoords,
   workerLocation,
   routeCoords,
+  activeBooking,
 }) {
+  const showEmptyState = !activeBooking && !liveCoords && !workerLocation && !routeCoords.length;
+
   return (
     <Mapbox.MapView
       style={StyleSheet.absoluteFill}
@@ -69,6 +73,17 @@ export default function CustomerMapLayer({
           />
         </Mapbox.ShapeSource>
       )}
+
+      {showEmptyState && (
+        <View style={styles.emptyOverlay}>
+          <EmptyState
+            icon="📍"
+            title="Service Select Karein"
+            desc="Neche service choose karein taake nearby workers dikhain"
+            fullScreen={false}
+          />
+        </View>
+      )}
     </Mapbox.MapView>
   );
 }
@@ -87,7 +102,14 @@ const styles = StyleSheet.create({
   workerDotOuter: {
     width: 34, height: 34, borderRadius: 17,
     backgroundColor: colors.text.primary, borderWidth: 2, borderColor: colors.brand.default,
-    alignItems: 'center', justifyContent: 'center',
+    alignItems: 'center', justifyContent='center',
   },
   workerDotIcon: { fontSize: 16 },
+  emptyOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.lg,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+  },
 });

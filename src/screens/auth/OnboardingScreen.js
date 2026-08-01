@@ -5,38 +5,41 @@ import {
 } from 'react-native';
 import { Text, Button } from '../../components/ui';
 import { colors, spacing, radii } from '../../theme/tokens';
+import { useTranslation } from '../../i18n';
 
 const { width } = Dimensions.get('window');
 
-const SLIDES = [
-  {
-    key: 'intro',
-    icon: '⚡',
-    iconBg: colors.brand.light,
-    title: 'Zariya mein\nKhush Aamdeed!',
-    body: 'Ghar baithe skilled karigar book karein — bijli, plumber, AC aur zyada. Fast, safe, aur affordable.',
-  },
-  {
-    key: 'how',
-    icon: null, // steps slide
-    title: 'Kaise Kaam Karta Hai?',
-    body: null,
-    steps: [
-      { num: '1', icon: '🔧', text: 'Service choose karein' },
-      { num: '2', icon: '👷', text: 'Karigar select karein' },
-      { num: '3', icon: '✅', text: 'Kaam complete — payment karein' },
-    ],
-  },
-  {
-    key: 'ready',
-    icon: '🚀',
-    iconBg: colors.semantic.successLight,
-    title: 'Shuru Karein!',
-    body: 'Aapka account tayar hai. Pehli booking karein aur ghar baithe karigar bulayein.',
-  },
-];
-
 export default function OnboardingScreen({ onDone }) {
+  const { t } = useTranslation();
+
+  const SLIDES = [
+    {
+      key: 'intro',
+      icon: '⚡',
+      iconBg: colors.brand.light,
+      title: t('onboarding.welcomeTitle'),
+      body: t('onboarding.welcomeBody'),
+    },
+    {
+      key: 'how',
+      icon: null, // steps slide
+      title: t('onboarding.howTitle'),
+      body: null,
+      steps: [
+        { num: '1', icon: '🔧', text: t('onboarding.step1') },
+        { num: '2', icon: '👷', text: t('onboarding.step2') },
+        { num: '3', icon: '✅', text: t('onboarding.step3') },
+      ],
+    },
+    {
+      key: 'ready',
+      icon: '🚀',
+      iconBg: colors.semantic.successLight,
+      title: t('onboarding.readyTitle'),
+      body: t('onboarding.readyBody'),
+    },
+  ];
+
   const scrollRef = useRef(null);
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -61,7 +64,7 @@ export default function OnboardingScreen({ onDone }) {
     <SafeAreaView style={styles.container}>
       {/* Skip */}
       <TouchableOpacity style={styles.skipBtn} onPress={onDone}>
-        <Text variant="label" style={{ color: 'rgba(255,255,255,0.6)' }}>Skip</Text>
+        <Text variant="label" style={{ color: 'rgba(255,255,255,0.6)' }}>{t('common.skip')}</Text>
       </TouchableOpacity>
 
       {/* Slides */}
@@ -117,7 +120,7 @@ export default function OnboardingScreen({ onDone }) {
 
         {/* Next / Done button */}
         <Button onPress={goNext} size="lg">
-          {isLast ? 'Shuru Karein →' : 'Aage →'}
+          {isLast ? t('onboarding.startButton') : t('onboarding.nextButton')}
         </Button>
       </View>
     </SafeAreaView>

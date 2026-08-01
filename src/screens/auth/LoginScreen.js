@@ -11,6 +11,7 @@ import AuthLogo from '../../components/auth/AuthLogo';
 import PasswordField from '../../components/auth/PasswordField';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
+import { useTranslation } from '../../i18n';
 
 // Same "03XXXXXXXXX" phone validation used everywhere else in the app
 // (RegisterScreen, VerificationScreen). Anything with "@" is treated as
@@ -18,6 +19,7 @@ import { colors, spacing, radii } from '../../theme/tokens';
 const PHONE_REGEX = /^03\d{9}$/;
 
 export default function LoginScreen({ navigation }) {
+  const { t } = useTranslation();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -33,20 +35,20 @@ export default function LoginScreen({ navigation }) {
 
   const handleSubmit = async () => {
     if (!trimmed) {
-      Alert.alert('Zariya', 'Email ya phone number likhein'); return;
+      Alert.alert(t('common.appName'), t('auth.errors.enterEmailOrPhone')); return;
     }
     if (isEmail && !/^\S+@\S+\.\S+$/.test(trimmed)) {
-      Alert.alert('Zariya', 'Sahi email address likhein'); return;
+      Alert.alert(t('common.appName'), t('auth.errors.validEmail')); return;
     }
     if (!isEmail && !PHONE_REGEX.test(trimmed)) {
-      Alert.alert('Zariya', 'Phone number 03 se shuru aur 11 digits ka hona chahiye'); return;
+      Alert.alert(t('common.appName'), t('auth.errors.validPhone')); return;
     }
     if (!password) {
-      Alert.alert('Zariya', 'Password likhein'); return;
+      Alert.alert(t('common.appName'), t('auth.errors.enterPassword')); return;
     }
     setLoading(true);
     try { await signInWithEmailOrPhone(trimmed, password); }
-    catch (error) { Alert.alert('Login Nahi Hua', getUserFriendlyMessage(error)); }
+    catch (error) { Alert.alert(t('auth.errors.loginFailed'), getUserFriendlyMessage(error)); }
     finally { setLoading(false); }
   };
 
@@ -67,7 +69,7 @@ export default function LoginScreen({ navigation }) {
       }
       // Agar needsProfile false hai to RootNavigation automatically sahi stack show karega
     } catch (error) {
-      Alert.alert('Google Login Error', getUserFriendlyMessage(error));
+      Alert.alert(t('auth.errors.googleLoginError'), getUserFriendlyMessage(error));
     } finally {
       setGoogleLoading(false);
     }
@@ -89,7 +91,7 @@ export default function LoginScreen({ navigation }) {
         });
       }
     } catch (error) {
-      Alert.alert('Facebook Login Error', getUserFriendlyMessage(error));
+      Alert.alert(t('auth.errors.facebookLoginError'), getUserFriendlyMessage(error));
     } finally {
       setFbLoading(false);
     }
@@ -99,10 +101,10 @@ export default function LoginScreen({ navigation }) {
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <OfflineBanner />
       <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
-        <AuthLogo tagline="Kaam dhundna ab aasaan hai" />
+        <AuthLogo />
 
         <Card style={styles.card}>
-          <Text variant="h3" style={styles.cardTitle}>Login Karein</Text>
+          <Text variant="h3" style={styles.cardTitle}>{t('auth.loginTitle')}</Text>
 
           {/* ── Google Sign In ─────────────────────────────────────────── */}
           <TouchableOpacity
@@ -114,7 +116,7 @@ export default function LoginScreen({ navigation }) {
             ) : (
               <>
                 <Text style={styles.googleIcon}>G</Text>
-                <Text variant="bodyStrong">Google se Login Karein</Text>
+                <Text variant="bodyStrong">{t('auth.googleLogin')}</Text>
               </>
             )}
           </TouchableOpacity>
@@ -130,7 +132,7 @@ export default function LoginScreen({ navigation }) {
               <>
                 <Text style={styles.fbIcon}>f</Text>
                 <Text style={{ color: colors.text.inverse, fontSize: 14, fontWeight: '700' }}>
-                  Facebook se Login Karein
+                  {t('auth.facebookLogin')}
                 </Text>
               </>
             )}
@@ -139,15 +141,15 @@ export default function LoginScreen({ navigation }) {
           {/* Divider */}
           <View style={styles.dividerRow}>
             <View style={styles.dividerLine} />
-            <Text variant="caption" color="muted">ya email/phone se</Text>
+            <Text variant="caption" color="muted">{t('auth.orDivider')}</Text>
             <View style={styles.dividerLine} />
           </View>
 
           {/* ── Unified Email / Phone Input ─────────────────────────────── */}
-          <Text variant="label" style={styles.label}>Email ya Phone Number</Text>
+          <Text variant="label" style={styles.label}>{t('auth.emailOrPhoneLabel')}</Text>
           <TextInput
             style={styles.input}
-            placeholder="email@example.com ya 03XXXXXXXXX"
+            placeholder={t('auth.emailOrPhonePlaceholder')}
             value={identifier}
             onChangeText={setIdentifier}
             autoCapitalize="none"
@@ -161,7 +163,7 @@ export default function LoginScreen({ navigation }) {
               production as of this change.) */}
           {trimmed.length > 0 && (
             <PasswordField
-              label="Password"
+              label={t('auth.passwordLabel')}
               placeholder="••••••••"
               value={password}
               onChangeText={setPassword}
@@ -169,12 +171,12 @@ export default function LoginScreen({ navigation }) {
           )}
 
           <Button loading={loading} disabled={anyLoading} onPress={handleSubmit} style={styles.submitBtn}>
-            Login Karein →
+            {t('auth.loginButton')}
           </Button>
 
           <TouchableOpacity style={styles.linkRow} onPress={() => navigation.navigate('PhoneEntry')}>
-            <Text variant="body" color="secondary">Naya account? </Text>
-            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>Account Banayein</Text>
+            <Text variant="body" color="secondary">{t('auth.newAccountPrompt')}</Text>
+            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>{t('auth.newAccountLink')}</Text>
           </TouchableOpacity>
         </Card>
       </ScrollView>

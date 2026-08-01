@@ -13,6 +13,7 @@ import AuthLogo from '../../components/auth/AuthLogo';
 import OptionCard from '../../components/auth/OptionCard';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
+import { useTranslation } from '../../i18n';
 
 // ─── CompleteProfileScreen ────────────────────────────────────────────────
 // Shown after a BRAND NEW sign-in via Google, Facebook, or Email OTP (no
@@ -25,6 +26,7 @@ import { colors, spacing, radii } from '../../theme/tokens';
 // Phone stays null / show_phone false for all of these — no phone on file.
 // ─────────────────────────────────────────────────────────────────────────
 export default function CompleteProfileScreen({ route, navigation }) {
+  const { t } = useTranslation();
   const { userId, name: prefillName, email, provider } = route.params || {};
   const { completeOAuthProfile } = useAuth();
 
@@ -53,10 +55,10 @@ export default function CompleteProfileScreen({ route, navigation }) {
   const canSubmit = name.trim() && city && (role === 'customer' || (role === 'worker' && serviceType));
 
   const handleComplete = async () => {
-    if (!name.trim()) { Alert.alert('Zariya', 'Naam likhein'); return; }
-    if (name.trim().length < 2) { Alert.alert('Zariya', 'Sahi naam likhein'); return; }
-    if (!city) { Alert.alert('Zariya', 'Shehar select karein'); return; }
-    if (role === 'worker' && !serviceType) { Alert.alert('Zariya', 'Apni service select karein'); return; }
+    if (!name.trim()) { Alert.alert(t('common.appName'), t('auth.errors.enterName')); return; }
+    if (name.trim().length < 2) { Alert.alert(t('common.appName'), t('auth.errors.validName')); return; }
+    if (!city) { Alert.alert(t('common.appName'), t('auth.errors.selectCity')); return; }
+    if (role === 'worker' && !serviceType) { Alert.alert(t('common.appName'), t('auth.errors.selectService')); return; }
 
     setLoading(true);
     try {
@@ -66,7 +68,7 @@ export default function CompleteProfileScreen({ route, navigation }) {
       // Navigation automatically handle hoga RootNavigation mein
       // (worker → WorkerStack, jahan verification banner already dikhta hai)
     } catch (e) {
-      handleSupabaseError({ message: e?.message }, 'Profile setup karte waqt');
+      handleSupabaseError({ message: e?.message }, t('auth.errors.profileSetupFailed'));
     } finally {
       setLoading(false);
     }
@@ -78,21 +80,21 @@ export default function CompleteProfileScreen({ route, navigation }) {
         <ScrollView style={styles.container} contentContainerStyle={styles.inner}>
           <AuthLogo size="sm" />
           <Card style={styles.card}>
-            <Text variant="h2" style={styles.cardTitle}>Ek Qadam Aur! 🎉</Text>
-            <Text variant="body" color="secondary" style={styles.cardSub}>Aap Customer hain ya Worker?</Text>
+            <Text variant="h2" style={styles.cardTitle}>{t('auth.completeProfileTitle')}</Text>
+            <Text variant="body" color="secondary" style={styles.cardSub}>{t('auth.roleQuestion')}</Text>
             <View style={styles.optionRow}>
               <OptionCard
                 layout="block"
                 icon="👤"
-                label="Customer"
-                desc="Service chahiye"
+                label={t('auth.roleCustomer')}
+                desc={t('auth.roleCustomerDesc')}
                 onPress={() => setRole('customer')}
               />
               <OptionCard
                 layout="block"
                 icon="🔨"
-                label="Worker"
-                desc="Kaam karna hai"
+                label={t('auth.roleWorker')}
+                desc={t('auth.roleWorkerDesc')}
                 onPress={() => setRole('worker')}
               />
             </View>
@@ -109,19 +111,19 @@ export default function CompleteProfileScreen({ route, navigation }) {
         <AuthLogo size="sm" />
 
         <Card style={styles.card}>
-          <Text variant="h2" style={styles.cardTitle}>Ek Qadam Aur! 🎉</Text>
-          <Text variant="body" color="secondary" style={styles.cardSub}>Bas yeh bhi bataein:</Text>
+          <Text variant="h2" style={styles.cardTitle}>{t('auth.completeProfileTitle')}</Text>
+          <Text variant="body" color="secondary" style={styles.cardSub}>{t('auth.completeProfileSubtitle')}</Text>
 
-          <Text variant="label" style={styles.label}>Naam</Text>
+          <Text variant="label" style={styles.label}>{t('auth.nameLabel')}</Text>
           <TextInput
             style={styles.input}
             value={name}
             onChangeText={setName}
-            placeholder="Apna naam"
+            placeholder={t('auth.namePlaceholder')}
             placeholderTextColor={colors.text.muted}
           />
 
-          <Text variant="label" style={styles.label}>Apna Shehar</Text>
+          <Text variant="label" style={styles.label}>{t('auth.cityLabel')}</Text>
           {dataLoading ? (
             <LoadingState fullScreen={false} />
           ) : (
@@ -140,7 +142,7 @@ export default function CompleteProfileScreen({ route, navigation }) {
 
           {role === 'worker' && !dataLoading && (
             <View>
-              <Text variant="label" style={styles.label}>Apni Service Select Karein</Text>
+              <Text variant="label" style={styles.label}>{t('auth.serviceLabel')}</Text>
               {services.map(s => (
                 <OptionCard
                   key={s.service_type}
@@ -158,7 +160,7 @@ export default function CompleteProfileScreen({ route, navigation }) {
             <View style={styles.privacyNote}>
               <Text style={styles.privacyIcon}>🔒</Text>
               <Text variant="caption" style={{ flex: 1, color: colors.semantic.successDark, lineHeight: 18 }}>
-                Aapka phone number workers ya kisi ko nahi dikhega — sirf aap dekh saktay hain.
+                {t('auth.privacyNote')}
               </Text>
             </View>
           )}
@@ -166,7 +168,7 @@ export default function CompleteProfileScreen({ route, navigation }) {
           {role === 'worker' && (
             <View style={styles.infoBox}>
               <Text variant="caption" style={{ color: colors.semantic.info, lineHeight: 18 }}>
-                ℹ️ Agle step mein CNIC aur selfie verification hogi taake customers aapko trust kar sakein.
+                {t('auth.workerVerificationInfo')}
               </Text>
             </View>
           )}
@@ -177,11 +179,11 @@ export default function CompleteProfileScreen({ route, navigation }) {
             loading={loading}
             style={styles.submitBtn}
           >
-            Shuru Karein →
+            {t('auth.completeButton')}
           </Button>
 
           <TouchableOpacity style={styles.linkRow} onPress={() => setRole(null)}>
-            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>← Wapas</Text>
+            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>{t('auth.backButton')}</Text>
           </TouchableOpacity>
         </Card>
       </ScrollView>

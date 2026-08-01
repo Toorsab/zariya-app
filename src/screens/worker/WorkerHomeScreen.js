@@ -12,7 +12,7 @@ import { handleSupabaseError, logSupabaseError } from '../../utils/errors';
 import { fetchServices, getServiceMeta } from '../../lib/services';
 import { fetchPlatformSettings } from '../../lib/settings';
 import { isChatActive, getUnreadCounts } from '../../lib/chat';
-import { Text, LoadingState, ErrorState, EmptyState } from '../../components/ui';
+import { Text, LoadingState, ErrorState, EmptyState, Skeleton } from '../../components/ui';
 import { colors, spacing } from '../../theme/tokens';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
 import { useWorkerLocationUpdate } from '../../hooks/useWorkerLocationUpdate';
@@ -46,32 +46,6 @@ const NEXT_STATUS = {
 // available at roughly the same time the worker gets notified.
 const SLOT_START_HOUR = { morning: 8, afternoon: 12, evening: 17 };
 const SLOT_LABELS = { morning: 'Subah (8am-12pm)', afternoon: 'Dopahar (12pm-5pm)', evening: 'Shaam (5pm-9pm)' };
-const QUEUE_THRESHOLD_MS = 2 * 60 * 60 * 1000; // 2 hours — keep in sync with the cron's window
-
-function getScheduledStartMs(item) {
-  if (!item.scheduled_date) return null;
-  const startHour = SLOT_START_HOUR[item.scheduled_time_slot] ?? 8;
-  const d = new Date(item.scheduled_date);
-  d.setHours(startHour, 0, 0, 0);
-  return d.getTime();
-}
-
-function isQueuedForLater(item) {
-  if (item.status !== 'accepted') return false; // only gates the first live-flow transition
-  const startMs = getScheduledStartMs(item);
-  if (startMs === null) return false; // not a scheduled booking — immediate flow as before
-  return startMs - Date.now() > QUEUE_THRESHOLD_MS;
-}
-
-function formatScheduledWhen(item) {
-  const d = new Date(item.scheduled_date);
-  const dateStr = d.toLocaleDateString('en-PK', { day: 'numeric', month: 'short' });
-  const slotLabel = SLOT_LABELS[item.scheduled_time_slot] || '';
-  return `${dateStr} · ${slotLabel}`;
-}
-
-// FEATURE: pending job requests auto-expire after this many seconds if the
-// worker doesn't accept/reject in time.
 
 export default function WorkerHomeScreen({ navigation }) {
   const { profile, signOut, fetchProfile } = useAuth();
@@ -110,6 +84,33 @@ export default function WorkerHomeScreen({ navigation }) {
   const [services, setServices] = useState([]);
   const [unreadCounts, setUnreadCounts] = useState({}); // { [bookingId]: count }
   const [jobTimeoutSeconds, setJobTimeoutSeconds] = useState(3 * 60); // default 3 min
+  const [platformSettings, setPlatformSettings] = useState({});
+
+  // Derived constants from platform settings
+  const QUEUE_THRESHOLD_MS = platformSettings?.queue_threshold_ms ? parseInt(platformSettings.queue_threshold_ms, 10) : 2 * 60 * 60 * 1000;
+
+  // Helper functions using dynamic queue threshold
+  function getScheduledStartMs(item) {
+    if (!item.scheduled_date) return null;
+    const startHour = SLOT_START_HOUR[item.scheduled_time_slot] ?? 8;
+    const d = new Date(item.scheduled_date);
+    d.setHours(startHour, 0, 0, 0);
+    return d.getTime();
+  }
+
+  function isQueuedForLater(item) {
+    if (item.status !== 'accepted') return false;
+    const startMs = getScheduledStartMs(item);
+    if (startMs === null) return false;
+    return startMs - Date.now() > QUEUE_THRESHOLD_MS;
+  }
+
+  function formatScheduledWhen(item) {
+    const d = new Date(item.scheduled_date);
+    const dateStr = d.toLocaleDateString('en-PK', { day: 'numeric', month: 'short' });
+    const slotLabel = SLOT_LABELS[item.scheduled_time_slot] || '';
+    return `${dateStr} · ${slotLabel}`;
+  }
 
   // Sync available state when profile changes (handles initial load)
   useEffect(() => {
@@ -227,6 +228,7 @@ export default function WorkerHomeScreen({ navigation }) {
       .then(s => {
         const mins = parseFloat(s.job_request_expiry_mins || '3');
         setJobTimeoutSeconds(Math.round(mins * 60));
+        setPlatformSettings(s);
       })
       .catch(() => {}); // keep default on error
     fetchBookings();
@@ -483,7 +485,7 @@ export default function WorkerHomeScreen({ navigation }) {
       </View>
 
       {loading ? (
-        <LoadingState fullScreen={false} message="Requests load ho rahi hain..." />
+        <Skeleton variant="bookingCard" count={3} />
       ) : error ? (
         <ErrorState fullScreen={false} message={error} onRetry={() => { setError(null); fetchBookings(); }} />
       ) : bookings.length === 0 ? (

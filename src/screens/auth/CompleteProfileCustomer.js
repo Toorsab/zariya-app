@@ -11,8 +11,10 @@ import AuthLogo from '../../components/auth/AuthLogo';
 import OptionCard from '../../components/auth/OptionCard';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
+import { useTranslation } from '../../i18n';
 
 export default function CompleteProfileCustomer({ route, navigation }) {
+  const { t } = useTranslation();
   const { userId, phone, email, name, city, isNewUser } = route.params || {};
   const [nameInput, setNameInput] = useState(name || '');
   const [cityInput, setCityInput] = useState(city || '');
@@ -42,15 +44,15 @@ export default function CompleteProfileCustomer({ route, navigation }) {
   const handleComplete = async () => {
     const trimmedName = nameInput.trim();
     if (!trimmedName) {
-      Alert.alert('Zariya', 'Naam likhein');
+      Alert.alert(t('common.appName'), t('auth.errors.enterName'));
       return;
     }
     if (trimmedName.length < 2) {
-      Alert.alert('Zariya', 'Sahi naam likhein');
+      Alert.alert(t('common.appName'), t('auth.errors.validName'));
       return;
     }
     if (!cityInput) {
-      Alert.alert('Zariya', 'Shehar select karein');
+      Alert.alert(t('common.appName'), t('auth.errors.selectCity'));
       return;
     }
 
@@ -65,7 +67,7 @@ export default function CompleteProfileCustomer({ route, navigation }) {
       });
       // RootNavigation handles the rest
     } catch (e) {
-      Alert.alert('Error', getUserFriendlyMessage(e));
+      Alert.alert(t('common.error'), getUserFriendlyMessage(e));
     } finally {
       setLoading(false);
     }
@@ -77,7 +79,7 @@ export default function CompleteProfileCustomer({ route, navigation }) {
         <ScrollView style={styles.container} contentContainerStyle={styles.inner}>
           <AuthLogo size="sm" />
           <Card style={styles.card}>
-            <LoadingState fullScreen={false} message="Shehar load ho rahe hain..." />
+            <LoadingState fullScreen={false} message={t('auth.loadingCities')} />
           </Card>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -91,31 +93,31 @@ export default function CompleteProfileCustomer({ route, navigation }) {
         <AuthLogo size="sm" />
 
         <Card style={styles.card}>
-          <Text variant="h2" style={styles.cardTitle}>Ek Qadam Aur! 🎉</Text>
+          <Text variant="h2" style={styles.cardTitle}>{t('auth.completeProfileTitle')}</Text>
           <Text variant="body" color="secondary" style={styles.cardSub}>
-            Bas yeh bhi bata dein:
+            {t('auth.completeProfileSubtitle')}
           </Text>
 
-          <Text variant="label" style={styles.label}>Naam</Text>
+          <Text variant="label" style={styles.label}>{t('auth.nameLabel')}</Text>
           <View style={styles.inputWrapper}>
             <Text style={styles.inputPrefix}>👤</Text>
             <TextInput
               style={styles.input}
               value={nameInput}
               onChangeText={setNameInput}
-              placeholder="Aapka poora naam"
+              placeholder={t('auth.namePlaceholder')}
               placeholderTextColor={colors.text.muted}
               autoCapitalize="words"
             />
           </View>
 
-          <Text variant="label" style={styles.label}>Apna Shehar</Text>
+          <Text variant="label" style={styles.label}>{t('auth.cityLabel')}</Text>
           {citiesError ? (
-            <ErrorState fullScreen={false} message="Shehar load nahi ho sake" onRetry={loadSettings} />
+            <ErrorState fullScreen={false} message={t('auth.citiesLoadFailed')} onRetry={loadSettings} />
           ) : enabledCities.length === 0 ? (
             <View style={styles.emptyState}>
               <Text variant="body" color="secondary" style={{ textAlign: 'center' }}>
-                Abhi koi shehar available nahi
+                {t('auth.noCitiesAvailable')}
               </Text>
             </View>
           ) : (
@@ -135,7 +137,7 @@ export default function CompleteProfileCustomer({ route, navigation }) {
           <View style={styles.privacyNote}>
             <Text style={styles.privacyIcon}>🔒</Text>
             <Text variant="caption" style={{ flex: 1, color: colors.semantic.successDark, lineHeight: 18 }}>
-              Aapka phone number workers ya kisi ko nahi dikhega — sirf aap dekh saktay hain.
+              {t('auth.privacyNote')}
             </Text>
           </View>
 
@@ -145,11 +147,11 @@ export default function CompleteProfileCustomer({ route, navigation }) {
             loading={loading}
             style={styles.submitBtn}
           >
-            Mukammal Karein ✅
+            {t('auth.completeCustomerButton')}
           </Button>
 
           <TouchableOpacity style={styles.backLink} onPress={() => navigation.goBack()}>
-            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>← Wapas</Text>
+            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>{t('auth.backButton')}</Text>
           </TouchableOpacity>
         </Card>
       </ScrollView>
