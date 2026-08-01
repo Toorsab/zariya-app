@@ -201,7 +201,7 @@
 | 1 — Stability | **Done** | phase-1-stability | Supabase upgraded to 2.109; AuthContext split into 4 TS providers; TypeScript setup complete; booking flow converted; **Legacy AuthContext.js removed; all 24 imports migrated to new split providers; duplicate BookingScreen.js deleted** |
 | 2 — Safety Net | **Done** | phase-2-testing | Vitest + RN Testing Library setup; 85 unit tests for Auth providers, VerificationFlow, BookingScreen |
 | 3 — Performance | **Done** | phase-3-performance | DB indexes added; React Query + offline queue; expo-image + compression; FlatList optimizations; Realtime cleanup fixed |
-| 4 — UX Polish | Not started | phase-4-ux | |
+| 4 — UX Polish | **Done** | phase-4-ux | i18n extracted (ur.json); Skeleton loading; empty states; unified back nav; platform_settings magic numbers; 3-layer error boundaries |
 | 5 — Scale | Not started | phase-5-scale | |
 | Security Hardening | Not started | — | run alongside 1/2 |
 | DevOps | Not started | — | run alongside 2 |
