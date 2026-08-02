@@ -39,9 +39,18 @@ function BookingCard({
   const st = STATUS_CONFIG[item.status] || STATUS_CONFIG.pending;
   const currentIdx = STATUS_STEPS.indexOf(item.status);
 
-  const serviceLabel =
-    item.sub_service_name ||
-    (item.description && !item.description.startsWith('DECLINE:') ? item.description : '');
+  // BUG FIX: was `!item.description.startsWith('DECLINE:')`, but
+  // DeclineReasonModal.js actually writes "[DECLINE: <reason>]" (bracketed,
+  // appended after any existing text with "\n") — never a bare "DECLINE:"
+  // prefix. So this check never matched, and a worker's decline note could
+  // leak into the customer's service-label fallback verbatim. Strip the
+  // note (rather than just detecting it) so the customer's own original
+  // description, if any, still shows.
+  const cleanDescription = (item.description || '')
+    .replace(/\n?\[DECLINE:[^\]]*\]\s*$/i, '')
+    .trim();
+
+  const serviceLabel = item.sub_service_name || cleanDescription;
 
   return (
     <View style={styles.card}>

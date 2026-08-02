@@ -11,20 +11,21 @@ function WorkerJobCard({
   item,
   queued,
   next,
-  remainingSeconds,
   unreadCount,
   onAccept,
   onChatPress,
   onMapPress,
-  onReject,
   onDispute,
   formatScheduledWhen,
 }) {
-  const badgeVariant = queued ? 'scheduled' : item.status === 'pending' ? 'new' : 'info';
+  // Dead-code cleanup: 'pending' branches removed. WorkerJobCard only
+  // renders rows from the worker's own `bookings` list (worker_id = them),
+  // which is only ever populated once an offer is accepted — so
+  // item.status can never actually be 'pending' here. See
+  // OfferedJobCard.js for the pre-accept "new offer" UI.
+  const badgeVariant = queued ? 'scheduled' : 'info';
   const badgeLabel = queued
     ? '📅 SCHEDULED'
-    : item.status === 'pending'
-    ? 'NEW'
     : item.status.replace('_', ' ').toUpperCase();
 
   return (
@@ -61,15 +62,6 @@ function WorkerJobCard({
         })}
       </Text>
 
-      {item.status === 'pending' && remainingSeconds !== undefined && (
-        <Text
-          variant="label"
-          style={[styles.timer, { color: remainingSeconds <= 10 ? colors.semantic.danger : colors.brand.default }]}
-        >
-          ⏱ {remainingSeconds} seconds mein expire ho ga
-        </Text>
-      )}
-
       {queued && (
         <View style={styles.scheduledNotice}>
           <Text variant="caption" style={{ color: colors.semantic.scheduled, lineHeight: 17 }}>
@@ -87,11 +79,7 @@ function WorkerJobCard({
       </View>
 
       {next && !queued && (
-        <Button
-          variant={item.status === 'pending' ? 'success' : 'primary'}
-          onPress={onAccept}
-          style={styles.actionBtn}
-        >
+        <Button variant="primary" onPress={onAccept} style={styles.actionBtn}>
           {next.label}
         </Button>
       )}
@@ -113,17 +101,9 @@ function WorkerJobCard({
         </TouchableOpacity>
       )}
 
-      {item.status === 'pending' && (
-        <Button variant="danger" size="sm" onPress={onReject} style={styles.rejectBtn}>
-          ✕ Inkaar Karein
-        </Button>
-      )}
-
-      {item.status !== 'pending' && (
-        <Button variant="danger" size="sm" onPress={onDispute} style={styles.disputeBtn}>
-          ⚠️ Masla Hai? Dispute Raise Karein
-        </Button>
-      )}
+      <Button variant="danger" size="sm" onPress={onDispute} style={styles.disputeBtn}>
+        ⚠️ Masla Hai? Dispute Raise Karein
+      </Button>
     </Card>
   );
 }

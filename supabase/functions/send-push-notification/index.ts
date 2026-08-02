@@ -325,10 +325,16 @@ serve(async (req) => {
       }
 
       // Worker notification: booking cancelled — but only notify if worker didn't cancel themselves.
-      // DeclineReasonModal writes 'DECLINE: ' prefix to description — use that to detect worker-initiated cancels.
+      // BUG FIX: DeclineReasonModal actually writes "[DECLINE: <reason>]" (bracketed,
+      // not a bare "DECLINE:" prefix), and appends it after any existing description
+      // text with a "\n" separator when one exists — so it's never at index 0 of the
+      // string. `.startsWith("DECLINE:")` therefore matched almost nothing, and
+      // workers were getting a "Customer ne cancel ki" push for their own decline.
+      // Checking for the bracketed marker anywhere in the string is what actually
+      // matches what DeclineReasonModal.js writes.
       if (newStatus === "cancelled" && record.worker_id) {
         const description: string = record.description ?? "";
-        const isWorkerDecline = description.startsWith("DECLINE:");
+        const isWorkerDecline = description.includes("[DECLINE:");
 
         // Worker declined their own booking — they already know, skip notification
         if (!isWorkerDecline) {

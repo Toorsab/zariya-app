@@ -106,17 +106,23 @@ export interface SubService {
 // ============================================================
 // BOOKINGS
 // ============================================================
+// BUG FIX: this type was stale — it had 'offered', 'expired', 'rejected',
+// 'worker_cancelled', 'customer_cancelled' which don't exist on the
+// `bookings` table, and was missing 'on_the_way', 'arrived', 'unmatched'
+// which do. Source of truth: validate_booking_status_transition() in
+// 20260718_booking_status_transition_trigger.sql (the enforced sequence)
+// plus 'unmatched' from progress_booking_offer_batches(). Note: 'offered'/
+// 'expired'/'rejected' are booking_offers.status values, not bookings.status
+// — easy to conflate since both tables have a `status` column.
 export type BookingStatus =
   | 'pending'
-  | 'offered'
   | 'accepted'
+  | 'on_the_way'
+  | 'arrived'
   | 'in_progress'
   | 'completed'
   | 'cancelled'
-  | 'expired'
-  | 'rejected'
-  | 'worker_cancelled'
-  | 'customer_cancelled';
+  | 'unmatched';
 
 export interface Booking {
   id: string;

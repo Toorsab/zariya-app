@@ -26,7 +26,6 @@ import { track } from '../../utils/profiling';
 import { WORKER_TRACKING_STATUSES } from '../../lib/bookingStatuses';
 
 const NEXT_STATUS = {
-  pending:     { next: 'accepted',    label: 'Accept Karein',      color: colors.semantic.success, bg: colors.semantic.successLight },
   accepted:    { next: 'on_the_way',  label: '🚗 Nikal Para Hoon', color: colors.semantic.warning, bg: colors.semantic.warningLight },
   on_the_way:  { next: 'arrived',     label: '📍 Pahunch Gaya',    color: colors.semantic.purple, bg: colors.semantic.purpleLight },
   arrived:     { next: 'in_progress', label: '⚙️ Kaam Shuru',      color: colors.semantic.info, bg: colors.semantic.infoLight },
@@ -382,36 +381,10 @@ function WorkerHomeScreen({ navigation }) {
   };
 
   const updateStatus = async (booking, nextStatus) => {
-    if (nextStatus === 'accepted') {
-      Alert.alert('Confirm', `${booking.customer?.name || 'Customer'} ki booking accept karein?`, [
-        { text: 'Nahi', style: 'cancel' },
-        {
-          text: 'Accept', style: 'default', onPress: async () => {
-            // BUG FIX: symmetric guard to expireBooking's fix — without
-            // .eq('status', 'pending') here, an accept tap that lands just
-            // after the 30s expiry already cancelled this booking would
-            // silently "revive" an already-expired request back to accepted.
-            const { data, error } = await supabase
-              .from('bookings')
-              .update({ status: nextStatus })
-              .eq('id', booking.id)
-              .eq('status', 'pending')
-              .select('id');
-            if (!isMountedRef.current) return;
-            if (handleSupabaseError(error, 'Booking accept karte waqt')) return;
-            if (!data || data.length === 0) {
-              Alert.alert('Expire Ho Gayi', 'Yeh request already expire ho chuki hai.');
-            }
-            fetchBookings();
-          }
-        }
-      ]);
-    } else {
-      const { error } = await supabase.from('bookings').update({ status: nextStatus }).eq('id', booking.id);
-      if (!isMountedRef.current) return;
-      if (handleSupabaseError(error, 'Booking status update karte waqt')) return;
-      fetchBookings();
-    }
+    const { error } = await supabase.from('bookings').update({ status: nextStatus }).eq('id', booking.id);
+    if (!isMountedRef.current) return;
+    if (handleSupabaseError(error, 'Booking status update karte waqt')) return;
+    fetchBookings();
   };
 
   const hasActiveJob = bookings.some(b => WORKER_TRACKING_STATUSES.includes(b.status));
