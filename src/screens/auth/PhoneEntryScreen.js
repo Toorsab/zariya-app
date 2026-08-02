@@ -14,7 +14,11 @@ import { useTranslation } from '../../i18n';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 const PHONE_REGEX = /^03\d{9}$/;
-const MIN_PASSWORD_LENGTH = 6;
+// BUG FIX: was 6 — Supabase's actual password policy requires 8 (see the
+// "password should be at least" mapping in utils/errors.ts). A 6-7 char
+// password used to pass this check and only get rejected later, after the
+// user had already gone through the OTP flow.
+const MIN_PASSWORD_LENGTH = 8;
 
 export default function PhoneEntryScreen({ navigation, route }) {
   const { t } = useTranslation();

@@ -22,20 +22,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const profileFetched = useRef(false);
   const startupTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Push token registration on foreground (if missing)
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (nextState) => {
-      if (nextState === 'active' && user?.id && profile && !profile.push_token) {
-        registerForPushNotifications(user.id)
-          .then((token) => {
-            if (token) fetchProfile(user.id);
-          })
-          .catch((e) => logSupabaseError({ message: e?.message }, 'registerForPushNotifications: foreground retry'));
-      }
-    });
-    return () => subscription.remove();
-  }, [user?.id, profile?.push_token]);
-
   // Safety timeout
   const startSafetyTimer = useCallback(() => {
     if (startupTimer.current) clearTimeout(startupTimer.current);
@@ -106,6 +92,26 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     profileFetched.current = false;
     await fetchProfile(userId);
   }, [fetchProfile]);
+
+  // Push token registration on foreground (if missing)
+  // BUG FIX: this used to call the internal `fetchProfile` directly, but
+  // its `profileFetched` guard stays true forever after the first
+  // successful load — so this call was a permanent silent no-op and the
+  // profile (with the freshly-registered push_token) never actually got
+  // refreshed here. Using fetchProfileExternal (which resets the guard
+  // first) makes the refetch actually happen.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active' && user?.id && profile && !profile.push_token) {
+        registerForPushNotifications(user.id)
+          .then((token) => {
+            if (token) fetchProfileExternal(user.id);
+          })
+          .catch((e) => logSupabaseError({ message: e?.message }, 'registerForPushNotifications: foreground retry'));
+      }
+    });
+    return () => subscription.remove();
+  }, [user?.id, profile?.push_token, fetchProfileExternal]);
 
   useEffect(() => {
     isMounted.current = true;

@@ -35,7 +35,6 @@ import CustomerSidebar from './src/components/CustomerSidebar';
 import BrandSplash from './src/components/BrandSplash';
 import { MAPBOX_ACCESS_TOKEN } from './src/lib/mapbox';
 import { colors } from './src/theme/tokens';
-import { logSupabaseError } from './src/utils/errors';
 
 // ── Navigation-level ErrorBoundary ──────────────────────────────────────────────
 // Catches render crashes specifically inside NavigationContainer — shows a
@@ -268,7 +267,7 @@ function AuthStack() {
 }
 
 function RootNavigation() {
-  const { user, profile, loading, signOut } = useAuth();
+  const { user, profile, loading } = useAuth();
   const [onboardingDone, setOnboardingDone] = useState(null);
   const [appReady, setAppReady] = useState(false);
 
@@ -291,29 +290,26 @@ function RootNavigation() {
     }
   }, [loading, onboardingDone, appReady]);
 
-  // BUG FIX: "user && !profile" below could previously render BrandSplash
-  // forever with no way out — AuthProvider's own 6s safety timer only
-  // clears `loading`, it doesn't guarantee `profile` ever gets set (e.g. if
-  // the profile fetch hangs on a slow/blocked network instead of erroring
-  // cleanly). That left real devices stuck on what looks like the splash
-  // screen indefinitely. This is a second, independent grace period: once
-  // we're logged in but stuck without a profile for too long, force a
-  // sign-out (same recovery path fetchProfile's own error branch already
-  // uses) so the user lands back on the login screen instead of a dead end.
-  useEffect(() => {
-    if (!user || profile || loading) return;
-    const timer = setTimeout(() => {
-      logSupabaseError({ message: 'Profile never loaded after grace period — forcing sign-out' }, 'RootNavigation stuck-profile guard');
-      signOut();
-    }, 8000);
-    return () => clearTimeout(timer);
-  }, [user, profile, loading, signOut]);
-
   if (loading || (user && onboardingDone === null)) {
     return <BrandSplash />;
   }
 
-  if (!user) {
+  // BUG FIX: this previously checked `!user` here, so as soon as a brand
+  // new signup got a Supabase Auth session (right after OTP verify or a
+  // Google/Facebook login) — but BEFORE their profiles row existed —
+  // `user` was already truthy and AuthStack got swapped out for
+  // BrandSplash/OnboardingScreen, making the RoleSelection → CitySelection
+  // → CnicScreen signup wizard (which lives inside AuthStack) completely
+  // unreachable. New users got bounced to Splash/Onboarding mid-signup,
+  // then auto-signed-out by the old 8s guard below, losing all progress.
+  // Checking `!profile` instead covers both states — logged out
+  // (Login/PhoneEntry) AND logged in but mid-signup-wizard — since both
+  // sets of screens already live together in AuthStack. AuthProvider's own
+  // 6s startup safety timer guarantees `loading` can't hang forever, so
+  // this can't get stuck on Splash indefinitely either — no separate
+  // grace-period sign-out timer is needed (removed; it was force-signing
+  // out users who were legitimately still filling in the signup form).
+  if (!profile) {
     return (
       <>
         <StatusBar barStyle="light-content" backgroundColor={colors.surface.dark} />
@@ -327,12 +323,6 @@ function RootNavigation() {
       try { await AsyncStorage.setItem(ONBOARDING_KEY, 'done'); } catch (_) {}
       setOnboardingDone(true);
     }} />;
-  }
-
-  // Extra guard: user logged in but profile still loading — show spinner
-  // to prevent wrong stack (CustomerStack) flashing before profile arrives
-  if (user && !profile) {
-    return <BrandSplash />;
   }
 
   return (

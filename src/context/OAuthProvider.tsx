@@ -4,7 +4,6 @@ import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '../lib/supabase';
 import { logSupabaseError } from '../utils/errors';
 import type { OAuthAPI, OAuthResult } from './AuthTypes';
-import { useCoreAuth } from './AuthProvider';
 import { useProfile } from './ProfileProvider';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -14,7 +13,6 @@ const OAUTH_REDIRECT_URI = 'zariya://google-auth';
 const OAuthContext = createContext<OAuthAPI | null>(null);
 
 export const OAuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const { fetchProfile } = useCoreAuth();
   const { completeOAuthProfile } = useProfile();
 
   const _signInWithOAuthProvider = useCallback(async (provider: 'google' | 'facebook'): Promise<OAuthResult> => {
@@ -74,7 +72,15 @@ export const OAuthProvider = ({ children }: { children: React.ReactNode }) => {
       .maybeSingle();
 
     if (existingProfile) {
-      await fetchProfile(authUser.id);
+      // BUG FIX: this used to also call `await fetchProfile(authUser.id)`
+      // here — redundant. The setSession()/getSession() calls above
+      // already fire Supabase's onAuthStateChange listener, which
+      // (AuthProvider.tsx) independently triggers its own fetchProfile.
+      // Calling it again here forced a second concurrent RPC request right
+      // at login time, doubling network load exactly when the app is most
+      // likely to hit a slow-network edge case. RootNavigation reacts to
+      // the profile state as soon as the automatic fetch resolves — no
+      // explicit call needed.
       return { success: true, needsProfile: false };
     }
 
@@ -86,7 +92,7 @@ export const OAuthProvider = ({ children }: { children: React.ReactNode }) => {
       name: authUser.user_metadata?.full_name || authUser.user_metadata?.name || '',
       email: authUser.email,
     };
-  }, [fetchProfile]);
+  }, []);
 
   const signInWithGoogle = useCallback(() => _signInWithOAuthProvider('google'), [_signInWithOAuthProvider]);
   const signInWithFacebook = useCallback(() => _signInWithOAuthProvider('facebook'), [_signInWithOAuthProvider]);

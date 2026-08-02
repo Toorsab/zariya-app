@@ -13,7 +13,7 @@ import { useScreenTracking } from '../../hooks/useScreenTracking';
 export default function RoleSelectionScreen({ route, navigation }) {
   const { t } = useTranslation();
   const { reportLoaded } = useScreenTracking('RoleSelection');
-  const { userId, name: prefillName, email, provider, isNewUser } = route.params || {};
+  const { userId, phone, name: prefillName, email, provider, isNewUser } = route.params || {};
   const [role, setRole] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -25,10 +25,14 @@ export default function RoleSelectionScreen({ route, navigation }) {
     // worker, CompleteProfileCustomer for customer). Role is carried
     // forward through navigation params from here on for both branches.
     setTimeout(() => {
+      // BUG FIX: this used to hardcode `phone: null` here, permanently
+      // dropping the already-OTP-verified phone number for every phone
+      // signup (this screen sits on that path whenever no role was picked
+      // yet). Forward the real value through instead.
       if (selectedRole === 'worker') {
-        navigation.navigate('ServiceSelection', { userId, phone: null, email, name: prefillName, role: selectedRole, isNewUser });
+        navigation.navigate('ServiceSelection', { userId, phone, email, name: prefillName, role: selectedRole, isNewUser });
       } else {
-        navigation.navigate('CitySelection', { userId, phone: null, email, name: prefillName, role: selectedRole, isNewUser });
+        navigation.navigate('CitySelection', { userId, phone, email, name: prefillName, role: selectedRole, isNewUser });
       }
       setLoading(false);
     }, 150);

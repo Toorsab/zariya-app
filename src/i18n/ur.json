@@ -156,7 +156,7 @@
       "validEmail": "Sahi email address likhein",
       "validPhone": "Phone number 03 se shuru aur 11 digits ka hona chahiye",
       "enterPassword": "Password likhein",
-      "passwordTooShort": "Password kam az kam 6 characters ka hona chahiye",
+      "passwordTooShort": "Password kam az kam 8 characters ka hona chahiye",
       "enterPhone": "Phone number likhein",
       "enterCode": "6-digit code likhein",
       "enterName": "Naam likhein",
