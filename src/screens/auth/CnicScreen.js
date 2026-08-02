@@ -20,7 +20,7 @@ const CNIC_REGEX = /^\d{5}-\d{7}-\d$/;
 export default function CnicScreen({ route, navigation }) {
   const { t } = useTranslation();
   const { reportLoaded } = useScreenTracking('Cnic');
-  const { userId, phone, email, serviceType, name, age, city, isNewUser } = route.params || {};
+  const { userId, phone, email, serviceType, name, age, city, role, isNewUser } = route.params || {};
   const [cnic, setCnic] = useState('');
   const [cnicFront, setCnicFront] = useState(null);
   const [cnicBack, setCnicBack] = useState(null);
@@ -127,6 +127,7 @@ export default function CnicScreen({ route, navigation }) {
         phone,
         email,
         name,
+        role: role || 'worker',
         serviceType,
         age,
         city,
@@ -152,6 +153,7 @@ export default function CnicScreen({ route, navigation }) {
         phone,
         email,
         name,
+        role: role || 'worker',
         serviceType,
         age,
         city,

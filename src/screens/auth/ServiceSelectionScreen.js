@@ -3,9 +3,7 @@ import {
   View, StyleSheet, Alert,
   KeyboardAvoidingView, Platform, ScrollView
 } from 'react-native';
-import { useAuth } from '../../context';
 import { fetchServices } from '../../lib/services';
-import { getUserFriendlyMessage } from '../../utils/errors';
 import { Text, Card, Button, LoadingState, ErrorState, OptionCard } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
@@ -16,13 +14,12 @@ import { useScreenTracking } from '../../hooks/useScreenTracking';
 export default function ServiceSelectionScreen({ route, navigation }) {
   const { t } = useTranslation();
   const { reportLoaded } = useScreenTracking('ServiceSelection');
-  const { userId, phone, email, isNewUser } = route.params || {};
+  const { userId, phone, email, role, isNewUser } = route.params || {};
   const [services, setServices] = useState([]);
   const [serviceType, setServiceType] = useState('');
   const [loading, setLoading] = useState(false);
   const [dataLoading, setDataLoading] = useState(true);
   const [servicesError, setServicesError] = useState(false);
-  const { updateProfileStep } = useAuth();
 
   const loadServices = useCallback(async () => {
     try {
@@ -40,20 +37,12 @@ export default function ServiceSelectionScreen({ route, navigation }) {
     loadServices();
   }, [loadServices]);
 
-  const handleContinue = async () => {
+  const handleContinue = () => {
     if (!serviceType) {
       Alert.alert(t('common.appName'), t('auth.errors.selectService'));
       return;
     }
-    setLoading(true);
-    try {
-      await updateProfileStep(userId, { service_type: serviceType });
-      navigation.navigate('NameScreen', { userId, phone, email, serviceType, isNewUser });
-    } catch (e) {
-      Alert.alert(t('common.error'), getUserFriendlyMessage(e));
-    } finally {
-      setLoading(false);
-    }
+    navigation.navigate('NameScreen', { userId, phone, email, serviceType, role, isNewUser });
   };
 
   if (dataLoading) {

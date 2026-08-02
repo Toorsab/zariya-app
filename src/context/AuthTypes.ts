@@ -132,7 +132,6 @@ export interface OAuthAPI {
 export interface AuthContextValue extends CoreAuthAPI {
   signUp: (email: string, password: string, name: string, phone: string, role: 'customer' | 'worker', serviceType: string | undefined, city: string | undefined) => Promise<any>;
   signInWithPhone: (phone: string, password: string) => Promise<any>;
-  signInWithEmailOrPhone: (identifier: string, password: string) => Promise<any>;
   signInWithGoogle: () => Promise<OAuthResult>;
   signInWithFacebook: () => Promise<OAuthResult>;
   sendEmailOtp: (email: string) => Promise<string>;

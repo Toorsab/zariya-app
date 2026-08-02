@@ -15,41 +15,37 @@ import { useTranslation } from '../../i18n';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 // Same "03XXXXXXXXX" phone validation used everywhere else in the app
-// (RegisterScreen, VerificationScreen). Anything with "@" is treated as
-// email; otherwise we validate it as a Pakistani mobile number.
+// (PhoneEntryScreen, VerificationScreen). Login is phone-only now — no
+// email identifier — same as signup.
 const PHONE_REGEX = /^03\d{9}$/;
 
 export default function LoginScreen({ navigation }) {
   const { t } = useTranslation();
   const { reportLoaded } = useScreenTracking('Login');
-  const [identifier, setIdentifier] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [fbLoading, setFbLoading] = useState(false);
   const {
-    signInWithEmailOrPhone, signInWithGoogle, signInWithFacebook,
+    signInWithPhone, signInWithGoogle, signInWithFacebook,
   } = useAuth();
 
-  const trimmed = identifier.trim();
-  const isEmail = trimmed.includes('@');
+  const trimmed = phone.trim();
   const anyLoading = loading || googleLoading || fbLoading;
 
   const handleSubmit = async () => {
     if (!trimmed) {
-      Alert.alert(t('common.appName'), t('auth.errors.enterEmailOrPhone')); return;
+      Alert.alert(t('common.appName'), t('auth.errors.enterPhone')); return;
     }
-    if (isEmail && !/^\S+@\S+\.\S+$/.test(trimmed)) {
-      Alert.alert(t('common.appName'), t('auth.errors.validEmail')); return;
-    }
-    if (!isEmail && !PHONE_REGEX.test(trimmed)) {
+    if (!PHONE_REGEX.test(trimmed)) {
       Alert.alert(t('common.appName'), t('auth.errors.validPhone')); return;
     }
     if (!password) {
       Alert.alert(t('common.appName'), t('auth.errors.enterPassword')); return;
     }
     setLoading(true);
-    try { await signInWithEmailOrPhone(trimmed, password); }
+    try { await signInWithPhone(trimmed, password); }
     catch (error) { Alert.alert(t('auth.errors.loginFailed'), getUserFriendlyMessage(error)); }
     finally { setLoading(false); }
   };
@@ -147,30 +143,24 @@ export default function LoginScreen({ navigation }) {
             <View style={styles.dividerLine} />
           </View>
 
-          {/* ── Unified Email / Phone Input ─────────────────────────────── */}
-          <Text variant="label" style={styles.label}>{t('auth.emailOrPhoneLabel')}</Text>
+          {/* ── Phone Input ──────────────────────────────────────────────── */}
+          <Text variant="label" style={styles.label}>{t('auth.phoneLabel')}</Text>
           <TextInput
             style={styles.input}
-            placeholder={t('auth.emailOrPhonePlaceholder')}
-            value={identifier}
-            onChangeText={setIdentifier}
-            autoCapitalize="none"
-            keyboardType="email-address"
+            placeholder={t('auth.phonePlaceholder')}
+            value={phone}
+            onChangeText={setPhone}
+            keyboardType="phone-pad"
+            maxLength={11}
             placeholderTextColor={colors.text.muted}
           />
 
-          {/* Password shown for both email and phone now — both are
-              password-based login. (Email accounts created before this
-              change, if any, won't have a password; there were none in
-              production as of this change.) */}
-          {trimmed.length > 0 && (
-            <PasswordField
-              label={t('auth.passwordLabel')}
-              placeholder="••••••••"
-              value={password}
-              onChangeText={setPassword}
-            />
-          )}
+          <PasswordField
+            label={t('auth.passwordLabel')}
+            placeholder="••••••••"
+            value={password}
+            onChangeText={setPassword}
+          />
 
           <Button loading={loading} disabled={anyLoading} onPress={handleSubmit} style={styles.submitBtn}>
             {t('auth.loginButton')}

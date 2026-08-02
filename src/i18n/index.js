@@ -53,6 +53,16 @@ export function t(keyPath, locale = DEFAULT_LOCALE, params = {}) {
   const translations = loadTranslations(locale);
   let translation = getNestedTranslation(translations, keyPath);
 
+  // BUG FIX: 'en' has no real content yet (translations = {} above), so on
+  // any device whose language is set to English, every single t() call
+  // used to fall straight through to "translation = keyPath" below —
+  // which is exactly why raw strings like "auth.loginTitle" were showing
+  // up on screen instead of actual text. Fall back to the default locale
+  // (which has real content) before giving up and showing the raw key.
+  if (!translation && locale !== DEFAULT_LOCALE) {
+    translation = getNestedTranslation(loadTranslations(DEFAULT_LOCALE), keyPath);
+  }
+
   // Fallback to key if translation not found
   if (!translation) {
     console.warn(`[i18n] Missing translation for key: ${keyPath} (locale: ${locale})`);

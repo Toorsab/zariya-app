@@ -28,9 +28,19 @@ export default function DeclineReasonModal({ visible, onClose, booking, onDeclin
   const confirmDecline = async () => {
     if (!selectedReason || !booking?.id) return;
     setLoading(true);
+    // BUG FIX: this used to overwrite `description` entirely with
+    // "DECLINE: <reason>", destroying whatever the customer originally
+    // wrote (address notes, job details, etc.) with no way to recover it.
+    // Append the decline note to the existing description instead —
+    // matches what CancelBookingModal does with cancellation_reason
+    // (a separate note, original content preserved).
+    const existingDescription = (booking.description || '').trim();
+    const newDescription = existingDescription
+      ? `${existingDescription}\n[DECLINE: ${selectedReason}]`
+      : `[DECLINE: ${selectedReason}]`;
     const { data: updated, error } = await supabase
       .from('bookings')
-      .update({ status: 'cancelled', description: 'DECLINE: ' + selectedReason })
+      .update({ status: 'cancelled', description: newDescription })
       .eq('id', booking.id)
       .in('status', CANCELLABLE_STATUSES)
       .select('id');

@@ -12,10 +12,9 @@
 //     worker when a scheduled/future booking's time is approaching
 //   - a pg_cron batch broadcast (progress_booking_offer_batches) → notify
 //     every worker in a freshly-offered batch (type: "booking_offer")
-//   - a pg_cron movement check (check_booking_movement_progress) → notify
-//     the worker at 30 min (type: "movement_reminder") and both parties at
-//     60 min (type: "worker_removed_no_movement") if an accepted booking
-//     shows no status progress
+//   (the old 30/60-min "worker didn't move" reminder/auto-reset cron was
+//   removed — see migration 20260801120000_remove_worker_movement_auto_reset.sql
+//   — customers now cancel + dispute manually instead)
 //
 // Expected request body (sent by the trigger via pg_net / http extension):
 //   {
@@ -231,57 +230,15 @@ serve(async (req) => {
       return new Response(JSON.stringify({ sent: sentCount, of: workerIds.length }), { status: 200 });
     }
 
-    // ── Worker accepted but hasn't moved to on_the_way within 30 min ──
-    if (type === "movement_reminder") {
-      if (!record?.id || !record?.worker_id) {
-        return new Response(JSON.stringify({ skipped: true, reason: "Incomplete booking record" }), { status: 200 });
-      }
-      const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
-      const { data: workerProfile } = await sb.from("profiles").select("push_token").eq("id", record.worker_id).single();
-      const workerToken = workerProfile?.push_token ?? null;
-      if (workerToken) {
-        await sendExpoPush(
-          workerToken,
-          "⏰ Yaad Dahani",
-          "Aapne yeh kaam accept kiya tha — status update karein (Rawana Hue) taake customer ko pata chale",
-          { booking_id: record.id, screen: "Requests" }
-        );
-      }
-      return new Response(JSON.stringify({ sent: !!workerToken }), { status: 200 });
-    }
-
-    // ── Worker still hasn't moved 30 min after the reminder — removed
-    //    from the job, fresh batch about to go out to other workers ──
-    if (type === "worker_removed_no_movement") {
-      if (!record?.id) {
-        return new Response(JSON.stringify({ skipped: true, reason: "Incomplete booking record" }), { status: 200 });
-      }
-      const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
-
-      if (record.worker_id) {
-        const { data: workerProfile } = await sb.from("profiles").select("push_token").eq("id", record.worker_id).single();
-        if (workerProfile?.push_token) {
-          await sendExpoPush(
-            workerProfile.push_token,
-            "❌ Job Hata Di Gayi",
-            "Kaafi dair tak koi progress nahi hui, is liye yeh job aap se hata di gayi hai",
-            { booking_id: record.id, screen: "Requests" }
-          );
-        }
-      }
-      if (record.customer_id) {
-        const { data: customerProfile } = await sb.from("profiles").select("push_token").eq("id", record.customer_id).single();
-        if (customerProfile?.push_token) {
-          await sendExpoPush(
-            customerProfile.push_token,
-            "🔄 Naya Worker Dhoonda Ja Raha Hai",
-            "Pehle wale worker se koi response nahi mila — hum aap ke liye doosra worker dhoond rahe hain",
-            { booking_id: record.id, screen: "Bookings" }
-          );
-        }
-      }
-      return new Response(JSON.stringify({ ok: true }), { status: 200 });
-    }
+    // NOTE: the "worker accepted but didn't move" reminder (30 min) and
+    // auto-reset-to-pending (60 min) notification types used to be handled
+    // here. That whole feature (cron job + status auto-reset) was removed
+    // per product decision — see migration
+    // 20260801120000_remove_worker_movement_auto_reset.sql. If a worker
+    // never moves, the customer cancels manually and can file a dispute;
+    // nothing pushes those notification types anymore, so the handlers for
+    // "movement_reminder" / "worker_removed_no_movement" were deleted along
+    // with them rather than left as unreachable dead code.
 
     if (!record?.id) {
       return new Response(JSON.stringify({ skipped: true, reason: "No booking record" }), { status: 200 });
@@ -348,9 +305,15 @@ serve(async (req) => {
       const customerStatuses = ["accepted", "on_the_way", "arrived", "in_progress", "completed", "cancelled", "unmatched"];
       if (customerStatuses.includes(newStatus) && record.customer_id) {
         const customerToken = await getToken(record.customer_id);
-        // "unmatched" has no worker yet — don't try to look up a worker
-        // name for the notification body in that case.
-        const workerName = newStatus === "unmatched" ? null : await getName(record.worker_id);
+        // "unmatched" has no worker yet, and a "cancelled" pending booking
+        // may also have no worker assigned — don't try to look up a worker
+        // name for the notification body in either case (BUG FIX:
+        // previously this always called getName(record.worker_id), which
+        // ran a wasted/invalid lookup and fell back to a generic "User"
+        // label when worker_id was null).
+        const workerName = (newStatus === "unmatched" || !record.worker_id)
+          ? null
+          : await getName(record.worker_id);
         if (customerToken) {
           await sendExpoPush(
             customerToken,

@@ -3,8 +3,6 @@ import {
   View, TextInput, TouchableOpacity,
   StyleSheet, Alert, KeyboardAvoidingView, Platform, ScrollView
 } from 'react-native';
-import { useAuth } from '../../context';
-import { getUserFriendlyMessage } from '../../utils/errors';
 import { Text, Card, Button } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
@@ -15,12 +13,11 @@ import { useScreenTracking } from '../../hooks/useScreenTracking';
 export default function NameScreen({ route, navigation }) {
   const { t } = useTranslation();
   const { reportLoaded } = useScreenTracking('Name');
-  const { userId, phone, email, serviceType, isNewUser } = route.params || {};
+  const { userId, phone, email, serviceType, role, isNewUser } = route.params || {};
   const [name, setName] = useState(route.params?.name || '');
   const [loading, setLoading] = useState(false);
-  const { updateProfileStep } = useAuth();
 
-  const handleContinue = async () => {
+  const handleContinue = () => {
     const trimmed = name.trim();
     if (!trimmed) {
       Alert.alert(t('common.appName'), t('auth.errors.enterName'));
@@ -30,15 +27,7 @@ export default function NameScreen({ route, navigation }) {
       Alert.alert(t('common.appName'), t('auth.errors.validName'));
       return;
     }
-    setLoading(true);
-    try {
-      await updateProfileStep(userId, { name: trimmed });
-      navigation.navigate('AgeScreen', { userId, phone, email, serviceType, name: trimmed, isNewUser });
-    } catch (e) {
-      Alert.alert(t('common.error'), getUserFriendlyMessage(e));
-    } finally {
-      setLoading(false);
-    }
+    navigation.navigate('AgeScreen', { userId, phone, email, serviceType, name: trimmed, role, isNewUser });
   };
 
   return (

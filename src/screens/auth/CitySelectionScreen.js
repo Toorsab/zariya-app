@@ -1,12 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  View, StyleSheet, Alert,
+  View, StyleSheet, Alert, TouchableOpacity,
   KeyboardAvoidingView, Platform, ScrollView
 } from 'react-native';
-import { useAuth } from '../../context';
 import { fetchPlatformSettings, getEnabledCities } from '../../lib/settings';
-import { getUserFriendlyMessage } from '../../utils/errors';
-import { Card, Button, LoadingState, ErrorState, OptionCard } from '../../components/ui';
+import { Text, Card, Button, LoadingState, ErrorState, OptionCard } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
@@ -36,31 +34,21 @@ export default function CitySelectionScreen({ route, navigation }) {
     }
   }, []);
 
-  const { updateProfileStep } = useAuth();
-
   useEffect(() => {
     loadSettings();
   }, [loadSettings]);
 
   const isWorker = role === 'worker';
 
-  const handleContinue = async () => {
+  const handleContinue = () => {
     if (!city) {
       Alert.alert(t('common.appName'), t('auth.errors.selectCity'));
       return;
     }
-    setLoading(true);
-    try {
-      await updateProfileStep(userId, { city });
-      if (isWorker) {
-        navigation.navigate('CnicScreen', { userId, phone, email, serviceType, name, age, city, isNewUser });
-      } else {
-        navigation.navigate('CompleteProfileCustomer', { userId, phone, email, name, city, isNewUser });
-      }
-    } catch (e) {
-      Alert.alert(t('common.error'), getUserFriendlyMessage(e));
-    } finally {
-      setLoading(false);
+    if (isWorker) {
+      navigation.navigate('CnicScreen', { userId, phone, email, serviceType, name, age, city, role, isNewUser });
+    } else {
+      navigation.navigate('CompleteProfileCustomer', { userId, phone, email, name, city, role, isNewUser });
     }
   };
 

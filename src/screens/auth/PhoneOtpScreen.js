@@ -5,6 +5,8 @@ import {
   KeyboardAvoidingView, Platform, ScrollView
 } from 'react-native';
 import { useAuth } from '../../context';
+import { supabase } from '../../lib/supabase';
+import { logSupabaseError } from '../../utils/errors';
 import { getUserFriendlyMessage } from '../../utils/errors';
 import { Text, Card, Button } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
@@ -13,14 +15,17 @@ import { colors, spacing, radii } from '../../theme/tokens';
 import { useTranslation } from '../../i18n';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
 
+// Signup-only screen — login never routes here (LoginScreen is phone +
+// password straight to signInWithPhone, no OTP step). OTP is only ever
+// asked once, the first time an account is created.
 export default function PhoneOtpScreen({ route, navigation }) {
   const { t } = useTranslation();
   const { reportLoaded } = useScreenTracking('PhoneOtp', { flow: 'signup' });
-  const { phone, flow = 'signup', role, userId: existingUserId } = route.params || {};
+  const { phone, password, role } = route.params || {};
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
-  const { verifyPhoneOtp, signInWithPhone, sendPhoneOtp } = useAuth();
+  const { verifyPhoneOtp, sendPhoneOtp } = useAuth();
 
   const handleVerify = async () => {
     const trimmed = code.trim();
@@ -30,59 +35,56 @@ export default function PhoneOtpScreen({ route, navigation }) {
     }
     setLoading(true);
     try {
-      if (flow === 'login') {
-        // For login, use phone + password (password is the OTP in this case)
-        // Actually, for login we should verify the OTP and sign in
-        const result = await verifyPhoneOtp(phone, trimmed);
-        if (result.success && !result.needsProfile) {
-          // Already has profile, RootNavigation will handle routing
-          return;
+      const result = await verifyPhoneOtp(phone, trimmed);
+
+      // Save the password chosen on PhoneEntryScreen onto the freshly
+      // verified auth user — this is what lets the same phone number +
+      // password log back in later without another OTP (signInWithPhone
+      // in context/index.tsx). Verifying the OTP already established a
+      // session for this user, so updateUser can set it directly.
+      if (password) {
+        const { error: pwError } = await supabase.auth.updateUser({ password });
+        if (pwError) {
+          logSupabaseError(pwError, 'PhoneOtpScreen: setting signup password');
+          // Not fatal to the signup flow itself — surface it, but still
+          // let the user continue completing their profile. They can set
+          // a password later from their profile if this failed.
+          Alert.alert(t('common.error'), getUserFriendlyMessage(pwError));
         }
-        // New user from login flow - shouldn't happen but handle
-        if (result.needsProfile) {
-          navigation.navigate('ServiceSelection', {
-            userId: result.userId,
-            phone: result.phone,
-            email: result.email,
-            isNewUser: true
-          });
-        }
-      } else {
-        // Signup flow
-        const result = await verifyPhoneOtp(phone, trimmed);
-        if (result.success && !result.needsProfile) {
-          // Existing user - RootNavigation handles routing
-          return;
-        }
-        if (result.needsProfile) {
-          // New user - go to service selection (worker) or city selection (customer)
-          // We need to know the role. If not provided, ask for it.
-          if (role) {
-            if (role === 'worker') {
-              navigation.navigate('ServiceSelection', {
-                userId: result.userId,
-                phone: result.phone,
-                email: result.email,
-                isNewUser: true
-              });
-            } else {
-              navigation.navigate('CitySelection', {
-                userId: result.userId,
-                phone: result.phone,
-                email: result.email,
-                role: 'customer',
-                isNewUser: true
-              });
-            }
-          } else {
-            // No role selected yet - go to role selection
-            navigation.navigate('RoleSelection', {
+      }
+
+      if (result.success && !result.needsProfile) {
+        // Existing user - RootNavigation handles routing
+        return;
+      }
+      if (result.needsProfile) {
+        // New user - go to service selection (worker) or city selection (customer)
+        // We need to know the role. If not provided, ask for it.
+        if (role) {
+          if (role === 'worker') {
+            navigation.navigate('ServiceSelection', {
               userId: result.userId,
               phone: result.phone,
               email: result.email,
               isNewUser: true
             });
+          } else {
+            navigation.navigate('CitySelection', {
+              userId: result.userId,
+              phone: result.phone,
+              email: result.email,
+              role: 'customer',
+              isNewUser: true
+            });
           }
+        } else {
+          // No role selected yet - go to role selection
+          navigation.navigate('RoleSelection', {
+            userId: result.userId,
+            phone: result.phone,
+            email: result.email,
+            isNewUser: true
+          });
         }
       }
     } catch (error) {

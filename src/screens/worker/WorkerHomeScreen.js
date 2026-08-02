@@ -22,7 +22,6 @@ import VerificationStatusBanner from '../../components/worker/VerificationStatus
 import WorkerJobCard from '../../components/worker/WorkerJobCard';
 import OfferedJobCard from '../../components/worker/OfferedJobCard';
 import ActiveJobLocationTracker from '../../components/worker/ActiveJobLocationTracker';
-import BookingTimerManager from '../../components/worker/BookingTimerManager';
 import { track } from '../../utils/profiling';
 import { WORKER_TRACKING_STATUSES } from '../../lib/bookingStatuses';
 
@@ -86,10 +85,8 @@ function WorkerHomeScreen({ navigation }) {
     isMountedRef.current = true;
     return () => { isMountedRef.current = false; };
   }, []);
-  const [expiryToast, setExpiryToast] = useState(null);
   const [services, setServices] = useState([]);
   const [unreadCounts, setUnreadCounts] = useState({}); // { [bookingId]: count }
-  const [jobTimeoutSeconds, setJobTimeoutSeconds] = useState(3 * 60); // default 3 min
   const [platformSettings, setPlatformSettings] = useState({});
 
   // Derived constants from platform settings
@@ -226,16 +223,12 @@ function WorkerHomeScreen({ navigation }) {
 
   useEffect(() => {
     fetchServices().then(setServices);
-    // Force refresh — timer setting must always come from DB directly,
-    // never from cache. Admin can change it anytime and it should take
-    // effect on the worker's next app open, not after cache expires.
+    // Force refresh — settings must always come from DB directly, never
+    // from cache. Admin can change them anytime and it should take effect
+    // on the worker's next app open, not after cache expires.
     fetchPlatformSettings(true)
-      .then(s => {
-        const mins = parseFloat(s.job_request_expiry_mins || '3');
-        setJobTimeoutSeconds(Math.round(mins * 60));
-        setPlatformSettings(s);
-      })
-      .catch(() => {}); // keep default on error
+      .then(s => setPlatformSettings(s))
+      .catch(() => {}); // keep defaults on error
     fetchBookings();
   }, [fetchBookings]);
 
@@ -423,22 +416,12 @@ function WorkerHomeScreen({ navigation }) {
 
   const hasActiveJob = bookings.some(b => WORKER_TRACKING_STATUSES.includes(b.status));
 
-  const handleExpiryToast = (bookingId, actuallyExpired) => {
-    if (actuallyExpired) setExpiryToast('Request expire ho gayi');
-  };
-
   return (
     <View style={styles.container}>
       <OfflineBanner />
 
       {/* Isolated GPS tracker - only re-renders itself on location ticks */}
       <ActiveJobLocationTracker profile={profile} hasActiveJob={hasActiveJob} />
-
-      {expiryToast && (
-        <View style={styles.toast} pointerEvents="none">
-          <Text style={{ color: colors.text.inverse, fontWeight: '700', fontSize: 13 }}>{expiryToast}</Text>
-        </View>
-      )}
 
       <WorkerHeader
         name={profile?.name}
@@ -480,7 +463,7 @@ function WorkerHomeScreen({ navigation }) {
       ))}
 
       <View style={styles.section}>
-        <Text variant="h3">Incoming Requests</Text>
+        <Text variant="h3">Meri Jobs</Text>
         <View style={styles.countBadge}>
           <Text style={{ color: colors.text.inverse, fontSize: 12, fontWeight: '700' }}>{bookings.length}</Text>
         </View>
@@ -491,63 +474,54 @@ function WorkerHomeScreen({ navigation }) {
       ) : error ? (
         <ErrorState fullScreen={false} message={error} onRetry={() => { setError(null); fetchBookings(); }} />
       ) : bookings.length === 0 ? (
-        <EmptyState fullScreen={false} icon="📭" title="Koi request nahi abhi" desc="Online raho — request aayegi" />
+        <EmptyState fullScreen={false} icon="📭" title="Koi job nahi abhi" desc="Online raho — offer aayegi" />
       ) : (
-        <BookingTimerManager
-          bookings={bookings}
-          jobTimeoutSeconds={jobTimeoutSeconds}
-          onExpire={handleExpiryToast}
-        >
-          {({ remainingSeconds }) => (
-            <FlatList
-              data={bookings}
-              keyExtractor={item => item.id}
-              contentContainerStyle={{ padding: spacing.lg }}
-              removeClippedSubviews
-              initialNumToRender={10}
-              maxToRenderPerBatch={10}
-              windowSize={5}
-              refreshControl={
-                <RefreshControl
-                  refreshing={refreshing}
-                  onRefresh={handleRefresh}
-                  tintColor={colors.brand.default}
-                  colors={[colors.brand.default]}
-                />
-              }
-              renderItem={({ item }) => {
-                const next = NEXT_STATUS[item.status];
-                const queued = isQueuedForLater(item);
-                return (
-                  <WorkerJobCard
-                    item={item}
-                    queued={queued}
-                    next={next}
-                    remainingSeconds={remainingSeconds[item.id]}
-                    unreadCount={unreadCounts[item.id]}
-                    formatScheduledWhen={formatScheduledWhen}
-                    onAccept={() => updateStatus(item, next.next)}
-                    onChatPress={() => navigation.navigate('Chat', {
-                      bookingId: item.id,
-                      otherName: item.customer?.name || 'Customer',
-                      otherId: item.customer_id,
-                      status: item.status,
-                      serviceType: item.service_type,
-                    })}
-                    onMapPress={() => navigation.navigate('WorkerNavigationMap', {
-                      customerName: item.customer?.name || 'Customer',
-                      destLat: item.address_lat ?? null,
-                      destLng: item.address_lng ?? null,
-                      address: item.address,
-                    })}
-                    onReject={() => setDeclineBooking(item)}
-                    onDispute={() => setDisputeBooking(item)}
-                  />
-                );
-              }}
+        <FlatList
+          data={bookings}
+          keyExtractor={item => item.id}
+          contentContainerStyle={{ padding: spacing.lg }}
+          removeClippedSubviews
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
+          windowSize={5}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={colors.brand.default}
+              colors={[colors.brand.default]}
             />
-          )}
-        </BookingTimerManager>
+          }
+          renderItem={({ item }) => {
+            const next = NEXT_STATUS[item.status];
+            const queued = isQueuedForLater(item);
+            return (
+              <WorkerJobCard
+                item={item}
+                queued={queued}
+                next={next}
+                unreadCount={unreadCounts[item.id]}
+                formatScheduledWhen={formatScheduledWhen}
+                onAccept={() => updateStatus(item, next.next)}
+                onChatPress={() => navigation.navigate('Chat', {
+                  bookingId: item.id,
+                  otherName: item.customer?.name || 'Customer',
+                  otherId: item.customer_id,
+                  status: item.status,
+                  serviceType: item.service_type,
+                })}
+                onMapPress={() => navigation.navigate('WorkerNavigationMap', {
+                  customerName: item.customer?.name || 'Customer',
+                  destLat: item.address_lat ?? null,
+                  destLng: item.address_lng ?? null,
+                  address: item.address,
+                })}
+                onReject={() => setDeclineBooking(item)}
+                onDispute={() => setDisputeBooking(item)}
+              />
+            );
+          }}
+        />
       )}
 
       <DisputeModal
@@ -574,11 +548,5 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface.background },
   section: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, marginBottom: spacing.xs },
   countBadge: { backgroundColor: colors.brand.default, borderRadius: 10, paddingHorizontal: spacing.sm, paddingVertical: 2 },
-  toast: {
-    position: 'absolute', top: 55, left: spacing.lg, right: spacing.lg, zIndex: 999,
-    backgroundColor: colors.surface.dark, borderRadius: 12, paddingVertical: spacing.md, paddingHorizontal: spacing.lg,
-    alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2, shadowRadius: 8, elevation: 6,
-  },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', marginTop: 60 },
 });

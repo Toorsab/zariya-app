@@ -31,6 +31,8 @@ export function useOfflineMutation<TData, TVariables, TContext = unknown>(
 ) {
   const queryClient = useQueryClient();
   const isConnected = useNetworkStatus();
+  const isConnectedRef = useRef(isConnected);
+  useEffect(() => { isConnectedRef.current = isConnected; }, [isConnected]);
   const queueRef = useRef<QueuedMutation[]>([]);
   const processingRef = useRef(false);
 
@@ -94,9 +96,28 @@ export function useOfflineMutation<TData, TVariables, TContext = unknown>(
     [mutationKey, persistQueue]
   );
 
+  // BUG FIX: onMutate (below) queues the mutation and returns an optimistic
+  // context when offline, but useMutation always calls mutationFn
+  // regardless of what onMutate did — so the real network request used to
+  // fire anyway while offline (guaranteed to fail, surfacing a spurious
+  // error to the caller) and then fire AGAIN later from processQueue once
+  // back online, double-submitting the same action. This wrapper makes the
+  // "offline = queue only, no network call" contract actually hold: when
+  // offline it resolves immediately without touching the network at all,
+  // leaving the real call to processQueue exclusively.
+  const wrappedMutationFn = useCallback(
+    async (variables: TVariables): Promise<TData> => {
+      if (!isConnectedRef.current) {
+        return undefined as unknown as TData;
+      }
+      return mutationFn(variables);
+    },
+    [mutationFn]
+  );
+
   return useMutation({
     mutationKey,
-    mutationFn,
+    mutationFn: wrappedMutationFn,
     onMutate: async (variables) => {
       if (!isConnected) {
         // Offline: queue for later and return optimistic context

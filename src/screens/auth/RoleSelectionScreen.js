@@ -3,7 +3,6 @@ import {
   View, StyleSheet, Alert,
   KeyboardAvoidingView, Platform, ScrollView
 } from 'react-native';
-import { useAuth } from '../../context';
 import { Text, Card, Button, OptionCard } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
@@ -17,26 +16,22 @@ export default function RoleSelectionScreen({ route, navigation }) {
   const { userId, name: prefillName, email, provider, isNewUser } = route.params || {};
   const [role, setRole] = useState(null);
   const [loading, setLoading] = useState(false);
-  const { createProfileStep } = useAuth();
 
-  const handleRoleSelect = async (selectedRole) => {
+  const handleRoleSelect = (selectedRole) => {
     setRole(selectedRole);
     setLoading(true);
-    try {
-      await createProfileStep(userId, { role: selectedRole });
-      // Small delay for visual feedback
-      setTimeout(() => {
-        if (selectedRole === 'worker') {
-          navigation.navigate('ServiceSelection', { userId, phone: null, email, name: prefillName, isNewUser });
-        } else {
-          navigation.navigate('CitySelection', { userId, phone: null, email, name: prefillName, role: 'customer', isNewUser });
-        }
-        setLoading(false);
-      }, 150);
-    } catch (e) {
+    // Small delay for visual feedback. No DB write here — the profile row
+    // is created once, at the final step of each flow (CnicScreen for
+    // worker, CompleteProfileCustomer for customer). Role is carried
+    // forward through navigation params from here on for both branches.
+    setTimeout(() => {
+      if (selectedRole === 'worker') {
+        navigation.navigate('ServiceSelection', { userId, phone: null, email, name: prefillName, role: selectedRole, isNewUser });
+      } else {
+        navigation.navigate('CitySelection', { userId, phone: null, email, name: prefillName, role: selectedRole, isNewUser });
+      }
       setLoading(false);
-      Alert.alert(t('common.error'), e?.message || t('common.error'));
-    }
+    }, 150);
   };
 
   return (
