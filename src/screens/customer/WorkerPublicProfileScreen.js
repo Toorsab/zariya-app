@@ -18,7 +18,7 @@ function formatDate(dateStr) {
 }
 
 export default function WorkerPublicProfileScreen({ route, navigation }) {
-  const { worker: initialWorker, selectedSubServices, startAtStep } = route.params;
+  const { worker: initialWorker, selectedSubServices, startAtStep } = route.params || {};
   const { reportLoaded } = useScreenTracking('WorkerPublicProfile', { worker_id: initialWorker?.id });
   const [worker, setWorker] = useState(initialWorker);
   const [reviews, setReviews] = useState([]);
@@ -28,6 +28,7 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
   const [services, setServices] = useState([]);
 
   const loadFullProfile = useCallback(async () => {
+    if (!initialWorker?.id) return;
     setError(null);
     try {
       // Fetch full profile
@@ -71,12 +72,17 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
     } finally {
       setLoading(false);
     }
-  }, [initialWorker.id]);
+  }, [initialWorker?.id]);
 
   useEffect(() => {
+    if (!initialWorker?.id) {
+      Alert.alert('Error', 'Worker ki tafseel nahi mili.');
+      navigation.goBack();
+      return;
+    }
     fetchServices().then(setServices);
     loadFullProfile();
-  }, [loadFullProfile]);
+  }, [loadFullProfile, initialWorker?.id, navigation]);
 
   const meta = getServiceMeta(services, worker?.service_type);
   const avgRating = reviews.length > 0

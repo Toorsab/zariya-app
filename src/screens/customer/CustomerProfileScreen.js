@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View, TouchableOpacity, TextInput,
   Alert, ScrollView, ActivityIndicator, Switch, Linking,
@@ -47,9 +47,22 @@ export default function CustomerProfileScreen() {
   const [newPass2, setNewPass2] = useState('');
   const [passLoading, setPassLoading] = useState(false);
 
+  const isMountedRef = useRef(true);
+  const messageTimeoutRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      isMountedRef.current = false;
+      if (messageTimeoutRef.current) clearTimeout(messageTimeoutRef.current);
+    };
+  }, []);
+
   const showTemporaryMessage = (setter, message) => {
+    if (messageTimeoutRef.current) clearTimeout(messageTimeoutRef.current);
     setter(message);
-    setTimeout(() => setter(''), 3000);
+    messageTimeoutRef.current = setTimeout(() => {
+      if (isMountedRef.current) setter('');
+    }, 3000);
   };
 
   useEffect(() => {

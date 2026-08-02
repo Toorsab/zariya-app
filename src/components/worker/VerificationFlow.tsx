@@ -192,7 +192,7 @@ export default function VerificationFlow({
   }, []);
 
   // Step validation
-  const canProceedStep1 = cnic.length >= 15 && !!cnicFrontUrl && !!cnicBackUrl;
+  const canProceedStep1 = CNIC_REGEX.test(cnic) && !!cnicFrontUrl && !!cnicBackUrl;
   const canProceedStep2 = phoneNumber.length >= 10;
   const canProceedStep3 = !!experience;
   const canProceedStep4 = !!selfieUrl && !selfieUploading;

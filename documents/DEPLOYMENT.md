@@ -143,8 +143,11 @@ eas build --profile production --platform android       # Play Store .aab
 - JS-only changes (the `.catch()` fix, isMounted guards from this session) —
   a dev build already on a test device can pick these up via `expo start`
   without a new EAS build.
-- Anything native-adjacent (Mapbox/Agora version, `app.json` plugins,
-  `google-services.json`) — always needs a fresh EAS build.
+- Anything native-adjacent (Mapbox/Agora version, `app.config.js` plugins,
+  `google-services.json`) — always needs a fresh EAS build. Note: `app.json`
+  was replaced with `app.config.js` (dynamic config) so the Mapbox secret
+  download token can be read from `MAPBOX_DOWNLOAD_TOKEN` env / EAS secret
+  instead of being committed in plaintext.
 - Everything from this session was JS/SQL only — no native changes — but
   build one anyway before wider distribution since several fixes landed
   (isMounted, `.catch()`) and haven't been through a real device test yet.

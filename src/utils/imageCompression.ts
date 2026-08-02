@@ -1,4 +1,16 @@
+import { Image } from 'react-native';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
+
+/** Reads the original pixel dimensions of a local image URI. */
+function getImageSize(uri: string): Promise<{ width: number; height: number }> {
+  return new Promise((resolve, reject) => {
+    Image.getSize(
+      uri,
+      (width, height) => resolve({ width, height }),
+      (error) => reject(error)
+    );
+  });
+}
 
 export interface CompressionOptions {
   maxWidth?: number;
@@ -29,15 +41,33 @@ export async function compressImage(
     format = SaveFormat.JPEG,
   } = options;
 
-  const result = await manipulateAsync(
-    uri,
-    [{ resize: { width: maxWidth, height: maxHeight } }],
-    {
-      compress: quality,
-      format,
-      base64: false,
+  // Passing BOTH width and height to `resize` forces the image to those
+  // exact dimensions, distorting it whenever the original aspect ratio
+  // isn't already square (e.g. a 4:3 CNIC photo squished into 1920x1920).
+  // To preserve aspect ratio we compute a single target width that scales
+  // the image to fit within the maxWidth x maxHeight box, and pass only
+  // that width to `resize` — expo-image-manipulator scales height to match
+  // automatically when only one dimension is provided.
+  const actions: { resize: { width: number } }[] = [];
+  try {
+    const { width: origWidth, height: origHeight } = await getImageSize(uri);
+    if (origWidth > 0 && origHeight > 0) {
+      const scale = Math.min(maxWidth / origWidth, maxHeight / origHeight, 1);
+      if (scale < 1) {
+        actions.push({ resize: { width: Math.round(origWidth * scale) } });
+      }
     }
-  );
+  } catch {
+    // Couldn't read original dimensions — fall back to capping width only,
+    // which still preserves aspect ratio (just without the height cap).
+    actions.push({ resize: { width: maxWidth } });
+  }
+
+  const result = await manipulateAsync(uri, actions, {
+    compress: quality,
+    format,
+    base64: false,
+  });
 
   // Get file size (optional, for debugging)
   let size = 0;
