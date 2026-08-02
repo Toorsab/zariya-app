@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useCallback, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { logSupabaseError } from '../utils/errors';
+import { toE164 } from '../utils/phone';
 import type { PhoneAuthAPI, PhoneOtpResult, EmailOtpResult } from './AuthTypes';
 import { useCoreAuth } from './AuthProvider';
 
@@ -12,11 +13,9 @@ export const PhoneAuthProvider = ({ children }: { children: React.ReactNode }) =
 
   const sendPhoneOtp = useCallback(async (phone: string): Promise<string> => {
     const trimmed = (phone || '').trim();
-    if (!/^03\d{9}$/.test(trimmed)) {
-      throw new Error('Phone number 03 se shuru aur 11 digits ka hona chahiye');
-    }
+    const e164 = toE164(trimmed); // throws the friendly validation error itself
     const { error } = await supabase.auth.signInWithOtp({
-      phone: trimmed,
+      phone: e164,
       options: { shouldCreateUser: true },
     });
     if (error) throw error;
@@ -25,8 +24,9 @@ export const PhoneAuthProvider = ({ children }: { children: React.ReactNode }) =
 
   const verifyPhoneOtp = useCallback(async (phone: string, token: string): Promise<PhoneOtpResult> => {
     const trimmed = (phone || '').trim();
+    const e164 = toE164(trimmed);
     const { data, error } = await supabase.auth.verifyOtp({
-      phone: trimmed,
+      phone: e164,
       token: (token || '').trim(),
       type: 'sms',
     });

@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useMemo, ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { logSupabaseError } from '../utils/errors';
+import { toE164 } from '../utils/phone';
 import { AuthProvider, useCoreAuth } from './AuthProvider';
 import { PhoneAuthProvider, usePhoneAuth } from './PhoneAuthProvider';
 import { ProfileProvider, useProfile } from './ProfileProvider';
@@ -39,7 +40,8 @@ const LegacyAuthProvider = ({ children }: { children: ReactNode }) => {
   // OTP is verified) — login itself never needs an OTP.
   const signInWithPhone = async (phone: string, password: string) => {
     const trimmed = (phone || '').trim();
-    const { data, error } = await supabase.auth.signInWithPassword({ phone: trimmed, password });
+    const e164 = toE164(trimmed);
+    const { data, error } = await supabase.auth.signInWithPassword({ phone: e164, password });
     if (error) {
       logSupabaseError(error, 'signInWithPhone');
       throw error;
