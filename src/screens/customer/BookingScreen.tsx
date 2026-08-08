@@ -1,5 +1,8 @@
 // BookingScreen.tsx — Customer booking flow (multi-step)
-// Steps: Service Select → Date/Time → Address → Confirm
+// Steps: Service Select → Address → Confirm
+// NOTE: the scheduled/future-booking ("Date/Time") step was removed —
+// every booking is now effectively instant ("Abhi Chahiye"). See
+// supabase/migrations/20260808120500_remove_scheduled_booking_feature.sql
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
@@ -25,45 +28,26 @@ import OfflineBanner from '../../components/OfflineBanner';
 import BookingHeader from '../../components/customer/BookingHeader';
 import BookingSuccessCard from '../../components/customer/BookingSuccessCard';
 import ServiceSelectStep from '../../components/customer/bookingSteps/ServiceSelectStep';
-import DateTimeStep, { TIME_SLOTS } from '../../components/customer/bookingSteps/DateTimeStep';
 import AddressStep from '../../components/customer/bookingSteps/AddressStep';
 import ConfirmBookingStep from '../../components/customer/bookingSteps/ConfirmBookingStep';
 
 import type { Profile, SubService } from '../../types/domain';
 
-// Build next 7 days starting today, with "Aaj"/"Kal"/"Parson" labels for first 3
-function buildNext7Days(): Array<{ date: Date; label: string; iso: string }> {
-  const days = [];
-  const dayLabels = ['Aaj', 'Kal', 'Parson'];
-  for (let i = 0; i < 7; i++) {
-    const d = new Date();
-    d.setDate(d.getDate() + i);
-    const label = i < 3 ? dayLabels[i] : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
-    days.push({ date: d, label, iso: d.toISOString().slice(0, 10) });
-  }
-  return days;
-}
-
-function timeSlotLabel(slotKey: string): string {
-  const slot = TIME_SLOTS.find(s => s.key === slotKey);
-  return slot ? `${slot.icon} ${slot.label} (${slot.range})` : '—';
-}
-
-function formatScheduledDate(iso: string): string {
-  if (!iso) return '—';
-  const d = new Date(iso + 'T00:00:00');
-  return d.toLocaleDateString('en-PK', { weekday: 'short', day: 'numeric', month: 'short' });
-}
-
 export default function BookingScreen({ route, navigation }: any) {
-  const { worker, serviceType, preSelectedSubServices, startAtStep } = route.params || {};
+  const { worker, serviceType, preSelectedSubServices, startAtStep, instant } = route.params || {};
   const effectiveServiceType = serviceType || worker?.service_type;
   const { profile } = useAuth();
   const { showToast } = useToast();
 
   const hasPreSelection = Array.isArray(preSelectedSubServices) && preSelectedSubServices.length > 0;
+  // Steps: 1 = Service Select, 2 = Address, 3 = Confirm (the old Date/Time
+  // step is gone — see file header note).
   const initialStep = startAtStep || (hasPreSelection ? 2 : 1);
-  const isInstantFlow = startAtStep === 3;
+  // `instant` is passed explicitly by callers (CustomerHomeScreen's "Abhi
+  // Chahiye" and auto-assign paths) purely for analytics — it no longer
+  // changes which steps render, since every flow now shares the same
+  // Service → Address → Confirm shape.
+  const isInstantFlow = !!instant;
   const flowType = isInstantFlow ? 'instant' : hasPreSelection ? 'manual_preselected' : 'manual';
   const { track, reportLoaded } = useScreenTracking('Booking', {
     flow: flowType,
@@ -97,9 +81,6 @@ export default function BookingScreen({ route, navigation }: any) {
   const [loading, setLoading] = useState(false);
   const [bookingDone, setBookingDone] = useState(false);
   const [minJobValue, setMinJobValue] = useState(0);
-  const [next7Days] = useState(buildNext7Days);
-  const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const [selectedSlot, setSelectedSlot] = useState<'morning' | 'afternoon' | 'evening' | null>(null);
   const [services, setServices] = useState<any[]>([]);
 
   const { icon, color: bg, accent } = getServiceMeta(services, effectiveServiceType ?? '');
@@ -206,7 +187,7 @@ export default function BookingScreen({ route, navigation }: any) {
   };
 
   useEffect(() => {
-    if (step === 3 && !autoLocateAttempted.current && !address.trim()) {
+    if (step === 2 && !autoLocateAttempted.current && !address.trim()) {
       autoLocateAttempted.current = true;
       useCurrentLocation();
     }
@@ -216,10 +197,6 @@ export default function BookingScreen({ route, navigation }: any) {
     if (!address.trim()) { Alert.alert('Error', 'Address likhna zaroori hai'); return; }
     if (address.trim().length < 8) { Alert.alert('Error', 'Address thora tafseel se likhein'); return; }
     if (selectedServices.length === 0) { Alert.alert('Error', 'Koi service select nahi ki'); return; }
-    if (!isInstantFlow && (!selectedDate || !selectedSlot)) {
-      Alert.alert('Error', 'Date aur time slot select karna zaroori hai');
-      return;
-    }
 
     if (minJobValue > 0 && totalPrice < minJobValue) {
       Alert.alert(
@@ -259,8 +236,6 @@ export default function BookingScreen({ route, navigation }: any) {
         commission_amount: commissionAmount,
         worker_earning: workerEarning,
         status: 'pending',
-        scheduled_date: isInstantFlow ? null : selectedDate,
-        scheduled_time_slot: isInstantFlow ? null : selectedSlot,
       });
       if (error) throw error;
       completedRef.current = true;
@@ -287,13 +262,8 @@ export default function BookingScreen({ route, navigation }: any) {
         worker={worker}
         combinedName={combinedName}
         totalPrice={totalPrice}
-        isInstantFlow={isInstantFlow}
-        selectedDate={selectedDate}
-        selectedSlot={selectedSlot}
         address={address}
         accent={accent}
-        formatScheduledDate={formatScheduledDate}
-        timeSlotLabel={timeSlotLabel}
         onViewBookings={() => navigation.navigate('Bookings')}
         onGoHome={() => navigation.navigate('Home')}
       />
@@ -312,8 +282,8 @@ export default function BookingScreen({ route, navigation }: any) {
     );
   }
 
-  const totalSteps = isInstantFlow ? 2 : (hasPreSelection ? 3 : 4);
-  const displayStep = isInstantFlow ? step - 2 : (hasPreSelection ? step - 1 : step);
+  const totalSteps = hasPreSelection ? 2 : 3;
+  const displayStep = hasPreSelection ? step - 1 : step;
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -349,49 +319,27 @@ export default function BookingScreen({ route, navigation }: any) {
             />
           )}
 
-          {/* STEP 2 — Date + Time Slot */}
+          {/* STEP 2 — Address */}
           {step === 2 && (
-            <DateTimeStep
-              next7Days={next7Days}
-              selectedDate={selectedDate}
-              onSelectDate={setSelectedDate}
-              selectedSlot={selectedSlot}
-              onSelectSlot={setSelectedSlot}
-              accent={accent}
-              bg={bg}
-              onNext={() => selectedDate && selectedSlot && setStep(3)}
-            />
-          )}
-
-          {/* STEP 3 — Address */}
-          {step === 3 && (
             <AddressStep
               icon={icon}
               combinedName={combinedName}
               selectedServices={selectedServices}
               totalPrice={totalPrice}
-              selectedDate={selectedDate}
-              selectedSlot={selectedSlot}
-              formatScheduledDate={formatScheduledDate}
-              timeSlotLabel={timeSlotLabel}
               accent={accent}
               locatingAddress={locatingAddress}
               onUseCurrentLocation={useCurrentLocation}
               address={address}
               onChangeAddress={(text: string) => { setAddress(text); setAddressCoords(null); }}
-              onNext={() => address.trim() && setStep(4)}
+              onNext={() => address.trim() && setStep(3)}
             />
           )}
 
-          {/* STEP 4 — Confirm */}
-          {step === 4 && (
+          {/* STEP 3 — Confirm */}
+          {step === 3 && (
             <ConfirmBookingStep
               worker={worker}
               combinedName={combinedName}
-              selectedDate={selectedDate}
-              selectedSlot={selectedSlot}
-              formatScheduledDate={formatScheduledDate}
-              timeSlotLabel={timeSlotLabel}
               address={address}
               bg={bg}
               accent={accent}

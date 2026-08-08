@@ -9,24 +9,20 @@ import { isChatActive } from '../../lib/chat';
 // has changed; only how it's composed and styled.
 function WorkerJobCard({
   item,
-  queued,
   next,
   unreadCount,
   onAccept,
   onChatPress,
   onMapPress,
   onDispute,
-  formatScheduledWhen,
 }) {
   // Dead-code cleanup: 'pending' branches removed. WorkerJobCard only
   // renders rows from the worker's own `bookings` list (worker_id = them),
   // which is only ever populated once an offer is accepted — so
   // item.status can never actually be 'pending' here. See
   // OfferedJobCard.js for the pre-accept "new offer" UI.
-  const badgeVariant = queued ? 'scheduled' : 'info';
-  const badgeLabel = queued
-    ? '📅 SCHEDULED'
-    : item.status.replace('_', ' ').toUpperCase();
+  const badgeVariant = 'info';
+  const badgeLabel = item.status.replace('_', ' ').toUpperCase();
 
   return (
     <Card style={styles.card}>
@@ -62,15 +58,6 @@ function WorkerJobCard({
         })}
       </Text>
 
-      {queued && (
-        <View style={styles.scheduledNotice}>
-          <Text variant="caption" style={{ color: colors.semantic.scheduled, lineHeight: 17 }}>
-            📅 Yeh kaam abhi ke liye nahi — {formatScheduledWhen(item)} ko schedule hai.
-            Waqt kareeb aane par notification milega.
-          </Text>
-        </View>
-      )}
-
       <View style={styles.earningsRow}>
         <Text variant="caption" color="secondary">Aapki Kamai</Text>
         <Text variant="bodyStrong" style={{ color: colors.semantic.success }}>
@@ -78,7 +65,7 @@ function WorkerJobCard({
         </Text>
       </View>
 
-      {next && !queued && (
+      {next && (
         <Button variant="primary" onPress={onAccept} style={styles.actionBtn}>
           {next.label}
         </Button>
@@ -95,7 +82,7 @@ function WorkerJobCard({
         </TouchableOpacity>
       )}
 
-      {isChatActive(item.status) && !queued && (
+      {isChatActive(item.status) && (
         <TouchableOpacity style={styles.mapBtn} onPress={onMapPress}>
           <Text style={styles.mapBtnText}>🗺️ Route Dekhein</Text>
         </TouchableOpacity>

@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { handleSupabaseError, logSupabaseError, getUserFriendlyMessage } from '../../utils/errors';
 import { fetchPlatformSettings } from '../../lib/settings';
 import { compressWithPreset } from '../../utils/imageCompression';
+import { isValidLocalPhone, toE164 } from '../../utils/phone';
 import { colors } from '../../theme/tokens';
 import { ErrorState } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
@@ -19,10 +20,11 @@ import AccountInfoCard from '../../components/worker/AccountInfoCard';
 import SecurityCard from '../../components/worker/SecurityCard';
 import SupportCard from '../../components/worker/SupportCard';
 import ProfileEditModal from '../../components/worker/ProfileEditModal';
+import DeleteAccountModal from '../../components/DeleteAccountModal';
 import { useToast } from '../../context/ToastContext';
 
-export default function WorkerProfileScreen({ navigation }) {
-  const { profile, signOut, fetchProfile } = useAuth();
+export default function WorkerProfileScreen({ navigation, route }) {
+  const { profile, signOut, deleteAccount, fetchProfile } = useAuth();
   const { showToast } = useToast();
   const { reportLoaded } = useScreenTracking('Profile', { role: 'worker' });
   // BUG FIX (Sentry-reported crash): loadReviews/loadJobsDone/loadProfileData
@@ -56,6 +58,8 @@ export default function WorkerProfileScreen({ navigation }) {
 
   // Password state
   const [showPasswordSection, setShowPasswordSection] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [oldPass, setOldPass]   = useState('');
   const [newPass, setNewPass]   = useState('');
   const [newPass2, setNewPass2] = useState('');
   const [showPass, setShowPass] = useState(false);
@@ -64,6 +68,8 @@ export default function WorkerProfileScreen({ navigation }) {
   // ── Combined Profile Edit Modal ──────────────────────────────────────────
   const [showProfileModal, setShowProfileModal] = useState(false);
   // Local draft state inside modal — committed to DB only on Save
+  const [draftPhone, setDraftPhone] = useState('');
+  const [phoneError, setPhoneError] = useState('');
   const [draftBio, setDraftBio]       = useState('');
   const [draftSkills, setDraftSkills] = useState([]);
   const [draftNewSkill, setDraftNewSkill] = useState('');
@@ -136,9 +142,22 @@ export default function WorkerProfileScreen({ navigation }) {
       .catch(() => {});
   }, [loadProfileData, loadReviews, loadJobsDone]);
 
+  // Landed here from PhoneReminderBanner (WorkerHomeScreen) — open the
+  // edit modal straight away instead of making them find + tap "Profile
+  // Edit Karein" themselves.
+  useEffect(() => {
+    if (route?.params?.openPhoneEdit) {
+      openProfileModal();
+      navigation.setParams({ openPhoneEdit: undefined });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route?.params?.openPhoneEdit]);
+
 
   // ── Open profile edit modal with current values ──────────────────────────
   const openProfileModal = () => {
+    setDraftPhone(profile?.phone || '');
+    setPhoneError('');
     setDraftBio(bio);
     setDraftSkills([...skills]);
     setDraftCourses([...courses]);
@@ -173,11 +192,22 @@ export default function WorkerProfileScreen({ navigation }) {
 
   // Save everything in one DB call
   const saveProfileModal = async () => {
+    const trimmedPhone = draftPhone.trim();
+    // Phone is OPTIONAL — same reasoning as CustomerProfileScreen.js: only
+    // validate format if the worker actually typed something, otherwise
+    // bio/skills/courses edits would be blocked just because phone is
+    // empty (always true right after Google/Facebook signup).
+    if (trimmedPhone && !/^03\d{9}$/.test(trimmedPhone)) {
+      setPhoneError('Phone 03 se shuru aur 11 digits ka ho');
+      return;
+    }
+    setPhoneError('');
     setSaving(true);
     try {
       const { error } = await supabase
         .from('profiles')
         .update({
+          phone: trimmedPhone || null,
           bio: draftBio,
           skills: draftSkills,
           courses: draftCourses,
@@ -190,6 +220,7 @@ export default function WorkerProfileScreen({ navigation }) {
       setSkills(draftSkills);
       setCourses(draftCourses);
       setShowProfileModal(false);
+      await fetchProfile(profile.id); // refresh so AccountInfoCard/phone banner reflect the new number
     } catch (e) {
       handleSupabaseError({ message: e?.message }, 'Profile save karte waqt');
     } finally {
@@ -198,16 +229,48 @@ export default function WorkerProfileScreen({ navigation }) {
   };
 
   // ── Password ─────────────────────────────────────────────────────────────
+  // SECURITY FIX (parity with CustomerProfileScreen): this previously called
+  // updateUser({ password: newPass }) directly with no check that the caller
+  // actually knows the current password — any valid session (e.g. an
+  // unattended unlocked phone) could silently change it, locking the real
+  // worker out. Now re-authenticates against the current password first,
+  // same pattern already used on the customer side — but keyed off phone
+  // rather than email: workers log in via phone+password (LoginScreen is
+  // phone-only), and a real chunk of worker profiles have no email at all
+  // (Google/Facebook-only workers who never added a phone are the
+  // exception, so email is the fallback for those, not the primary path).
   const changePassword = async () => {
-    if (!newPass || !newPass2) { Alert.alert('Error', 'Dono fields bharen'); return; }
+    if (!oldPass || !newPass || !newPass2) { Alert.alert('Error', 'Sab fields bharen'); return; }
     if (newPass.length < 8) { Alert.alert('Error', 'Password min 8 characters'); return; }
     if (newPass !== newPass2) { Alert.alert('Error', 'Passwords match nahi'); return; }
     setLoading(true);
     try {
+      let reauthError = null;
+      if (profile?.phone && isValidLocalPhone(profile.phone)) {
+        ({ error: reauthError } = await supabase.auth.signInWithPassword({
+          phone: toE164(profile.phone),
+          password: oldPass,
+        }));
+      } else if (profile?.email) {
+        ({ error: reauthError } = await supabase.auth.signInWithPassword({
+          email: profile.email,
+          password: oldPass,
+        }));
+      } else {
+        Alert.alert('Error', 'Account verify nahi ho saka — phone ya email profile mein maujood nahi.');
+        setLoading(false);
+        return;
+      }
+      if (reauthError) {
+        Alert.alert('Error', 'Purana password ghalat hai');
+        setLoading(false);
+        return;
+      }
+
       const { error } = await supabase.auth.updateUser({ password: newPass });
       if (error) throw error;
       showToast('Password update ho gaya!', 'success');
-      setNewPass(''); setNewPass2('');
+      setOldPass(''); setNewPass(''); setNewPass2('');
       setShowPasswordSection(false);
     } catch (e) {
       Alert.alert('Error', getUserFriendlyMessage(e));
@@ -327,6 +390,8 @@ export default function WorkerProfileScreen({ navigation }) {
         <SecurityCard
           showPasswordSection={showPasswordSection}
           onTogglePasswordSection={() => setShowPasswordSection(v => !v)}
+          oldPass={oldPass}
+          setOldPass={setOldPass}
           newPass={newPass}
           setNewPass={setNewPass}
           newPass2={newPass2}
@@ -335,8 +400,15 @@ export default function WorkerProfileScreen({ navigation }) {
           setShowPass={setShowPass}
           loading={loading}
           onChangePassword={changePassword}
-          onCancelPassword={() => { setShowPasswordSection(false); setNewPass(''); setNewPass2(''); }}
+          onCancelPassword={() => { setShowPasswordSection(false); setOldPass(''); setNewPass(''); setNewPass2(''); }}
           onSignOut={signOut}
+          onDeleteAccount={() => setShowDeleteModal(true)}
+        />
+
+        <DeleteAccountModal
+          visible={showDeleteModal}
+          onClose={() => setShowDeleteModal(false)}
+          onConfirm={deleteAccount}
         />
 
         <SupportCard whatsappNumber={whatsappNumber} />
@@ -344,6 +416,9 @@ export default function WorkerProfileScreen({ navigation }) {
         <ProfileEditModal
           visible={showProfileModal}
           onClose={() => setShowProfileModal(false)}
+          draftPhone={draftPhone}
+          setDraftPhone={setDraftPhone}
+          phoneError={phoneError}
           draftBio={draftBio}
           setDraftBio={setDraftBio}
           draftSkills={draftSkills}

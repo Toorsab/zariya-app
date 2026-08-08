@@ -142,8 +142,6 @@ export interface Booking {
   commission_amount: number;
   worker_earning: number;
   status: BookingStatus;
-  scheduled_date: string | null; // ISO date string 'YYYY-MM-DD'
-  scheduled_time_slot: 'morning' | 'afternoon' | 'evening' | null;
   created_at: string;
   updated_at: string;
   started_at: string | null;
@@ -172,8 +170,6 @@ export interface CreateBookingData {
   commission_amount: number;
   worker_earning: number;
   status: 'pending';
-  scheduled_date: string | null;
-  scheduled_time_slot: 'morning' | 'afternoon' | 'evening' | null;
 }
 
 // ============================================================

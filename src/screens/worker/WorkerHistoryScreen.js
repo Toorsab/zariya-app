@@ -11,6 +11,7 @@ import { DEFAULT_PAGE_SIZE, getRangeForPage } from '../../utils/pagination';
 import { dedupeById } from '../../utils/api';
 import { Text, LoadingState, ErrorState, EmptyState } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
+import DisputeModal from '../../components/DisputeModal';
 import { colors, spacing } from '../../theme/tokens';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
 import EarningsCards from '../../components/worker/EarningsCards';
@@ -67,6 +68,10 @@ export default function WorkerHistoryScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const pageRef = useRef(1);
+  // GAP FIX: worker-side dispute now reachable for completed jobs too (see
+  // HistoryJobCard's onDispute) — same DisputeModal WorkerHomeScreen uses
+  // for active jobs, just triggered from here instead.
+  const [disputeBooking, setDisputeBooking] = useState(null);
 
   // Per-tab stats computed from a small aggregate query (NOT from paginated jobs,
   // which would give wrong totals if the worker has more than one page).
@@ -236,7 +241,10 @@ export default function WorkerHistoryScreen() {
 
   // PERFORMANCE: stable renderItem reference (was inline arrow function
   // recreated every render); HistoryJobCard is React.memo'd. No logic change.
-  const renderHistoryItem = useCallback(({ item }) => <HistoryJobCard item={item} />, []);
+  const renderHistoryItem = useCallback(
+    ({ item }) => <HistoryJobCard item={item} onDispute={setDisputeBooking} />,
+    []
+  );
 
   if (loading) {
     return <LoadingState message="History load ho rahi hai..." />;
@@ -326,6 +334,14 @@ export default function WorkerHistoryScreen() {
           renderItem={renderHistoryItem}
         />
       )}
+
+      <DisputeModal
+        visible={!!disputeBooking}
+        onClose={() => setDisputeBooking(null)}
+        booking={disputeBooking || {}}
+        userId={profile?.id}
+        userRole="worker"
+      />
     </View>
   );
 }

@@ -8,10 +8,6 @@ export default function AddressStep({
   combinedName,
   selectedServices,
   totalPrice,
-  selectedDate,
-  selectedSlot,
-  formatScheduledDate,
-  timeSlotLabel,
   accent,
   locatingAddress,
   onUseCurrentLocation,
@@ -30,10 +26,6 @@ export default function AddressStep({
         <View style={styles.summaryRowFlex}>
           <Text style={styles.summaryRow}>{selectedServices.length} kaam</Text>
           <Text style={[styles.summaryPrice, { color: accent }]}>Rs. {totalPrice}</Text>
-        </View>
-        <View style={styles.summaryRowFlex}>
-          <Text style={styles.summaryRow}>📅 {formatScheduledDate(selectedDate)}</Text>
-          <Text style={styles.summaryRow}>{timeSlotLabel(selectedSlot)}</Text>
         </View>
       </View>
 

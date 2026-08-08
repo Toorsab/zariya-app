@@ -9,6 +9,9 @@ import { colors, spacing, radii } from '../../theme/tokens';
 export default function ProfileEditModal({
   visible,
   onClose,
+  draftPhone,
+  setDraftPhone,
+  phoneError,
   draftBio,
   setDraftBio,
   draftSkills,
@@ -39,6 +42,18 @@ export default function ProfileEditModal({
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+              <Text style={styles.sectionLabel}>📱 Phone (Optional)</Text>
+              <TextInput
+                style={styles.fieldInput}
+                placeholder="03XXXXXXXXX"
+                value={draftPhone}
+                onChangeText={setDraftPhone}
+                keyboardType="phone-pad"
+                maxLength={11}
+                placeholderTextColor={colors.text.muted}
+              />
+              {!!phoneError && <Text variant="caption" style={styles.fieldErrorText}>{phoneError}</Text>}
+
               <Text style={styles.sectionLabel}>📝 Bio</Text>
               <TextInput
                 style={[styles.fieldInput, { minHeight: 80, textAlignVertical: 'top' }]}
@@ -132,6 +147,7 @@ const styles = StyleSheet.create({
   close: { fontSize: 20, color: colors.text.muted, fontWeight: '700', padding: spacing.xs },
   sectionLabel: { fontSize: 12, fontWeight: '700', color: colors.text.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: spacing.sm, marginTop: spacing.xs },
   fieldInput: { backgroundColor: colors.surface.dark, borderRadius: radii.md, padding: spacing.md, fontSize: 14, color: colors.text.inverse, marginBottom: spacing.md, borderWidth: 1, borderColor: colors.surface.darkAlt },
+  fieldErrorText: { color: colors.semantic.danger, fontSize: 11, marginTop: -spacing.sm, marginBottom: spacing.md },
   skillsScroll: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xs },
   skillChip: {
     flexDirection: 'row', alignItems: 'center', backgroundColor: colors.brand.light + '1F', borderRadius: radii.pill,

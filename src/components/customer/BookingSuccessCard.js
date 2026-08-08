@@ -14,13 +14,8 @@ export default function BookingSuccessCard({
   worker,
   combinedName,
   totalPrice,
-  isInstantFlow,
-  selectedDate,
-  selectedSlot,
   address,
   accent,
-  formatScheduledDate,
-  timeSlotLabel,
   onViewBookings,
   onGoHome,
 }) {
@@ -65,20 +60,10 @@ export default function BookingSuccessCard({
             <Text style={[styles.value, styles.priceValue]}>Rs. {totalPrice}</Text>
           </View>
           <View style={styles.divider} />
-          {!isInstantFlow && selectedDate && selectedSlot && (
-            <View style={styles.row}>
-              <Text style={styles.label}>Date & Time</Text>
-              <Text style={styles.value}>
-                {formatScheduledDate(selectedDate)} · {timeSlotLabel(selectedSlot)}
-              </Text>
-            </View>
-          )}
-          {isInstantFlow && (
-            <View style={styles.row}>
-              <Text style={styles.label}>Timing</Text>
-              <Text style={styles.value}>🚀 Abhi — Worker Aa Raha Hai</Text>
-            </View>
-          )}
+          <View style={styles.row}>
+            <Text style={styles.label}>Timing</Text>
+            <Text style={styles.value}>🚀 Abhi — Worker Aa Raha Hai</Text>
+          </View>
           <View style={styles.divider} />
           <View style={styles.row}>
             <Text style={styles.label}>Address</Text>

@@ -203,18 +203,6 @@
     "servicesLoadFailed": "Services load nahi ho sake",
     "noServicesAvailable": "Abhi koi service available nahi"
   },
-  "onboarding": {
-    "welcomeTitle": "Zariya mein\nKhush Aamdeed!",
-    "welcomeBody": "Ghar baithe skilled karigar book karein — bijli, plumber, AC aur zyada. Fast, safe, aur affordable.",
-    "howTitle": "Kaise Kaam Karta Hai?",
-    "step1": "Service choose karein",
-    "step2": "Karigar select karein",
-    "step3": "Kaam complete — payment karein",
-    "readyTitle": "Shuru Karein!",
-    "readyBody": "Aapka account tayar hai. Pehli booking karein aur ghar baithe karigar bulayein.",
-    "nextButton": "Aage →",
-    "startButton": "Shuru Karein →"
-  },
   "customer": {
     "home": {
       "title": "Kaunsi Service{'\n'}Chahiye Aaj?",

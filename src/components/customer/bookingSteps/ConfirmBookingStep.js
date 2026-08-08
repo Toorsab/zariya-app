@@ -6,10 +6,6 @@ import { colors, spacing, radii } from '../../../theme/tokens';
 export default function ConfirmBookingStep({
   worker,
   combinedName,
-  selectedDate,
-  selectedSlot,
-  formatScheduledDate,
-  timeSlotLabel,
   address,
   bg,
   accent,
@@ -34,10 +30,8 @@ export default function ConfirmBookingStep({
         </View>
         <View style={styles.divider} />
         <View style={styles.row}>
-          <Text style={styles.label}>📅 Date &amp; Time</Text>
-          <Text style={styles.value}>
-            {formatScheduledDate(selectedDate)}{'\n'}{timeSlotLabel(selectedSlot)}
-          </Text>
+          <Text style={styles.label}>⏱️ Timing</Text>
+          <Text style={styles.value}>🚀 Abhi — Worker Aa Raha Hai</Text>
         </View>
         <View style={styles.divider} />
         <View style={styles.row}>

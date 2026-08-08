@@ -192,13 +192,37 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     supabase.auth.signOut().catch((e) => logSupabaseError({ message: e?.message }, 'signOut'));
   }, [profile]);
 
+  // Self-service account deletion — calls the delete-my-account edge
+  // function (server-side, deletes/anonymizes based on booking history —
+  // see that function for details), then clears the local session so the
+  // app navigates back to AuthStack, same as signOut(). Throws on failure
+  // so the caller (Delete Account modal) can show the error.
+  const deleteAccount = useCallback(async () => {
+    const { data, error } = await supabase.functions.invoke('delete-my-account');
+    if (error) {
+      logSupabaseError({ message: error.message }, 'deleteAccount');
+      throw error;
+    }
+    if (data?.error) {
+      throw new Error(data.error);
+    }
+
+    profileFetched.current = false;
+    setProfile(null);
+    setUser(null);
+    await supabase.auth.signOut().catch((e) => logSupabaseError({ message: e?.message }, 'deleteAccount: local signOut'));
+
+    return data;
+  }, []);
+
   const value = useMemo<CoreAuthAPI>(() => ({
     user,
     profile,
     loading,
     signOut,
+    deleteAccount,
     fetchProfile: fetchProfileExternal,
-  }), [user, profile, loading, signOut, fetchProfileExternal]);
+  }), [user, profile, loading, signOut, deleteAccount, fetchProfileExternal]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

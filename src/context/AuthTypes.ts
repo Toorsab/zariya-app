@@ -104,6 +104,7 @@ export interface CoreAuthAPI {
   profile: Profile | null;
   loading: boolean;
   signOut: () => Promise<void>;
+  deleteAccount: () => Promise<{ success: boolean; mode: 'deleted' | 'anonymized' }>;
   fetchProfile: (userId: string) => Promise<void>;
 }
 

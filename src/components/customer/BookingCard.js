@@ -158,7 +158,13 @@ function BookingCard({
             </View>
           )}
 
-          {item.status !== 'cancelled' && (
+          {/* GAP FIX: previously showed for any non-cancelled status,
+              including 'pending' (and 'unmatched') — bookings with no
+              worker_id assigned, which made "raise a dispute" meaningless
+              (dispute against whom?). Gated on a worker actually being
+              assigned instead of enumerating statuses, so it stays correct
+              if a new no-worker status is added later. */}
+          {item.status !== 'cancelled' && !!item.worker_id && (
             <TouchableOpacity style={styles.disputeBtn} onPress={onDisputePress}>
               <Text style={styles.disputeBtnText}>⚠️ Masla Hai? Dispute Raise Karein</Text>
             </TouchableOpacity>

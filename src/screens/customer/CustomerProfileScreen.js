@@ -10,6 +10,7 @@ import { supabase } from '../../lib/supabase';
 import { handleSupabaseError, getUserFriendlyMessage } from '../../utils/errors';
 import { Text, Card } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
+import DeleteAccountModal from '../../components/DeleteAccountModal';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { useToast } from '../../context/ToastContext';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
@@ -22,8 +23,9 @@ function formatMemberSince(dateStr) {
   return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-export default function CustomerProfileScreen() {
-  const { profile, signOut, fetchProfile } = useAuth();
+export default function CustomerProfileScreen({ route }) {
+  const { profile, signOut, deleteAccount, fetchProfile } = useAuth();
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const { showToast } = useToast();
   const { openSidebar } = useSidebar();
   const { reportLoaded } = useScreenTracking('Profile', { role: 'customer' });
@@ -71,6 +73,15 @@ export default function CustomerProfileScreen() {
     if (profile?.auto_assign_enabled !== undefined) setAutoAssign(profile.auto_assign_enabled);
   }, [profile?.name, profile?.phone, profile?.auto_assign_enabled]);
 
+  // Landed here from PhoneReminderBanner (CustomerHomeScreen) — reveal the
+  // editable fields straight away instead of making them find + tap the
+  // pencil icon themselves.
+  useEffect(() => {
+    if (route?.params?.openPhoneEdit) {
+      setEditingPersonal(true);
+    }
+  }, [route?.params?.openPhoneEdit]);
+
   const saveProfileEdits = async () => {
     const trimmedName = editName.trim();
     const trimmedPhone = editPhone.trim();
@@ -79,7 +90,11 @@ export default function CustomerProfileScreen() {
       showTemporaryMessage(setNameError, 'Naam khali nahi ho sakta');
       hasError = true;
     } else setNameError('');
-    if (!/^03\d{9}$/.test(trimmedPhone)) {
+    // Phone is OPTIONAL — only validate format if the user actually typed
+    // something. Google/Facebook/Email-OTP signups start with phone=null
+    // and must be able to save name-only edits without being forced to
+    // supply a phone number.
+    if (trimmedPhone && !/^03\d{9}$/.test(trimmedPhone)) {
       showTemporaryMessage(setPhoneError, 'Phone 03 se shuru aur 11 digits ka ho');
       hasError = true;
     } else setPhoneError('');
@@ -87,7 +102,7 @@ export default function CustomerProfileScreen() {
 
     setSavingProfile(true);
     const { error } = await supabase
-      .from('profiles').update({ name: trimmedName, phone: trimmedPhone }).eq('id', profile.id);
+      .from('profiles').update({ name: trimmedName, phone: trimmedPhone || null }).eq('id', profile.id);
     setSavingProfile(false);
     if (error) { handleSupabaseError(error, 'Profile update karte waqt'); return; }
     await fetchProfile(profile.id);
@@ -216,9 +231,12 @@ export default function CustomerProfileScreen() {
           </View>
         </View>
 
-        {/* Phone row — sirf tab dikhe jab show_phone true ho ya phone exist kare */}
-        {/* Google users ka phone nahi hota — unhe yeh row nahi dikhta */}
-        {profile?.auth_provider !== 'google' && (
+        {/* Phone row — ab sab providers ke liye dikhta hai. Pehle Google
+            users ke liye chhupaya gaya tha kyun ke save karte waqt phone
+            zaroori tha (koi bhi edit save karne ke liye), jo unhe name
+            edit karne se bhi rok deta tha. Ab phone optional hai (upar
+            saveProfileEdits dekhein), so ye row safely sabko dikha sakte
+            hain. */}
         <View style={styles.row}>
           <Text style={styles.rowIcon}>📱</Text>
           <View style={styles.rowBody}>
@@ -241,7 +259,6 @@ export default function CustomerProfileScreen() {
             )}
           </View>
         </View>
-        )}
 
         {/* City row — display only */}
         <View style={[styles.row, !editingPersonal && styles.rowLast]}>
@@ -355,13 +372,27 @@ export default function CustomerProfileScreen() {
         )}
 
         {/* Logout row */}
-        <TouchableOpacity style={[styles.row, styles.rowLast]} onPress={signOut}>
+        <TouchableOpacity style={styles.row} onPress={signOut}>
           <Text style={styles.rowIcon}>🚪</Text>
           <Text style={{ color: colors.semantic.danger, fontWeight: '700', fontSize: 14, flex: 1 }}>
             Logout Karein
           </Text>
         </TouchableOpacity>
+
+        {/* Delete account row */}
+        <TouchableOpacity style={[styles.row, styles.rowLast]} onPress={() => setShowDeleteModal(true)}>
+          <Text style={styles.rowIcon}>🗑️</Text>
+          <Text style={{ color: colors.semantic.danger, fontWeight: '700', fontSize: 14, flex: 1 }}>
+            Account Delete Karein
+          </Text>
+        </TouchableOpacity>
       </Card>
+
+      <DeleteAccountModal
+        visible={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirm={deleteAccount}
+      />
 
       {/* ── CARD 4 — Support ─────────────────────────────────────────────── */}
       <Card variant="dark" style={styles.card}>

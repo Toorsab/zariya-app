@@ -23,6 +23,7 @@ import ActiveBookingTrackingCard from '../../components/customer/ActiveBookingTr
 import ServiceGrid from '../../components/customer/ServiceGrid';
 import SubServiceList from '../../components/customer/SubServiceList';
 import BookingConfirmBar from '../../components/customer/BookingConfirmBar';
+import PhoneReminderBanner from '../../components/PhoneReminderBanner';
 import { track } from '../../utils/profiling';
 import { ACTIVE_BOOKING_STATUSES } from '../../lib/bookingStatuses';
 
@@ -386,11 +387,12 @@ function CustomerHomeScreen({ navigation }) {
 
     navigation.navigate('Booking', {
       serviceType: selectedService,
-      // "Abhi Chahiye" flow: skip date/time selection (step 2) entirely —
-      // worker is coming NOW so date/time is irrelevant. Jump straight to
-      // address (step 3). Manual flow still starts at step 1 (service selection).
+      // "Abhi Chahiye" flow: services already picked here, so jump straight
+      // to address (step 2). There's no date/time step anymore — every
+      // booking is effectively instant now.
       preSelectedSubServices: selectedSubServices,
-      startAtStep: 3,
+      startAtStep: 2,
+      instant: true,
     });
   };
   // ─────────────────────────────────────────────────────────────────────────
@@ -421,7 +423,8 @@ function CustomerHomeScreen({ navigation }) {
       navigation.navigate('Booking', {
         serviceType: selectedService,
         preSelectedSubServices: selectedSubServices,
-        startAtStep: 3,
+        startAtStep: 2,
+        instant: true,
       });
     } else {
       setConfirming(false);
@@ -499,6 +502,14 @@ function CustomerHomeScreen({ navigation }) {
           contentContainerStyle={{ paddingBottom: 40 }}
         >
           <CustomerHomeHeader name={profile?.name} onAvatarPress={openSidebar} />
+
+          {/* Non-blocking nudge — only shown when phone is missing (always
+              true right after Google/Facebook/Email-OTP signup). Purely
+              informational; nothing here or elsewhere gates any workflow
+              on having a phone number. */}
+          {!profile?.phone && (
+            <PhoneReminderBanner onPress={() => navigation.navigate('Profile', { openPhoneEdit: true })} />
+          )}
 
           {!initialBookingCheckDone ? (
             <LoadingState fullScreen={false} message="Booking check ho rahi hai..." />

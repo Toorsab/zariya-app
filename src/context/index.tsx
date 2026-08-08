@@ -69,6 +69,7 @@ const LegacyAuthProvider = ({ children }: { children: ReactNode }) => {
     updateProfileStep: profile.updateProfileStep,
     completeOAuthProfile: profile.completeOAuthProfile,
     signOut: core.signOut,
+    deleteAccount: core.deleteAccount,
     fetchProfile: core.fetchProfile,
   }), [
     core.user,
@@ -76,6 +77,7 @@ const LegacyAuthProvider = ({ children }: { children: ReactNode }) => {
     core.loading,
     core.fetchProfile,
     core.signOut,
+    core.deleteAccount,
     phone.sendEmailOtp,
     phone.verifyEmailOtp,
     phone.signUpWithEmail,

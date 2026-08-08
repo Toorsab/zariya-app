@@ -77,15 +77,6 @@ vi.mock('../../components/customer/bookingSteps/ServiceSelectStep', () => ({
   default: ({ ...props }: any) => React.createElement('View', { testID: 'service-select-step', ...props }),
 }));
 
-vi.mock('../../components/customer/bookingSteps/DateTimeStep', () => ({
-  default: ({ ...props }: any) => React.createElement('View', { testID: 'datetime-step', ...props }),
-  TIME_SLOTS: [
-    { key: 'morning', icon: '🌅', label: 'Morning', range: '9 AM - 12 PM' },
-    { key: 'afternoon', icon: '☀️', label: 'Afternoon', range: '12 PM - 4 PM' },
-    { key: 'evening', icon: '🌙', label: 'Evening', range: '4 PM - 8 PM' },
-  ],
-}));
-
 vi.mock('../../components/customer/bookingSteps/AddressStep', () => ({
   default: ({ ...props }: any) => React.createElement('View', { testID: 'address-step', ...props }),
 }));
@@ -165,90 +156,6 @@ describe('BookingScreen', () => {
     vi.resetModules();
   });
 
-  describe('buildNext7Days', () => {
-    it('builds next 7 days with correct labels', () => {
-      const buildNext7Days = () => {
-        const days = [];
-        const dayLabels = ['Aaj', 'Kal', 'Parson'];
-        for (let i = 0; i < 7; i++) {
-          const d = new Date();
-          d.setDate(d.getDate() + i);
-          const label = i < 3 ? dayLabels[i] : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
-          days.push({ date: d, label, iso: d.toISOString().slice(0, 10) });
-        }
-        return days;
-      };
-
-      const days = buildNext7Days();
-      expect(days.length).toBe(7);
-      expect(days[0].label).toBe('Aaj');
-      expect(days[1].label).toBe('Kal');
-      expect(days[2].label).toBe('Parson');
-      expect(days[3].label).toMatch(/\d{2} [A-Za-z]{3}/); // e.g., "04 Aug"
-    });
-
-    it('returns correct ISO date format', () => {
-      const buildNext7Days = () => {
-        const days = [];
-        const dayLabels = ['Aaj', 'Kal', 'Parson'];
-        for (let i = 0; i < 7; i++) {
-          const d = new Date();
-          d.setDate(d.getDate() + i);
-          const label = i < 3 ? dayLabels[i] : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
-          days.push({ date: d, label, iso: d.toISOString().slice(0, 10) });
-        }
-        return days;
-      };
-
-      const days = buildNext7Days();
-      expect(days[0].iso).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    });
-  });
-
-  describe('timeSlotLabel', () => {
-    const TIME_SLOTS = [
-      { key: 'morning', icon: '🌅', label: 'Morning', range: '9 AM - 12 PM' },
-      { key: 'afternoon', icon: '☀️', label: 'Afternoon', range: '12 PM - 4 PM' },
-      { key: 'evening', icon: '🌙', label: 'Evening', range: '4 PM - 8 PM' },
-    ];
-
-    it('returns formatted slot label for valid keys', () => {
-      const timeSlotLabel = (slotKey: string): string => {
-        const slot = TIME_SLOTS.find(s => s.key === slotKey);
-        return slot ? `${slot.icon} ${slot.label} (${slot.range})` : '—';
-      };
-
-      expect(timeSlotLabel('morning')).toBe('🌅 Morning (9 AM - 12 PM)');
-      expect(timeSlotLabel('afternoon')).toBe('☀️ Afternoon (12 PM - 4 PM)');
-      expect(timeSlotLabel('evening')).toBe('🌙 Evening (4 PM - 8 PM)');
-    });
-
-    it('returns dash for invalid keys', () => {
-      const timeSlotLabel = (slotKey: string): string => {
-        const slot = TIME_SLOTS.find(s => s.key === slotKey);
-        return slot ? `${slot.icon} ${slot.label} (${slot.range})` : '—';
-      };
-
-      expect(timeSlotLabel('invalid')).toBe('—');
-      expect(timeSlotLabel('')).toBe('—');
-    });
-  });
-
-  describe('formatScheduledDate', () => {
-    it('formats ISO date to readable format', () => {
-      const formatScheduledDate = (iso: string): string => {
-        if (!iso) return '—';
-        const d = new Date(iso + 'T00:00:00');
-        return d.toLocaleDateString('en-PK', { weekday: 'short', day: 'numeric', month: 'short' });
-      };
-
-      // The actual format is "Mon, 15 Jan" (with comma)
-      expect(formatScheduledDate('2024-01-15')).toMatch(/[A-Za-z]{3}, \d{1,2} [A-Za-z]{3}/);
-      expect(formatScheduledDate('')).toBe('—');
-      expect(formatScheduledDate(null as any)).toBe('—');
-    });
-  });
-
   describe('totalPrice calculation', () => {
     it('calculates total price from selected services', () => {
       const selectedServices = [
@@ -310,18 +217,6 @@ describe('BookingScreen', () => {
       expect(canProceed).toBe(true);
     });
 
-    it('validates date/time step', () => {
-      const selectedDate = '2024-01-15';
-      const selectedSlot = 'morning';
-      const canProceed = !!selectedDate && !!selectedSlot;
-      expect(canProceed).toBe(true);
-
-      // Missing date
-      expect(!!'' && !!selectedSlot).toBe(false);
-      // Missing slot
-      expect(!!selectedDate && !!'').toBe(false);
-    });
-
     it('validates address step', () => {
       const address = 'Test Address, Karachi';
       const canProceed = address.trim() && address.trim().length >= 8;
@@ -345,32 +240,38 @@ describe('BookingScreen', () => {
   });
 
   describe('flow type determination', () => {
+    // NOTE: the "instant" vs "manual" distinction used to be inferred from
+    // startAtStep === 3 (the old DateTime step number). Since that step
+    // was removed, callers now pass an explicit `instant` route param
+    // instead — see CustomerHomeScreen.js's handleInstantBook/confirmSelection.
     it('identifies instant flow', () => {
-      const startAtStep = 3;
-      const isInstantFlow = startAtStep === 3;
+      const instant = true;
+      const isInstantFlow = !!instant;
       expect(isInstantFlow).toBe(true);
     });
 
     it('identifies manual preselected flow', () => {
       const hasPreSelection = true;
-      const startAtStep = 2 as number;
-      const isInstantFlow = startAtStep === 3;
+      const instant = false;
+      const isInstantFlow = !!instant;
       const flowType = isInstantFlow ? 'instant' : hasPreSelection ? 'manual_preselected' : 'manual';
       expect(flowType).toBe('manual_preselected');
     });
 
     it('identifies manual flow', () => {
       const hasPreSelection = false;
-      const startAtStep = 1 as number;
-      const isInstantFlow = startAtStep === 3;
+      const instant = false;
+      const isInstantFlow = !!instant;
       const flowType = isInstantFlow ? 'instant' : hasPreSelection ? 'manual_preselected' : 'manual';
       expect(flowType).toBe('manual');
     });
   });
 
   describe('booking data structure', () => {
-    it('creates correct booking object for instant flow', () => {
-      const isInstantFlow = true;
+    // NOTE: bookings no longer carry scheduled_date/scheduled_time_slot —
+    // the scheduled-booking feature was removed. See
+    // supabase/migrations/20260808120500_remove_scheduled_booking_feature.sql.
+    it('creates correct booking object', () => {
       const bookingData = {
         customer_id: 'test-customer-id',
         worker_id: null,
@@ -388,42 +289,11 @@ describe('BookingScreen', () => {
         commission_amount: 450,
         worker_earning: 2550,
         status: 'pending',
-        scheduled_date: isInstantFlow ? null : '2024-01-15',
-        scheduled_time_slot: isInstantFlow ? null : 'morning',
       };
 
-      expect(bookingData.scheduled_date).toBeNull();
-      expect(bookingData.scheduled_time_slot).toBeNull();
+      expect(bookingData).not.toHaveProperty('scheduled_date');
+      expect(bookingData).not.toHaveProperty('scheduled_time_slot');
       expect(bookingData.preferred_worker_id).toBe('worker-1');
-    });
-
-    it('creates correct booking object for scheduled flow', () => {
-      const isInstantFlow = false;
-      const selectedDate = '2024-01-15';
-      const selectedSlot = 'morning';
-      const bookingData = {
-        customer_id: 'test-customer-id',
-        worker_id: null,
-        preferred_worker_id: 'worker-1',
-        service_type: 'plumbing',
-        address: 'Test Address',
-        address_lat: 24.8607,
-        address_lng: 67.0011,
-        description: 'Service A',
-        sub_service_id: 'service-1',
-        sub_service_name: 'Service A',
-        sub_service_ids: ['service-1'],
-        price: 1000,
-        commission_percent: 15,
-        commission_amount: 150,
-        worker_earning: 850,
-        status: 'pending',
-        scheduled_date: isInstantFlow ? null : selectedDate,
-        scheduled_time_slot: isInstantFlow ? null : selectedSlot,
-      };
-
-      expect(bookingData.scheduled_date).toBe('2024-01-15');
-      expect(bookingData.scheduled_time_slot).toBe('morning');
     });
   });
 

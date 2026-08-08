@@ -10,7 +10,6 @@ import DisputeModal from '../../components/DisputeModal';
 import DeclineReasonModal from '../../components/DeclineReasonModal';
 import { handleSupabaseError, logSupabaseError } from '../../utils/errors';
 import { fetchServices, getServiceMeta } from '../../lib/services';
-import { fetchPlatformSettings } from '../../lib/settings';
 import { isChatActive, getUnreadCounts } from '../../lib/chat';
 import { Text, LoadingState, ErrorState, EmptyState, Skeleton } from '../../components/ui';
 import { colors, spacing } from '../../theme/tokens';
@@ -22,6 +21,7 @@ import VerificationStatusBanner from '../../components/worker/VerificationStatus
 import WorkerJobCard from '../../components/worker/WorkerJobCard';
 import OfferedJobCard from '../../components/worker/OfferedJobCard';
 import ActiveJobLocationTracker from '../../components/worker/ActiveJobLocationTracker';
+import PhoneReminderBanner from '../../components/PhoneReminderBanner';
 import { track } from '../../utils/profiling';
 import { WORKER_TRACKING_STATUSES } from '../../lib/bookingStatuses';
 
@@ -32,22 +32,15 @@ const NEXT_STATUS = {
   in_progress: { next: 'completed',   label: '✔️ Kaam Mukammal',   color: colors.semantic.success, bg: colors.semantic.successLight },
 };
 
-// FEATURE: scheduled-for-later bookings (customer picked a future date/
-// time in BookingScreen.js) previously went straight into the same live
-// on_the_way/arrived/in_progress flow as an immediate "Abhi Chahiye"
-// booking the moment they were accepted — nothing distinguished a job
-// scheduled for 3 days from now from one happening right now. This queues
-// them instead: while still 'accepted' and more than 2 hours from their
-// scheduled time, the live-flow action button is replaced with a
-// "Scheduled for X" notice. Matches the 2-hour window used by the
-// server-side reminder cron (send_scheduled_booking_reminders in
-// 20260725110000_scheduled_booking_reminders.sql) so the button becomes
-// available at roughly the same time the worker gets notified.
-const SLOT_START_HOUR = { morning: 8, afternoon: 12, evening: 17 };
-const SLOT_LABELS = { morning: 'Subah (8am-12pm)', afternoon: 'Dopahar (12pm-5pm)', evening: 'Shaam (5pm-9pm)' };
-
-function WorkerHomeScreen({ navigation }) {
+function WorkerHomeScreen({ navigation, route }) {
   const { profile, signOut, fetchProfile } = useAuth();
+  // Deep-link precision: a notification tap resolves to
+  // zariya://requests?bookingId=... (see AuthProvider.tsx + the `linking`
+  // config in App.js) — React Navigation attaches bookingId to route.params
+  // automatically. Used only to highlight the matching offer card below;
+  // the Requests tab is already the default landing tab, so this is a
+  // precision nicety, not what makes the offer visible.
+  const highlightedOfferBookingId = route?.params?.bookingId ?? null;
   const { reportLoaded } = useScreenTracking('Home', { role: 'worker' });
   const [bookings, setBookings] = useState([]);
   // WORKER MATCHING REDESIGN: jobs currently OFFERED to this worker (they
@@ -86,33 +79,6 @@ function WorkerHomeScreen({ navigation }) {
   }, []);
   const [services, setServices] = useState([]);
   const [unreadCounts, setUnreadCounts] = useState({}); // { [bookingId]: count }
-  const [platformSettings, setPlatformSettings] = useState({});
-
-  // Derived constants from platform settings
-  const QUEUE_THRESHOLD_MS = platformSettings?.queue_threshold_ms ? parseInt(platformSettings.queue_threshold_ms, 10) : 2 * 60 * 60 * 1000;
-
-  // Helper functions using dynamic queue threshold
-  function getScheduledStartMs(item) {
-    if (!item.scheduled_date) return null;
-    const startHour = SLOT_START_HOUR[item.scheduled_time_slot] ?? 8;
-    const d = new Date(item.scheduled_date);
-    d.setHours(startHour, 0, 0, 0);
-    return d.getTime();
-  }
-
-  function isQueuedForLater(item) {
-    if (item.status !== 'accepted') return false;
-    const startMs = getScheduledStartMs(item);
-    if (startMs === null) return false;
-    return startMs - Date.now() > QUEUE_THRESHOLD_MS;
-  }
-
-  function formatScheduledWhen(item) {
-    const d = new Date(item.scheduled_date);
-    const dateStr = d.toLocaleDateString('en-PK', { day: 'numeric', month: 'short' });
-    const slotLabel = SLOT_LABELS[item.scheduled_time_slot] || '';
-    return `${dateStr} · ${slotLabel}`;
-  }
 
   // Sync available state when profile changes (handles initial load)
   useEffect(() => {
@@ -222,12 +188,6 @@ function WorkerHomeScreen({ navigation }) {
 
   useEffect(() => {
     fetchServices().then(setServices);
-    // Force refresh — settings must always come from DB directly, never
-    // from cache. Admin can change them anytime and it should take effect
-    // on the worker's next app open, not after cache expires.
-    fetchPlatformSettings(true)
-      .then(s => setPlatformSettings(s))
-      .catch(() => {}); // keep defaults on error
     fetchBookings();
   }, [fetchBookings]);
 
@@ -411,6 +371,16 @@ function WorkerHomeScreen({ navigation }) {
         onReapply={() => navigation.navigate('Verification')}
       />
 
+      {/* Non-blocking nudge — only shown when phone is missing (always true
+          right after Google/Facebook/Email-OTP signup). Purely
+          informational; job matching/offers are gated on CNIC verification
+          (is_verified), never on phone — see
+          progress_booking_offer_batches() in
+          20260802100100_fix_progress_batches_city_filter_leak.sql. */}
+      {!profile?.phone && (
+        <PhoneReminderBanner onPress={() => navigation.navigate('Profile', { openPhoneEdit: true })} />
+      )}
+
       {/* WORKER MATCHING REDESIGN: jobs offered to this worker (batch/race
           model) — separate from "Incoming Requests" below, which now only
           ever shows jobs this worker has actually won. Not gated behind
@@ -432,6 +402,7 @@ function WorkerHomeScreen({ navigation }) {
           responding={respondingOfferId === offer.id}
           onAccept={(o) => respondToOffer(o, true)}
           onReject={(o) => respondToOffer(o, false)}
+          highlighted={!!highlightedOfferBookingId && offer.booking_id === highlightedOfferBookingId}
         />
       ))}
 
@@ -467,14 +438,11 @@ function WorkerHomeScreen({ navigation }) {
           }
           renderItem={({ item }) => {
             const next = NEXT_STATUS[item.status];
-            const queued = isQueuedForLater(item);
             return (
               <WorkerJobCard
                 item={item}
-                queued={queued}
                 next={next}
                 unreadCount={unreadCounts[item.id]}
-                formatScheduledWhen={formatScheduledWhen}
                 onAccept={() => updateStatus(item, next.next)}
                 onChatPress={() => navigation.navigate('Chat', {
                   bookingId: item.id,

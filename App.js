@@ -18,7 +18,6 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Text, StatusBar } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Sentry from '@sentry/react-native';
 import { PostHogProvider } from 'posthog-react-native';
@@ -108,7 +107,6 @@ const POSTHOG_API_KEY = process.env.EXPO_PUBLIC_POSTHOG_API_KEY;
 const POSTHOG_HOST = 'https://us.i.posthog.com'; // use https://eu.i.posthog.com if your project is EU-hosted
 
 import LoginScreen from './src/screens/auth/LoginScreen';
-import OnboardingScreen from './src/screens/auth/OnboardingScreen';
 import CompleteProfileScreen from './src/screens/auth/CompleteProfileScreen';
 import VerifyOtpScreen from './src/screens/auth/VerifyOtpScreen';
 import PhoneEntryScreen from './src/screens/auth/PhoneEntryScreen';
@@ -161,16 +159,39 @@ const SafeWorkerProfileScreen = withErrorBoundary(WorkerProfileScreen);
 const SafeVerificationScreen = withErrorBoundary(VerificationScreen);
 const SafeWorkerNavigationMap = withErrorBoundary(WorkerNavigationMap);
 const SafeChatScreen = withErrorBoundary(ChatScreen);
-// OnboardingScreen is rendered directly (not via Stack.Screen's `component`
-// prop, it takes an onDone callback from RootNavigation) — left unwrapped
-// here; it's still covered by the app-level ErrorBoundary as a backstop.
 
 // Keep splash visible until we're ready
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
-const ONBOARDING_KEY = 'zariya_onboarding_done';
+
+// ── Deep linking ─────────────────────────────────────────────────────────
+// GAP FIX: notification taps (see AuthProvider.tsx) fire
+// `Linking.openURL('zariya://<screen>?bookingId=...')`, but nothing was
+// registered to consume it — no `linking` prop existed on
+// NavigationContainer, so the URL had nowhere to go and the tap silently
+// did nothing beyond whatever screen was already showing. Query-string
+// params (bookingId) are attached to route.params automatically by
+// React Navigation, no per-path param syntax needed. Only the paths the
+// send-push-notification edge function actually emits ("Requests",
+// "Chat", "Bookings" — see supabase/functions/send-push-notification)
+// are mapped; everything else keeps working via normal in-app
+// navigation, just isn't URL-addressable.
+const linking = {
+  prefixes: ['zariya://'],
+  config: {
+    screens: {
+      WorkerTabs: {
+        screens: {
+          Requests: 'requests',
+        },
+      },
+      Chat: 'chat',
+      Bookings: 'bookings',
+    },
+  },
+};
 
 // Customer side has NO bottom tab bar (inDrive-style) — Home is the single
 // primary screen, and Bookings / Profile are reached via the universal
@@ -267,41 +288,29 @@ function AuthStack() {
 }
 
 function RootNavigation() {
-  const { user, profile, loading } = useAuth();
-  const [onboardingDone, setOnboardingDone] = useState(null);
+  const { profile, loading } = useAuth();
   const [appReady, setAppReady] = useState(false);
 
+  // Hide splash screen once auth check is done
   useEffect(() => {
-    if (!user) {
-      setOnboardingDone(true);
-      return;
-    }
-    AsyncStorage.getItem(ONBOARDING_KEY)
-      .then(val => setOnboardingDone(val === 'done'))
-      .catch(() => setOnboardingDone(true));
-  }, [user]);
-
-  // Hide splash screen once auth + onboarding check is done
-  useEffect(() => {
-    const ready = !loading && (onboardingDone !== null);
-    if (ready && !appReady) {
+    if (!loading && !appReady) {
       setAppReady(true);
       SplashScreen.hideAsync().catch(() => {});
     }
-  }, [loading, onboardingDone, appReady]);
+  }, [loading, appReady]);
 
-  if (loading || (user && onboardingDone === null)) {
+  if (loading) {
     return <BrandSplash />;
   }
 
   // BUG FIX: this previously checked `!user` here, so as soon as a brand
   // new signup got a Supabase Auth session (right after OTP verify or a
   // Google/Facebook login) — but BEFORE their profiles row existed —
-  // `user` was already truthy and AuthStack got swapped out for
-  // BrandSplash/OnboardingScreen, making the RoleSelection → CitySelection
-  // → CnicScreen signup wizard (which lives inside AuthStack) completely
-  // unreachable. New users got bounced to Splash/Onboarding mid-signup,
-  // then auto-signed-out by the old 8s guard below, losing all progress.
+  // `user` was already truthy and AuthStack got swapped out for the
+  // post-signup screens, making the RoleSelection → CitySelection →
+  // CnicScreen signup wizard (which lives inside AuthStack) completely
+  // unreachable. New users got bounced away mid-signup, then auto-signed-out
+  // by the old 8s guard below, losing all progress.
   // Checking `!profile` instead covers both states — logged out
   // (Login/PhoneEntry) AND logged in but mid-signup-wizard — since both
   // sets of screens already live together in AuthStack. AuthProvider's own
@@ -316,13 +325,6 @@ function RootNavigation() {
         <AuthStack />
       </>
     );
-  }
-
-  if (!onboardingDone) {
-    return <OnboardingScreen onDone={async () => {
-      try { await AsyncStorage.setItem(ONBOARDING_KEY, 'done'); } catch (_) {}
-      setOnboardingDone(true);
-    }} />;
   }
 
   return (
@@ -353,7 +355,7 @@ export default function App() {
                 <QueryProvider>
                   <CallProvider>
                   <NavigationErrorBoundary>
-                    <NavigationContainer ref={navigationRef}>
+                    <NavigationContainer ref={navigationRef} linking={linking}>
                       <RootNavigation />
                     </NavigationContainer>
                   </NavigationErrorBoundary>

@@ -9,10 +9,10 @@ import { colors, spacing, radii } from '../../theme/tokens';
 // RPCs (see WorkerHomeScreen's respondToOffer), never a plain
 // bookings.update() — the DB won't allow that path for an unassigned
 // booking anymore.
-function OfferedJobCard({ offer, responding, onAccept, onReject }) {
+function OfferedJobCard({ offer, responding, onAccept, onReject, highlighted }) {
   const booking = offer.booking || {};
   return (
-    <Card style={styles.card}>
+    <Card style={[styles.card, highlighted && styles.cardHighlighted]}>
       <View style={styles.row}>
         <Text variant="bodyStrong">{booking.customer?.name || 'Customer'}</Text>
         <View style={styles.offerBadge}>
@@ -60,6 +60,10 @@ export default React.memo(OfferedJobCard);
 
 const styles = StyleSheet.create({
   card: { marginBottom: spacing.sm, borderWidth: 2, borderColor: colors.brand.default },
+  // Notification deep-link target (zariya://requests?bookingId=...) — marks
+  // which offer the worker actually tapped through for, since the list can
+  // otherwise hold several pending offers at once.
+  cardHighlighted: { borderWidth: 3, borderColor: colors.semantic.warning },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   offerBadge: { backgroundColor: colors.brand.default, borderRadius: radii.sm, paddingHorizontal: spacing.sm, paddingVertical: 2 },
   actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },

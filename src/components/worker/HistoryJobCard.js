@@ -1,10 +1,10 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Text, Card, Badge } from '../ui';
+import { Text, Card, Badge, Button } from '../ui';
 import { colors, spacing } from '../../theme/tokens';
 
-// Usage: <HistoryJobCard item={item} />
-function HistoryJobCard({ item }) {
+// Usage: <HistoryJobCard item={item} onDispute={(item) => ...} />
+function HistoryJobCard({ item, onDispute }) {
   const commissionPct = item.price > 0
     ? Math.round(((item.commission_amount || 0) / item.price) * 100)
     : 0;
@@ -51,6 +51,22 @@ function HistoryJobCard({ item }) {
           </Text>
         </View>
       )}
+      {/* GAP FIX: previously a worker could only dispute an ACTIVE job
+          (WorkerHomeScreen's list excludes completed/cancelled entirely) —
+          once a job was marked completed there was no dispute path left,
+          unlike the customer side which allows disputing a completed
+          booking. Cancelled excluded (nothing to dispute — no work was
+          done, mirrors the customer-side rule). */}
+      {isCompleted && onDispute && (
+        <Button
+          variant="danger"
+          size="sm"
+          onPress={() => onDispute(item)}
+          style={styles.disputeBtn}
+        >
+          ⚠️ Masla Hai? Dispute Raise Karein
+        </Button>
+      )}
     </Card>
   );
 }
@@ -69,4 +85,5 @@ const styles = StyleSheet.create({
   avatarText: { color: colors.text.inverse, fontWeight: '800', fontSize: 16 },
   line: { marginBottom: 2 },
   ratingRow: { marginTop: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.surface.border },
+  disputeBtn: { marginTop: spacing.sm },
 });

@@ -6,6 +6,31 @@ import { colors, spacing, radii } from '../../theme/tokens';
 export default function VerificationStatusBanner({ status, isVerified, onReapply }) {
   if (isVerified) return null;
 
+  // NOTE ON BLOCKING: unverified workers (is_verified=false — true for
+  // every status below including 'not_started') already CANNOT receive
+  // job offers. progress_booking_offer_batches() hard-filters
+  // `is_verified = true` for auto-assign, and WorkerSelectionScreen.js
+  // filters the same way for manual selection — so no request ever
+  // reaches an unverified worker. This banner is purely a visibility nudge
+  // on top of that already-enforced backend rule, not what enforces it.
+
+  if (status === 'not_started') {
+    return (
+      <View style={[styles.banner, styles.notStarted]}>
+        <Text style={styles.icon}>🪪</Text>
+        <View style={{ flex: 1 }}>
+          <Text variant="label" style={styles.title}>CNIC Verify Karein</Text>
+          <Text variant="caption" color="secondary" style={styles.body}>
+            Jab tak CNIC verify nahi hoti, aapko koi job request nahi ayegi. Abhi shuru karein — 5 minute lagte hain.
+          </Text>
+          <Button variant="primary" size="sm" onPress={onReapply} style={{ marginTop: spacing.md }}>
+            Verification Shuru Karein
+          </Button>
+        </View>
+      </View>
+    );
+  }
+
   if (status === 'rejected') {
     return (
       <View style={[styles.banner, styles.rejected]}>
@@ -47,6 +72,7 @@ const styles = StyleSheet.create({
   },
   rejected: { backgroundColor: colors.semantic.dangerLight, borderLeftColor: colors.semantic.danger },
   pending: { backgroundColor: colors.semantic.warningLight, borderLeftColor: colors.brand.default },
+  notStarted: { backgroundColor: colors.semantic.warningLight, borderLeftColor: colors.brand.default },
   icon: { fontSize: 22 },
   title: { marginBottom: spacing.xs },
   body: { lineHeight: 18 },

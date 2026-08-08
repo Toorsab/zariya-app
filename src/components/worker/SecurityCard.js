@@ -6,6 +6,8 @@ import { colors, spacing, radii } from '../../theme/tokens';
 export default function SecurityCard({
   showPasswordSection,
   onTogglePasswordSection,
+  oldPass,
+  setOldPass,
   newPass,
   setNewPass,
   newPass2,
@@ -16,6 +18,7 @@ export default function SecurityCard({
   onChangePassword,
   onCancelPassword,
   onSignOut,
+  onDeleteAccount,
 }) {
   return (
     <Card variant="dark" style={styles.card}>
@@ -31,6 +34,17 @@ export default function SecurityCard({
 
       {showPasswordSection && (
         <View style={styles.inlineForm}>
+          {/* SECURITY FIX: old password now required and verified before a
+              change is allowed — see WorkerProfileScreen's changePassword.
+              Same field customer's CustomerProfileScreen already has. */}
+          <TextInput
+            style={styles.fieldInput}
+            placeholder="Purana Password"
+            value={oldPass}
+            onChangeText={setOldPass}
+            secureTextEntry
+            placeholderTextColor={colors.text.muted}
+          />
           <View style={styles.passWrap}>
             <TextInput
               style={styles.passInput}
@@ -61,9 +75,14 @@ export default function SecurityCard({
         </View>
       )}
 
-      <TouchableOpacity style={[styles.row, styles.rowLast]} onPress={onSignOut}>
+      <TouchableOpacity style={styles.row} onPress={onSignOut}>
         <Text style={styles.rowIcon}>🚪</Text>
         <Text style={styles.logoutText}>Logout Karein</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={[styles.row, styles.rowLast]} onPress={onDeleteAccount}>
+        <Text style={styles.rowIcon}>🗑️</Text>
+        <Text style={styles.logoutText}>Account Delete Karein</Text>
       </TouchableOpacity>
     </Card>
   );
