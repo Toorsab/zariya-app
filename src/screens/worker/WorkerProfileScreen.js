@@ -142,7 +142,7 @@ export default function WorkerProfileScreen({ navigation, route }) {
       .catch(() => {});
   }, [loadProfileData, loadReviews, loadJobsDone]);
 
-  // Landed here from PhoneReminderBanner (WorkerHomeScreen) — open the
+  // Landed here from PhoneReminderSheet (WorkerHomeScreen) — open the
   // edit modal straight away instead of making them find + tap "Profile
   // Edit Karein" themselves.
   useEffect(() => {

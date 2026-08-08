@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, StyleSheet,
-  Alert, Switch
+  Alert, Switch, Dimensions
 } from 'react-native';
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import * as Location from 'expo-location';
@@ -23,7 +23,8 @@ import ActiveBookingTrackingCard from '../../components/customer/ActiveBookingTr
 import ServiceGrid from '../../components/customer/ServiceGrid';
 import SubServiceList from '../../components/customer/SubServiceList';
 import BookingConfirmBar from '../../components/customer/BookingConfirmBar';
-import PhoneReminderBanner from '../../components/PhoneReminderBanner';
+import PhoneReminderSheet from '../../components/PhoneReminderSheet';
+import { usePhoneReminderVisibility } from '../../hooks/usePhoneReminderVisibility';
 import { track } from '../../utils/profiling';
 import { ACTIVE_BOOKING_STATUSES } from '../../lib/bookingStatuses';
 
@@ -52,12 +53,10 @@ function CustomerHomeScreen({ navigation }) {
   const [selectedSubServices, setSelectedSubServices] = useState([]);
   const [autoAssign, setAutoAssign] = useState(profile?.auto_assign_enabled ?? false);
   const [platformAutoAssignEnabled, setPlatformAutoAssignEnabled] = useState(true);
-  const [autoAssignEnabled, setAutoAssignEnabled] = useState(true); // platform-level flag
   const [togglingAuto, setTogglingAuto] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  // FEATURE 3: separate loading states for the two buttons
-  const [confirmingInstant, setConfirmingInstant] = useState(false);
-  const [confirmingManual, setConfirmingManual] = useState(false);
+  const { visible: phoneReminderVisible, dismiss: dismissPhoneReminder } =
+    usePhoneReminderVisibility(profile?.id, !!profile?.phone);
 
   // ── Platform settings (loaded once, cached) ─────────────────────────────────
   const [platformSettings, setPlatformSettings] = useState({});
@@ -109,6 +108,10 @@ function CustomerHomeScreen({ navigation }) {
   const locationSubscription = useRef(null);
   const hasCenteredOnce = useRef(false);
   const sheetSnapPoints = ['45%', '90%'];
+  // Bottom sheet's collapsed snap point covers the bottom 45% of the
+  // screen — the phone reminder needs to float ABOVE it, not underneath
+  // it, otherwise it'd be hidden behind the sheet's handle/content.
+  const phoneReminderBottomOffset = Dimensions.get('window').height * 0.45 + 12;
 
   // Live-track the customer's own location on the map only — separate from
   // getCustomerLocation() below, which is a one-shot fetch used for the
@@ -298,9 +301,6 @@ function CustomerHomeScreen({ navigation }) {
     fetchPlatformSettings()
       .then(s => setPlatformAutoAssignEnabled(s.feature_auto_assign !== 'false'))
       .catch(() => {});
-    fetchPlatformSettings()
-      .then(s => setAutoAssignEnabled(s.feature_auto_assign !== 'false'))
-      .catch(() => {});
   }, [loadServices]);
 
   const selectService = async (serviceKey) => {
@@ -371,55 +371,17 @@ function CustomerHomeScreen({ navigation }) {
   };
   // ─────────────────────────────────────────────────────────────────────────
 
-  // ─── FEATURE 3 — Option A: "Abhi Chahiye 🚀" (instant auto-assign) ──────
-  const handleInstantBook = async () => {
-    if (selectedSubServices.length === 0) return;
-    setConfirmingInstant(true);
-
-    // WORKER MATCHING REDESIGN: previously called selectBestWorker() here
-    // to pick ONE worker client-side before creating the booking. That's
-    // gone — the booking is now created with worker_id NULL and the
-    // server-side batch-progression cron (progress_booking_offer_batches)
-    // offers it to 3-5 candidates in parallel, using the same ranking
-    // tiers this call used to apply client-side. No location/radius fetch
-    // needed here anymore either, for the same reason.
-    setConfirmingInstant(false);
-
-    navigation.navigate('Booking', {
-      serviceType: selectedService,
-      // "Abhi Chahiye" flow: services already picked here, so jump straight
-      // to address (step 2). There's no date/time step anymore — every
-      // booking is effectively instant now.
-      preSelectedSubServices: selectedSubServices,
-      startAtStep: 2,
-      instant: true,
-    });
-  };
-  // ─────────────────────────────────────────────────────────────────────────
-
-  // ─── FEATURE 3 — Option B: "Worker Choose Karo 👷" (manual select) ──────
-  const handleManualSelect = () => {
-    if (selectedSubServices.length === 0) return;
-    // Directory tab was removed — manual worker selection now goes straight
-    // to the WorkerSelection stack screen (same one "Abhi Chahiye" already
-    // routes through indirectly via selectBestWorker).
-    navigation.navigate('WorkerSelection', {
-      serviceType: selectedService,
-      selectedSubServices,
-    });
-  };
-  // ─────────────────────────────────────────────────────────────────────────
-
-  // Legacy single-confirm flow (kept intact for backward compat with auto-assign toggle)
-  const confirmSelection = async () => {
+  // ─── Confirm selection — ONE button, behavior driven by autoAssign ──────
+  // autoAssign true  -> "Abhi Chahiye": skip worker pick, go straight to
+  //                     address (step 2); server-side batch cron
+  //                     (progress_booking_offer_batches) assigns a worker.
+  // autoAssign false -> "Worker Choose Karo": customer picks a worker
+  //                     manually from WorkerSelectionScreen.
+  const confirmSelection = () => {
     if (selectedSubServices.length === 0) return;
     setConfirming(true);
 
     if (autoAssign) {
-      // WORKER MATCHING REDESIGN: same change as handleInstantBook above —
-      // no client-side worker selection anymore, the booking goes out
-      // worker_id-NULL and the server-side batch cron matches it.
-      setConfirming(false);
       navigation.navigate('Booking', {
         serviceType: selectedService,
         preSelectedSubServices: selectedSubServices,
@@ -427,13 +389,15 @@ function CustomerHomeScreen({ navigation }) {
         instant: true,
       });
     } else {
-      setConfirming(false);
       navigation.navigate('WorkerSelection', {
         serviceType: selectedService,
         selectedSubServices,
       });
     }
+
+    setConfirming(false);
   };
+  // ─────────────────────────────────────────────────────────────────────────
 
   const toggleAutoAssign = async (val) => {
     const previousValue = autoAssign;
@@ -465,7 +429,7 @@ function CustomerHomeScreen({ navigation }) {
   const selectedSvcMeta = getServiceMeta(services, selectedService);
 
   // Any booking action in progress (legacy or new buttons)
-  const anyConfirming = confirming || confirmingInstant || confirmingManual;
+  const anyConfirming = confirming;
 
   const renderHandle = useCallback(() => (
     <View style={styles.sheetHandleWrap}>
@@ -489,6 +453,17 @@ function CustomerHomeScreen({ navigation }) {
         <OfflineBanner />
       </View>
 
+      {/* Non-blocking slide-up nudge — only shown when phone is missing
+          (always true right after Google/Facebook/Email-OTP signup). It's
+          a floating card, not a modal: tapping anywhere else on screen
+          (map, bottom sheet, service grid) keeps working normally. */}
+      <PhoneReminderSheet
+        visible={phoneReminderVisible}
+        onPress={() => navigation.navigate('Profile', { openPhoneEdit: true })}
+        onDismiss={dismissPhoneReminder}
+        bottomOffset={phoneReminderBottomOffset}
+      />
+
       <BottomSheet
         ref={sheetRef}
         index={0}
@@ -502,14 +477,6 @@ function CustomerHomeScreen({ navigation }) {
           contentContainerStyle={{ paddingBottom: 40 }}
         >
           <CustomerHomeHeader name={profile?.name} onAvatarPress={openSidebar} />
-
-          {/* Non-blocking nudge — only shown when phone is missing (always
-              true right after Google/Facebook/Email-OTP signup). Purely
-              informational; nothing here or elsewhere gates any workflow
-              on having a phone number. */}
-          {!profile?.phone && (
-            <PhoneReminderBanner onPress={() => navigation.navigate('Profile', { openPhoneEdit: true })} />
-          )}
 
           {!initialBookingCheckDone ? (
             <LoadingState fullScreen={false} message="Booking check ho rahi hai..." />
@@ -603,11 +570,10 @@ function CustomerHomeScreen({ navigation }) {
                   count={selectedSubServices.length}
                   totalPrice={totalPrice}
                   accentColor={selectedSvcMeta.accent}
-                  confirmingInstant={confirmingInstant}
-                  confirmingManual={confirmingManual}
+                  autoAssign={autoAssign}
+                  confirming={anyConfirming}
                   disabled={anyConfirming}
-                  onInstantBook={handleInstantBook}
-                  onManualSelect={handleManualSelect}
+                  onConfirm={confirmSelection}
                 />
               )}
             </>

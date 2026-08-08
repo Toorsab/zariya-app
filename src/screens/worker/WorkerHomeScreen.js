@@ -21,7 +21,8 @@ import VerificationStatusBanner from '../../components/worker/VerificationStatus
 import WorkerJobCard from '../../components/worker/WorkerJobCard';
 import OfferedJobCard from '../../components/worker/OfferedJobCard';
 import ActiveJobLocationTracker from '../../components/worker/ActiveJobLocationTracker';
-import PhoneReminderBanner from '../../components/PhoneReminderBanner';
+import PhoneReminderSheet from '../../components/PhoneReminderSheet';
+import { usePhoneReminderVisibility } from '../../hooks/usePhoneReminderVisibility';
 import { track } from '../../utils/profiling';
 import { WORKER_TRACKING_STATUSES } from '../../lib/bookingStatuses';
 
@@ -58,6 +59,8 @@ function WorkerHomeScreen({ navigation, route }) {
   // BUG FIX: init available from profile, but also sync when profile loads
   const [available, setAvailable] = useState(profile?.is_available ?? false);
   const [disputeBooking, setDisputeBooking] = useState(null);
+  const { visible: phoneReminderVisible, dismiss: dismissPhoneReminder } =
+    usePhoneReminderVisibility(profile?.id, !!profile?.phone);
   const [declineBooking, setDeclineBooking] = useState(null);
   // BUG FIX: two separate realtime effects (offers channel, bookings
   // channel) used to share this single array, both pushing into it and
@@ -371,15 +374,14 @@ function WorkerHomeScreen({ navigation, route }) {
         onReapply={() => navigation.navigate('Verification')}
       />
 
-      {/* Non-blocking nudge — only shown when phone is missing (always true
-          right after Google/Facebook/Email-OTP signup). Purely
-          informational; job matching/offers are gated on CNIC verification
-          (is_verified), never on phone — see
-          progress_booking_offer_batches() in
-          20260802100100_fix_progress_batches_city_filter_leak.sql. */}
-      {!profile?.phone && (
-        <PhoneReminderBanner onPress={() => navigation.navigate('Profile', { openPhoneEdit: true })} />
-      )}
+      {/* Non-blocking slide-up nudge — floating card, not a modal. Tapping
+          anywhere else on screen (job list, availability toggle, header)
+          keeps working normally while this is showing. */}
+      <PhoneReminderSheet
+        visible={phoneReminderVisible}
+        onPress={() => navigation.navigate('Profile', { openPhoneEdit: true })}
+        onDismiss={dismissPhoneReminder}
+      />
 
       {/* WORKER MATCHING REDESIGN: jobs offered to this worker (batch/race
           model) — separate from "Incoming Requests" below, which now only

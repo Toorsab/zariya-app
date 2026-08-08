@@ -73,7 +73,7 @@ export default function CustomerProfileScreen({ route }) {
     if (profile?.auto_assign_enabled !== undefined) setAutoAssign(profile.auto_assign_enabled);
   }, [profile?.name, profile?.phone, profile?.auto_assign_enabled]);
 
-  // Landed here from PhoneReminderBanner (CustomerHomeScreen) — reveal the
+  // Landed here from PhoneReminderSheet (CustomerHomeScreen) — reveal the
   // editable fields straight away instead of making them find + tap the
   // pencil icon themselves.
   useEffect(() => {
