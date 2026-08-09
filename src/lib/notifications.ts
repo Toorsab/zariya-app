@@ -183,10 +183,17 @@ export async function registerForPushNotifications(userId: string): Promise<stri
         break; // success
       } catch (tokenErr: unknown) {
         const errMsg = tokenErr instanceof Error ? tokenErr.message : String(tokenErr);
-        logSupabaseError(
-          { message: `Attempt ${attempt}/3: ${errMsg}` },
-          'Push token fetch'
-        );
+        // NOISE FIX: this used to call logSupabaseError() (→ Sentry) on
+        // EVERY attempt, including ones the retry loop then succeeded past
+        // a moment later. That's expected transient network flakiness on
+        // app open, not an error worth an Sentry event — it was producing
+        // 100+ Sentry events from a single user in a week (REACT-NATIVE-H)
+        // with zero actionability. Only the final "all 3 attempts failed"
+        // case below is still reported to Sentry; intermediate attempts
+        // just go to the console for local debugging.
+        if (__DEV__) {
+          console.warn(`[Push token fetch] Attempt ${attempt}/3 failed: ${errMsg}`);
+        }
         if (attempt < 3) {
           await new Promise((r) => setTimeout(r, 2000 * attempt)); // wait 2s, 4s
         }

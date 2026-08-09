@@ -1,0 +1,34 @@
+-- BUG FIX: worker profile photos not displaying (always showing the green
+-- fallback avatar background even after a successful upload).
+--
+-- Root cause: the `worker-photos` storage bucket was `public = false`, but
+-- WorkerProfileScreen.js's pickAndUploadProfilePhoto() calls
+-- `.getPublicUrl(path)` and persists that plain public URL to
+-- profiles.profile_photo_url. A public-style URL against a private bucket
+-- returns 401/403 on every request — the upload itself succeeds and the DB
+-- row updates fine, so nothing errors, but the URL is permanently
+-- unreachable. expo-image (components/ui/Image.tsx) fails to load it
+-- silently, so ProfileHero's avatar <View> (backgroundColor:
+-- colors.semantic.success, i.e. green) just shows through underneath.
+--
+-- This is NOT the same situation as verification-docs (CNIC/selfie —
+-- genuinely sensitive, correctly private, correctly uses signed URLs) or
+-- chat-voice-notes (already uses createSignedUrl in src/lib/chat.js, so it
+-- works fine regardless of the bucket's public flag). worker-photos is a
+-- public-facing profile picture, shown to any customer browsing workers —
+-- the 20260707_chat_voice_notes.sql migration's own comment describes it
+-- as the reference case for "not sensitive, safe to be public". It was very
+-- likely flipped to private by a blanket bucket-hardening pass alongside
+-- the genuinely-sensitive buckets — unlike chat-voice-notes, there is no
+-- migration in this repo that documents an intentional decision to make
+-- worker-photos private. Flipping it back to public restores the behavior
+-- the app code already assumes.
+--
+-- The existing worker_photos_insert_auth / worker_photos_update_own /
+-- worker_photos_select_own storage.objects RLS policies already correctly
+-- gate writes to the authenticated worker's own folder — those stay as
+-- defense in depth and are unaffected by this change (public buckets just
+-- also allow anonymous/unauthenticated reads via the CDN URL, which is the
+-- whole point here).
+
+UPDATE storage.buckets SET public = true WHERE id = 'worker-photos';

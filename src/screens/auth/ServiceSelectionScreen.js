@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  View, StyleSheet, Alert,
+  View, StyleSheet, Alert, TouchableOpacity,
   KeyboardAvoidingView, Platform, ScrollView
 } from 'react-native';
 import { fetchServices } from '../../lib/services';

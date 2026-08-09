@@ -4,6 +4,7 @@ import {
   Alert, ScrollView, ActivityIndicator, Switch, Linking,
   KeyboardAvoidingView, Platform, StyleSheet
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../context';
 import { useSidebar } from '../../context/SidebarContext';
 import { supabase } from '../../lib/supabase';
@@ -25,6 +26,13 @@ function formatMemberSince(dateStr) {
 }
 
 export default function CustomerProfileScreen({ route }) {
+  const navigation = useNavigation();
+  const nameInputRef = useRef(null);
+  const phoneInputRef = useRef(null);
+  // Tracks whether the current editingPersonal=true came from the phone
+  // reminder (vs. the user tapping the "✏️ Edit" pencil themselves) so the
+  // focus effect below knows which field to jump to.
+  const cameFromPhoneReminderRef = useRef(false);
   const { profile, signOut, deleteAccount, fetchProfile } = useAuth();
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const { showToast } = useToast();
@@ -90,9 +98,25 @@ export default function CustomerProfileScreen({ route }) {
   // pencil icon themselves.
   useEffect(() => {
     if (route?.params?.openPhoneEdit) {
+      cameFromPhoneReminderRef.current = true;
       setEditingPersonal(true);
+      navigation.setParams({ openPhoneEdit: undefined });
     }
   }, [route?.params?.openPhoneEdit]);
+
+  // BUG FIX: tapping the phone reminder used to land on the Naam field —
+  // the Naam TextInput had a hardcoded `autoFocus`, and since Naam+Phone
+  // share one "Personal Info" edit block, revealing it always focused Naam
+  // regardless of why the block was opened. Now focus is driven explicitly:
+  // opening via the phone reminder focuses Phone (below); opening via the
+  // "✏️ Edit" pencil still focuses Naam (see its onPress).
+  useEffect(() => {
+    if (editingPersonal && cameFromPhoneReminderRef.current) {
+      cameFromPhoneReminderRef.current = false;
+      const t = setTimeout(() => phoneInputRef.current?.focus(), 150);
+      return () => clearTimeout(t);
+    }
+  }, [editingPersonal]);
 
   const saveProfileEdits = async () => {
     const trimmedName = editName.trim();
@@ -210,7 +234,13 @@ export default function CustomerProfileScreen({ route }) {
         <View style={styles.cardHeader}>
           <Text variant="label" style={styles.cardLabel}>PERSONAL INFO</Text>
           {!editingPersonal ? (
-            <TouchableOpacity style={styles.editPill} onPress={() => setEditingPersonal(true)}>
+            <TouchableOpacity
+              style={styles.editPill}
+              onPress={() => {
+                setEditingPersonal(true);
+                setTimeout(() => nameInputRef.current?.focus(), 150);
+              }}
+            >
               <Text style={{ color: colors.brand.default, fontSize: 12, fontWeight: '700' }}>✏️ Edit</Text>
             </TouchableOpacity>
           ) : (
@@ -228,12 +258,12 @@ export default function CustomerProfileScreen({ route }) {
             {editingPersonal ? (
               <>
                 <TextInput
+                  ref={nameInputRef}
                   style={styles.inlineInput}
                   value={editName}
                   onChangeText={setEditName}
                   placeholder="Naam likhein"
                   placeholderTextColor={colors.text.muted}
-                  autoFocus
                 />
                 {!!nameError && <Text variant="caption" style={styles.fieldError}>{nameError}</Text>}
               </>
@@ -256,6 +286,7 @@ export default function CustomerProfileScreen({ route }) {
             {editingPersonal ? (
               <>
                 <TextInput
+                  ref={phoneInputRef}
                   style={styles.inlineInput}
                   value={editPhone}
                   onChangeText={setEditPhone}
