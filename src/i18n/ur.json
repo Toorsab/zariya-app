@@ -194,7 +194,11 @@
     "completeButton": "Mukammal Karein ✅",
     "skipButton": "Abhi Skip Karein →",
     "imageSelectFailed": "Tasveer select nahi ho saki",
-    "cameraFailed": "Camera se photo nahi le sakte"
+    "cameraFailed": "Camera se photo nahi le sakte",
+    "uploadFailed": "Upload nahi ho saki — dobara koshish ke liye tap karein",
+    "fileTooLarge": "Yeh tasveer bohat bari hai. Kripya doosri tasveer try karein.",
+    "retake": "🔄 Dobara Lein",
+    "frameGuide": "CNIC ko frame ke andar rakhein"
   },
   "serviceSelection": {
     "screenTitle": "Apni Service Select Karein",

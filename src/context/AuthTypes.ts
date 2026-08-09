@@ -54,6 +54,10 @@ export interface ProfileData {
   cnicFrontUrl?: string;
   cnicBackUrl?: string;
   selfieUrl?: string;
+  // Set when this profile is being created via the worker wizard after an
+  // OAuth (Google/Facebook) sign-in, so createProfileStep records the real
+  // provider instead of always defaulting to 'phone'.
+  provider?: string;
 }
 
 export interface CompleteOAuthProfileData {

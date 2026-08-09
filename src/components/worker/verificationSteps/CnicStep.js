@@ -35,6 +35,7 @@ export default function CnicStep({
       />
 
       <Text style={styles.label}>CNIC ki Photos Lagayen</Text>
+      <Text style={styles.guideCaption}>🪪 CNIC ko frame ke andar rakhein</Text>
       <View style={styles.photoRow}>
         <View style={styles.photoCol}>
           <TouchableOpacity style={styles.photoBtn} onPress={() => onPickCnicPhoto('front')} disabled={cnicFrontUploading}>
@@ -50,6 +51,11 @@ export default function CnicStep({
             )}
           </TouchableOpacity>
           {cnicFrontUrl && <Text style={styles.photoDone}>✓ Upload ho gaya</Text>}
+          {cnicFrontUrl && !cnicFrontUploading && (
+            <TouchableOpacity onPress={() => onPickCnicPhoto('front')}>
+              <Text style={styles.retakeText}>🔄 Dobara Lein</Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         <View style={styles.photoCol}>
@@ -66,6 +72,11 @@ export default function CnicStep({
             )}
           </TouchableOpacity>
           {cnicBackUrl && <Text style={styles.photoDone}>✓ Upload ho gaya</Text>}
+          {cnicBackUrl && !cnicBackUploading && (
+            <TouchableOpacity onPress={() => onPickCnicPhoto('back')}>
+              <Text style={styles.retakeText}>🔄 Dobara Lein</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
 
@@ -110,6 +121,8 @@ const styles = StyleSheet.create({
   photoBtnText: { fontSize: 12, fontWeight: '700', color: colors.text.secondary },
   thumb: { width: 80, height: 80, borderRadius: radii.sm + 4 },
   photoDone: { fontSize: 11, color: colors.semantic.success, fontWeight: '700', marginTop: spacing.xs + 2 },
+  retakeText: { fontSize: 11, color: colors.brand.default, fontWeight: '700', marginTop: spacing.xs },
+  guideCaption: { fontSize: 12, color: colors.text.secondary, marginBottom: spacing.sm },
   infoBox: {
     backgroundColor: colors.semantic.infoLight, borderRadius: radii.md, padding: spacing.md,
     marginBottom: spacing.lg, borderWidth: 1, borderColor: colors.semantic.info + '55',

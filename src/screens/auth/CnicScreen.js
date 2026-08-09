@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   View, TextInput, TouchableOpacity,
   StyleSheet, Alert, KeyboardAvoidingView, Platform, ScrollView,
-  Image
+  Image, ActivityIndicator
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '../../context';
@@ -14,34 +14,92 @@ import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { useTranslation } from '../../i18n';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
+import { compressWithPreset, MAX_UPLOAD_BYTES } from '../../utils/imageCompression';
+import { retryAsync } from '../../utils/retry';
 
 const CNIC_REGEX = /^\d{5}-\d{7}-\d$/;
 
 export default function CnicScreen({ route, navigation }) {
   const { t } = useTranslation();
   const { reportLoaded } = useScreenTracking('Cnic');
-  const { userId, phone, email, serviceType, name, age, city, role, isNewUser } = route.params || {};
+  const { userId, phone, email, serviceType, name, age, city, role, isNewUser, provider } = route.params || {};
   const [cnic, setCnic] = useState('');
-  const [cnicFront, setCnicFront] = useState(null);
-  const [cnicBack, setCnicBack] = useState(null);
-  const [selfie, setSelfie] = useState(null);
+  // Per-photo state: local preview uri, uploaded storage path (null until
+  // upload succeeds), and independent uploading/error flags — each photo
+  // uploads on its own as soon as it's picked, instead of a batch upload
+  // at submit time.
+  const [cnicFrontUri, setCnicFrontUri] = useState(null);
+  const [cnicFrontPath, setCnicFrontPath] = useState(null);
+  const [cnicFrontUploading, setCnicFrontUploading] = useState(false);
+  const [cnicFrontError, setCnicFrontError] = useState(false);
+  const [cnicBackUri, setCnicBackUri] = useState(null);
+  const [cnicBackPath, setCnicBackPath] = useState(null);
+  const [cnicBackUploading, setCnicBackUploading] = useState(false);
+  const [cnicBackError, setCnicBackError] = useState(false);
+  const [selfieUri, setSelfieUri] = useState(null);
+  const [selfiePath, setSelfiePath] = useState(null);
+  const [selfieUploading, setSelfieUploading] = useState(false);
+  const [selfieError, setSelfieError] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const { createProfileStep } = useAuth();
+
+  const anyUploading = cnicFrontUploading || cnicBackUploading || selfieUploading;
+
+  // side/type is 'front' | 'back' | 'selfie'. Compresses with the existing
+  // preset, then uploads immediately to a deterministic fixed path
+  // ({userId}/cnic_front.jpg, {userId}/cnic_back.jpg, {userId}/selfie.jpg —
+  // same convention VerificationScreen.js uses for {profile.id}, and here
+  // userId IS the future profile.id) with upsert:true so a retake/retry
+  // safely replaces the previous file.
+  const uploadPhoto = async (type, localUri) => {
+    const setUri = type === 'front' ? setCnicFrontUri : type === 'back' ? setCnicBackUri : setSelfieUri;
+    const setPath = type === 'front' ? setCnicFrontPath : type === 'back' ? setCnicBackPath : setSelfiePath;
+    const setUploading = type === 'front' ? setCnicFrontUploading : type === 'back' ? setCnicBackUploading : setSelfieUploading;
+    const setError = type === 'front' ? setCnicFrontError : type === 'back' ? setCnicBackError : setSelfieError;
+
+    setUri(localUri);
+    setPath(null);
+    setError(false);
+    setUploading(true);
+    try {
+      const preset = type === 'selfie' ? 'selfie' : 'cnic';
+      const compressed = await compressWithPreset(localUri, preset);
+      if (compressed.size > 0 && compressed.size > MAX_UPLOAD_BYTES) {
+        setError(true);
+        Alert.alert(t('common.error'), t('cnic.fileTooLarge'));
+        return;
+      }
+      const fileName = type === 'front' ? 'cnic_front' : type === 'back' ? 'cnic_back' : 'selfie';
+      const path = `${userId}/${fileName}.jpg`;
+
+      const { error } = await retryAsync(async () => {
+        // Use ArrayBuffer instead of Blob — more reliable in React Native.
+        const response = await fetch(compressed.uri);
+        const arrayBuffer = await response.arrayBuffer();
+        return supabase.storage
+          .from('verification-docs')
+          .upload(path, arrayBuffer, { contentType: 'image/jpeg', upsert: true });
+      }, 3);
+
+      if (error) throw error;
+      setPath(path);
+    } catch (e) {
+      setError(true);
+      Alert.alert(t('common.error'), getUserFriendlyMessage(e));
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const pickImage = async (type) => {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [4, 3],
+        allowsEditing: false,
         quality: 0.8,
       });
       if (!result.canceled && result.assets[0]) {
-        const asset = result.assets[0];
-        if (type === 'front') setCnicFront({ uri: asset.uri });
-        else if (type === 'back') setCnicBack({ uri: asset.uri });
-        else if (type === 'selfie') setSelfie({ uri: asset.uri });
+        await uploadPhoto(type, result.assets[0].uri);
       }
     } catch (e) {
       Alert.alert(t('common.error'), t('cnic.imageSelectFailed'));
@@ -51,15 +109,11 @@ export default function CnicScreen({ route, navigation }) {
   const takePhoto = async (type) => {
     try {
       const result = await ImagePicker.launchCameraAsync({
-        allowsEditing: true,
-        aspect: [4, 3],
+        allowsEditing: false,
         quality: 0.8,
       });
       if (!result.canceled && result.assets[0]) {
-        const asset = result.assets[0];
-        if (type === 'front') setCnicFront({ uri: asset.uri });
-        else if (type === 'back') setCnicBack({ uri: asset.uri });
-        else if (type === 'selfie') setSelfie({ uri: asset.uri });
+        await uploadPhoto(type, result.assets[0].uri);
       }
     } catch (e) {
       Alert.alert(t('common.error'), t('cnic.cameraFailed'));
@@ -78,23 +132,6 @@ export default function CnicScreen({ route, navigation }) {
     );
   };
 
-  const uploadImage = async (localUri, folder, fileName) => {
-    try {
-      const response = await fetch(localUri);
-      const arrayBuffer = await response.arrayBuffer();
-      const path = `${folder}/${userId}/${fileName}.jpg`;
-
-      const { error } = await supabase.storage
-        .from('verification-docs')
-        .upload(path, arrayBuffer, { contentType: 'image/jpeg', upsert: true });
-
-      if (error) throw error;
-      return path;
-    } catch (e) {
-      throw new Error('Upload failed: ' + e?.message);
-    }
-  };
-
   const handleComplete = async () => {
     const trimmed = cnic.trim();
 
@@ -104,25 +141,9 @@ export default function CnicScreen({ route, navigation }) {
     }
 
     setLoading(true);
-    setUploading(true);
-
     try {
-      let frontUrl = null;
-      let backUrl = null;
-      let selfieUrl = null;
-
-      if (cnicFront) {
-        frontUrl = await uploadImage(cnicFront.uri, 'cnic_front', `front_${Date.now()}`);
-      }
-      if (cnicBack) {
-        backUrl = await uploadImage(cnicBack.uri, 'cnic_back', `back_${Date.now()}`);
-      }
-      if (selfie) {
-        selfieUrl = await uploadImage(selfie.uri, 'selfie', `selfie_${Date.now()}`);
-      }
-
-      setUploading(false);
-
+      // Photos already uploaded individually as they were picked — just
+      // use whichever fixed-path uploads succeeded.
       await createProfileStep(userId, {
         phone,
         email,
@@ -132,9 +153,10 @@ export default function CnicScreen({ route, navigation }) {
         age,
         city,
         cnic: trimmed || null,
-        cnicFrontUrl: frontUrl,
-        cnicBackUrl: backUrl,
-        selfieUrl: selfieUrl,
+        cnicFrontUrl: cnicFrontPath,
+        cnicBackUrl: cnicBackPath,
+        selfieUrl: selfiePath,
+        provider,
       });
 
       // RootNavigation handles routing based on role
@@ -142,7 +164,6 @@ export default function CnicScreen({ route, navigation }) {
       Alert.alert(t('common.error'), getUserFriendlyMessage(e));
     } finally {
       setLoading(false);
-      setUploading(false);
     }
   };
 
@@ -161,6 +182,7 @@ export default function CnicScreen({ route, navigation }) {
         cnicFrontUrl: null,
         cnicBackUrl: null,
         selfieUrl: null,
+        provider,
       });
     } catch (e) {
       Alert.alert(t('common.error'), getUserFriendlyMessage(e));
@@ -169,10 +191,12 @@ export default function CnicScreen({ route, navigation }) {
     }
   };
 
-  const renderImagePicker = ({ label, image, onPress }) => (
-    <TouchableOpacity style={[styles.imageBox, image && styles.imageBoxFilled]} onPress={onPress}>
-      {image ? (
-        <Image source={{ uri: image.uri }} style={styles.pickedImage} />
+  const renderImagePicker = ({ label, uri, uploading, uploaded, onPress }) => (
+    <TouchableOpacity style={[styles.imageBox, uri && styles.imageBoxFilled]} onPress={onPress} disabled={uploading}>
+      {uploading ? (
+        <ActivityIndicator color={colors.brand.default} size="small" />
+      ) : uri ? (
+        <Image source={{ uri }} style={styles.pickedImage} />
       ) : (
         <>
           <Text style={styles.imageIcon}>📷</Text>
@@ -206,19 +230,48 @@ export default function CnicScreen({ route, navigation }) {
             autoCapitalize="none"
           />
 
+          <Text variant="caption" style={styles.guideCaption}>🪪 {t('cnic.frameGuide')}</Text>
+
           <View style={styles.section}>
             <Text variant="label" style={styles.label}>{t('cnic.frontLabel')}</Text>
-            {renderImagePicker({ label: t('cnic.frontLabel'), image: cnicFront, onPress: () => showImageOptions('front') })}
+            {renderImagePicker({
+              label: t('cnic.frontLabel'), uri: cnicFrontUri, uploading: cnicFrontUploading,
+              uploaded: !!cnicFrontPath, onPress: () => showImageOptions('front'),
+            })}
+            {cnicFrontError && <Text style={styles.errorHint}>{t('cnic.uploadFailed')}</Text>}
+            {!!cnicFrontPath && !cnicFrontUploading && (
+              <TouchableOpacity onPress={() => showImageOptions('front')}>
+                <Text style={styles.retakeText}>{t('cnic.retake')}</Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           <View style={styles.section}>
             <Text variant="label" style={styles.label}>{t('cnic.backLabel')}</Text>
-            {renderImagePicker({ label: t('cnic.backLabel'), image: cnicBack, onPress: () => showImageOptions('back') })}
+            {renderImagePicker({
+              label: t('cnic.backLabel'), uri: cnicBackUri, uploading: cnicBackUploading,
+              uploaded: !!cnicBackPath, onPress: () => showImageOptions('back'),
+            })}
+            {cnicBackError && <Text style={styles.errorHint}>{t('cnic.uploadFailed')}</Text>}
+            {!!cnicBackPath && !cnicBackUploading && (
+              <TouchableOpacity onPress={() => showImageOptions('back')}>
+                <Text style={styles.retakeText}>{t('cnic.retake')}</Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           <View style={styles.section}>
             <Text variant="label" style={styles.label}>{t('cnic.selfieLabel')}</Text>
-            {renderImagePicker({ label: t('cnic.selfieLabel'), image: selfie, onPress: () => showImageOptions('selfie') })}
+            {renderImagePicker({
+              label: t('cnic.selfieLabel'), uri: selfieUri, uploading: selfieUploading,
+              uploaded: !!selfiePath, onPress: () => showImageOptions('selfie'),
+            })}
+            {selfieError && <Text style={styles.errorHint}>{t('cnic.uploadFailed')}</Text>}
+            {!!selfiePath && !selfieUploading && (
+              <TouchableOpacity onPress={() => showImageOptions('selfie')}>
+                <Text style={styles.retakeText}>{t('cnic.retake')}</Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           <View style={styles.infoBox}>
@@ -230,11 +283,11 @@ export default function CnicScreen({ route, navigation }) {
 
           <Button
             onPress={handleComplete}
-            disabled={loading}
-            loading={loading || uploading}
+            disabled={loading || anyUploading}
+            loading={loading}
             style={styles.submitBtn}
           >
-            {uploading ? t('cnic.uploading') : t('cnic.completeButton')}
+            {anyUploading ? t('cnic.uploading') : t('cnic.completeButton')}
           </Button>
 
           <TouchableOpacity style={styles.skipBtn} onPress={handleSkip} disabled={loading}>
@@ -274,6 +327,9 @@ const styles = StyleSheet.create({
   imageIcon: { fontSize: 24 },
   imageLabel: { fontWeight: '600' },
   imageHint: { fontSize: 10 },
+  errorHint: { fontSize: 11, color: colors.semantic.danger, marginTop: spacing.xs, fontWeight: '600' },
+  retakeText: { fontSize: 11, color: colors.brand.default, fontWeight: '700', marginTop: spacing.xs },
+  guideCaption: { marginBottom: spacing.sm, color: colors.text.secondary },
   infoBox: {
     flexDirection: 'row', gap: spacing.sm,
     backgroundColor: colors.semantic.infoLight, borderRadius: radii.md,

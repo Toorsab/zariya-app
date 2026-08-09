@@ -7,7 +7,6 @@ import {
 import { useAuth } from '../../context';
 import { handleSupabaseError } from '../../utils/errors';
 import { fetchPlatformSettings, getEnabledCities } from '../../lib/settings';
-import { fetchServices } from '../../lib/services';
 import { Text, Card, Button, LoadingState } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
 import OptionCard from '../../components/auth/OptionCard';
@@ -19,11 +18,19 @@ import { useScreenTracking } from '../../hooks/useScreenTracking';
 // ─── CompleteProfileScreen ────────────────────────────────────────────────
 // Shown after a BRAND NEW sign-in via Google, Facebook, or Email OTP (no
 // existing profile row). Replaces the old GooglePhoneScreen, which only
-// ever created customer profiles. Now handles both roles:
-//   - Customer → straight to city, done
-//   - Worker   → city + service type, then normal WorkerStack routing
-//                takes over and shows the existing verification banner/flow
-//                (CNIC + selfie) same as a phone-signup worker.
+// ever created customer profiles. Handles both roles, but not the same way:
+//   - Customer → name + city right here, done (short path, unchanged).
+//   - Worker   → as soon as "Worker" is picked we hand off to the SAME
+//                long wizard phone-signup workers go through —
+//                ServiceSelection → Name → Age → CitySelection → Cnic —
+//                instead of the old condensed inline fields. This means
+//                OAuth workers now also get asked their age and get the
+//                CNIC/selfie step during signup itself (previously that
+//                only happened later, optionally, via the separate
+//                post-signup VerificationScreen). `provider` is threaded
+//                through those params so the final createProfileStep call
+//                still records 'google'/'facebook' correctly instead of
+//                defaulting to 'phone'.
 // Phone stays null / show_phone false for all of these — no phone on file.
 // ─────────────────────────────────────────────────────────────────────────
 export default function CompleteProfileScreen({ route, navigation }) {
@@ -35,17 +42,14 @@ export default function CompleteProfileScreen({ route, navigation }) {
   const [role, setRole] = useState(null); // null until chosen
   const [name, setName] = useState(prefillName || '');
   const [city, setCity] = useState('');
-  const [serviceType, setServiceType] = useState('');
   const [enabledCities, setEnabledCities] = useState([]);
-  const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(false);
   const [dataLoading, setDataLoading] = useState(true);
 
   React.useEffect(() => {
-    Promise.all([fetchPlatformSettings(), fetchServices()])
-      .then(([s, svcs]) => {
+    fetchPlatformSettings()
+      .then((s) => {
         setEnabledCities(getEnabledCities(s));
-        setServices(svcs);
         setDataLoading(false);
       })
       .catch(() => {
@@ -54,21 +58,31 @@ export default function CompleteProfileScreen({ route, navigation }) {
       });
   }, []);
 
-  const canSubmit = name.trim() && city && (role === 'customer' || (role === 'worker' && serviceType));
+  const handleRoleSelect = (selectedRole) => {
+    if (selectedRole === 'worker') {
+      // Hand off to the long worker wizard — same screens/params shape as
+      // the phone-signup path (see RoleSelectionScreen), minus `phone`.
+      navigation.navigate('ServiceSelection', {
+        userId, email, name: prefillName, role: 'worker', isNewUser: true, provider,
+      });
+      return;
+    }
+    setRole(selectedRole);
+  };
+
+  const canSubmit = name.trim() && city;
 
   const handleComplete = async () => {
     if (!name.trim()) { Alert.alert(t('common.appName'), t('auth.errors.enterName')); return; }
     if (name.trim().length < 2) { Alert.alert(t('common.appName'), t('auth.errors.validName')); return; }
     if (!city) { Alert.alert(t('common.appName'), t('auth.errors.selectCity')); return; }
-    if (role === 'worker' && !serviceType) { Alert.alert(t('common.appName'), t('auth.errors.selectService')); return; }
 
     setLoading(true);
     try {
       await completeOAuthProfile(userId, {
-        name: name.trim(), email, city, role, serviceType, provider,
+        name: name.trim(), email, city, role: 'customer', provider,
       });
       // Navigation automatically handle hoga RootNavigation mein
-      // (worker → WorkerStack, jahan verification banner already dikhta hai)
     } catch (e) {
       handleSupabaseError({ message: e?.message }, t('auth.errors.profileSetupFailed'));
     } finally {
@@ -90,14 +104,14 @@ export default function CompleteProfileScreen({ route, navigation }) {
                 icon="👤"
                 label={t('auth.roleCustomer')}
                 desc={t('auth.roleCustomerDesc')}
-                onPress={() => setRole('customer')}
+                onPress={() => handleRoleSelect('customer')}
               />
               <OptionCard
                 layout="block"
                 icon="🔨"
                 label={t('auth.roleWorker')}
                 desc={t('auth.roleWorkerDesc')}
-                onPress={() => setRole('worker')}
+                onPress={() => handleRoleSelect('worker')}
               />
             </View>
           </Card>
@@ -142,38 +156,15 @@ export default function CompleteProfileScreen({ route, navigation }) {
             </View>
           )}
 
-          {role === 'worker' && !dataLoading && (
-            <View>
-              <Text variant="label" style={styles.label}>{t('auth.serviceLabel')}</Text>
-              {services.map(s => (
-                <OptionCard
-                  key={s.service_type}
-                  layout="row"
-                  icon={s.icon}
-                  label={s.display_name}
-                  selected={serviceType === s.service_type}
-                  onPress={() => setServiceType(s.service_type)}
-                />
-              ))}
-            </View>
-          )}
-
-          {role === 'customer' && (
-            <View style={styles.privacyNote}>
-              <Text style={styles.privacyIcon}>🔒</Text>
-              <Text variant="caption" style={{ flex: 1, color: colors.semantic.successDark, lineHeight: 18 }}>
-                {t('auth.privacyNote')}
-              </Text>
-            </View>
-          )}
-
-          {role === 'worker' && (
-            <View style={styles.infoBox}>
-              <Text variant="caption" style={{ color: colors.semantic.info, lineHeight: 18 }}>
-                {t('auth.workerVerificationInfo')}
-              </Text>
-            </View>
-          )}
+          {/* role is always 'customer' by the time this branch renders —
+              picking 'worker' above navigates straight into the long
+              wizard (ServiceSelection etc.) and never sets local `role`. */}
+          <View style={styles.privacyNote}>
+            <Text style={styles.privacyIcon}>🔒</Text>
+            <Text variant="caption" style={{ flex: 1, color: colors.semantic.successDark, lineHeight: 18 }}>
+              {t('auth.privacyNote')}
+            </Text>
+          </View>
 
           <Button
             onPress={handleComplete}

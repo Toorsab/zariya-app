@@ -14,7 +14,7 @@ import { useScreenTracking } from '../../hooks/useScreenTracking';
 export default function CitySelectionScreen({ route, navigation }) {
   const { t } = useTranslation();
   const { reportLoaded } = useScreenTracking('CitySelection');
-  const { userId, phone, email, serviceType, name, age, role, isNewUser } = route.params || {};
+  const { userId, phone, email, serviceType, name, age, role, isNewUser, provider } = route.params || {};
   const [enabledCities, setEnabledCities] = useState([]);
   const [city, setCity] = useState('');
   const [loading, setLoading] = useState(false);
@@ -46,9 +46,9 @@ export default function CitySelectionScreen({ route, navigation }) {
       return;
     }
     if (isWorker) {
-      navigation.navigate('CnicScreen', { userId, phone, email, serviceType, name, age, city, role, isNewUser });
+      navigation.navigate('CnicScreen', { userId, phone, email, serviceType, name, age, city, role, isNewUser, provider });
     } else {
-      navigation.navigate('CompleteProfileCustomer', { userId, phone, email, name, city, role, isNewUser });
+      navigation.navigate('CompleteProfileCustomer', { userId, phone, email, name, city, role, isNewUser, provider });
     }
   };
 

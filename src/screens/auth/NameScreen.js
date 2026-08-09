@@ -13,7 +13,7 @@ import { useScreenTracking } from '../../hooks/useScreenTracking';
 export default function NameScreen({ route, navigation }) {
   const { t } = useTranslation();
   const { reportLoaded } = useScreenTracking('Name');
-  const { userId, phone, email, serviceType, role, isNewUser } = route.params || {};
+  const { userId, phone, email, serviceType, role, isNewUser, provider } = route.params || {};
   const [name, setName] = useState(route.params?.name || '');
   const [loading, setLoading] = useState(false);
 
@@ -27,7 +27,7 @@ export default function NameScreen({ route, navigation }) {
       Alert.alert(t('common.appName'), t('auth.errors.validName'));
       return;
     }
-    navigation.navigate('AgeScreen', { userId, phone, email, serviceType, name: trimmed, role, isNewUser });
+    navigation.navigate('AgeScreen', { userId, phone, email, serviceType, name: trimmed, role, isNewUser, provider });
   };
 
   return (

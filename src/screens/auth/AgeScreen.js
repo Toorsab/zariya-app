@@ -13,7 +13,7 @@ import { useScreenTracking } from '../../hooks/useScreenTracking';
 export default function AgeScreen({ route, navigation }) {
   const { t } = useTranslation();
   const { reportLoaded } = useScreenTracking('Age');
-  const { userId, phone, email, serviceType, name, city, role, isNewUser } = route.params || {};
+  const { userId, phone, email, serviceType, name, city, role, isNewUser, provider } = route.params || {};
   const [age, setAge] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -27,7 +27,7 @@ export default function AgeScreen({ route, navigation }) {
       Alert.alert(t('common.appName'), t('auth.errors.validAge'));
       return;
     }
-    navigation.navigate('CitySelection', { userId, phone, email, serviceType, name, age: ageNum, role, isNewUser });
+    navigation.navigate('CitySelection', { userId, phone, email, serviceType, name, age: ageNum, role, isNewUser, provider });
   };
 
   return (

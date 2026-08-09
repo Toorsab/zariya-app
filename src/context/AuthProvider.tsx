@@ -5,6 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '../lib/supabase';
 import { registerForPushNotifications, setNotificationHandler, configureNotificationChannels, addNotificationResponseReceivedListener, getInitialNotification, getScreenFromNotification, getBookingIdFromNotification } from '../lib/notifications';
 import { logSupabaseError } from '../utils/errors';
+import { fetchPlatformSettings } from '../lib/settings';
 import type { Profile, CoreAuthAPI } from './AuthTypes';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -12,7 +13,11 @@ WebBrowser.maybeCompleteAuthSession();
 const AuthContext = createContext<CoreAuthAPI | null>(null);
 
 const STARTUP_TIMEOUT_MS = 6000;
-const SUPPORT_WHATSAPP = '923706325098';
+// Default matches the fallback used elsewhere (CustomerSidebar,
+// CustomerProfileScreen, CustomerBookingsScreen, WorkerProfileScreen) —
+// overridden below by platform_settings.support_whatsapp so admin changes
+// propagate here too.
+const DEFAULT_SUPPORT_WHATSAPP = '923706325098';
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<any>(null);
@@ -69,7 +74,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             .then(undefined, (e) => logSupabaseError({ message: e?.message }, 'fetchProfile: banned worker offline'));
         }
         supabase.auth.signOut().catch((e) => logSupabaseError({ message: e?.message }, 'fetchProfile: banned signOut'));
-        Alert.alert('Account Suspended', `Aapka account suspend kar diya gaya hai. Madad ke liye WhatsApp karein: ${SUPPORT_WHATSAPP}`);
+        const settings = await fetchPlatformSettings();
+        const supportWhatsapp = settings?.support_whatsapp || DEFAULT_SUPPORT_WHATSAPP;
+        Alert.alert('Account Suspended', `Aapka account suspend kar diya gaya hai. Madad ke liye WhatsApp karein: ${supportWhatsapp}`);
         return;
       }
 

@@ -7,6 +7,8 @@ import { logSupabaseError } from '../../utils/errors';
 import { colors } from '../../theme/tokens';
 import OfflineBanner from '../../components/OfflineBanner';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
+import { compressWithPreset, MAX_UPLOAD_BYTES } from '../../utils/imageCompression';
+import { retryAsync } from '../../utils/retry';
 
 import VerificationHeader from '../../components/worker/VerificationHeader';
 import VerificationResultCard from '../../components/worker/VerificationResultCard';
@@ -84,8 +86,7 @@ export default function VerificationScreen({ navigation }) {
       }
       result = await ImagePicker.launchCameraAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [4, 3],
+        allowsEditing: false,
         quality: 0.7,
       });
     } else {
@@ -96,8 +97,7 @@ export default function VerificationScreen({ navigation }) {
       }
       result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [4, 3],
+        allowsEditing: false,
         quality: 0.7,
       });
     }
@@ -109,14 +109,23 @@ export default function VerificationScreen({ navigation }) {
     setUrl(null);
     setUploading(true);
     try {
-      // Use ArrayBuffer instead of Blob — more reliable in React Native
-      // Blob can cause "Network request failed" on some Android versions
-      const response = await fetch(uri);
-      const arrayBuffer = await response.arrayBuffer();
+      const compressed = await compressWithPreset(uri, 'cnic');
+      if (compressed.size > 0 && compressed.size > MAX_UPLOAD_BYTES) {
+        if (!isMountedRef.current) return;
+        Alert.alert('Tasveer bohat bari hai', 'Yeh tasveer compress karne ke baad bhi bohat bari hai. Kripya doosri tasveer try karein.');
+        setUri(null);
+        return;
+      }
       const path = `${profile.id}/cnic_${side}.jpg`;
-      const { error: uploadError } = await supabase.storage
-        .from('verification-docs')
-        .upload(path, arrayBuffer, { contentType: 'image/jpeg', upsert: true });
+      const { error: uploadError } = await retryAsync(async () => {
+        // Use ArrayBuffer instead of Blob — more reliable in React Native
+        // Blob can cause "Network request failed" on some Android versions
+        const response = await fetch(compressed.uri);
+        const arrayBuffer = await response.arrayBuffer();
+        return supabase.storage
+          .from('verification-docs')
+          .upload(path, arrayBuffer, { contentType: 'image/jpeg', upsert: true });
+      }, 3);
       if (uploadError) throw uploadError;
 
       // SECURITY FIX: verification-docs bucket is private — CNIC photos are
@@ -148,8 +157,7 @@ export default function VerificationScreen({ navigation }) {
     }
     const result = await ImagePicker.launchCameraAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
+      allowsEditing: false,
       quality: 0.7,
     });
     if (result.canceled || !result.assets?.length) return;
@@ -160,12 +168,21 @@ export default function VerificationScreen({ navigation }) {
     setSelfieUrl(null);
     setSelfieUploading(true);
     try {
-      const response = await fetch(uri);
-      const arrayBuffer = await response.arrayBuffer();
+      const compressed = await compressWithPreset(uri, 'selfie');
+      if (compressed.size > 0 && compressed.size > MAX_UPLOAD_BYTES) {
+        if (!isMountedRef.current) return;
+        Alert.alert('Tasveer bohat bari hai', 'Yeh tasveer compress karne ke baad bhi bohat bari hai. Kripya doosri tasveer try karein.');
+        setSelfieUri(null);
+        return;
+      }
       const path = `${profile.id}/selfie.jpg`;
-      const { error: uploadError } = await supabase.storage
-        .from('verification-docs')
-        .upload(path, arrayBuffer, { contentType: 'image/jpeg', upsert: true });
+      const { error: uploadError } = await retryAsync(async () => {
+        const response = await fetch(compressed.uri);
+        const arrayBuffer = await response.arrayBuffer();
+        return supabase.storage
+          .from('verification-docs')
+          .upload(path, arrayBuffer, { contentType: 'image/jpeg', upsert: true });
+      }, 3);
       if (uploadError) throw uploadError;
 
       // SECURITY FIX: same as CNIC photos — store path only, signed URL for preview

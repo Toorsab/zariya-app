@@ -5,7 +5,7 @@ import { useAuth } from '../../context';
 import { supabase } from '../../lib/supabase';
 import { handleSupabaseError, logSupabaseError, getUserFriendlyMessage } from '../../utils/errors';
 import { fetchPlatformSettings } from '../../lib/settings';
-import { compressWithPreset } from '../../utils/imageCompression';
+import { compressWithPreset, MAX_UPLOAD_BYTES } from '../../utils/imageCompression';
 import { isValidLocalPhone, toE164 } from '../../utils/phone';
 import { colors } from '../../theme/tokens';
 import { ErrorState } from '../../components/ui';
@@ -81,7 +81,7 @@ export default function WorkerProfileScreen({ navigation, route }) {
   const loadProfileData = useCallback(async () => {
     const { data, error } = await supabase
       .from('profiles')
-      .select('bio, experience, skills, courses, working_hours, profile_photo_url')
+      .select('bio, experience, skills, courses, working_hours')
       .eq('id', profile.id)
       .single();
     if (!isMountedRef.current) return;
@@ -321,16 +321,29 @@ export default function WorkerProfileScreen({ navigation, route }) {
     setPhotoUploading(true);
     try {
       // Compress before upload
-      const { uri: compressedUri } = await compressWithPreset(uri, 'profilePhoto');
-      const response = await fetch(compressedUri);
+      const compressed = await compressWithPreset(uri, 'profilePhoto');
+      if (compressed.size > 0 && compressed.size > MAX_UPLOAD_BYTES) {
+        Alert.alert('Tasveer bohat bari hai', 'Yeh tasveer compress karne ke baad bhi bohat bari hai. Kripya doosri tasveer try karein.');
+        return;
+      }
+      const response = await fetch(compressed.uri);
       const arrayBuffer = await response.arrayBuffer();
       const path = `${profile.id}/profile.jpg`;
       const { error: uploadError } = await supabase.storage
         .from('worker-photos')
         .upload(path, arrayBuffer, { contentType: 'image/jpeg', upsert: true });
       if (uploadError) throw uploadError;
+      // CACHE FIX: the public URL for this path never changes across
+      // replacements, but expo-image (see components/ui/Image.tsx) caches
+      // images by URL — so without a cache-busting query param, a worker's
+      // freshly replaced photo could keep showing the old cached image
+      // (to themselves and to customers viewing their profile) even though
+      // storage and the DB both have the new file. Appending a version
+      // param and persisting THAT full URL means every consumer of
+      // profiles.profile_photo_url (worker's own profile, customer-facing
+      // profile) always gets a fresh cache key — no per-screen cache hacks.
       const { data: urlData } = supabase.storage.from('worker-photos').getPublicUrl(path);
-      const publicUrl = urlData?.publicUrl || null;
+      const publicUrl = urlData?.publicUrl ? `${urlData.publicUrl}?v=${Date.now()}` : null;
       const { error: updateError } = await supabase.from('profiles').update({ profile_photo_url: publicUrl }).eq('id', profile.id);
       if (updateError) throw updateError;
       await fetchProfile(profile.id);

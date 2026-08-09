@@ -27,8 +27,11 @@ export const ProfileProvider = ({ children }: { children: React.ReactNode }) => 
       is_verified: false,
       verification_status: profileData.cnic ? 'pending' : 'not_started',
       auto_assign_enabled: false,
-      show_phone: true,
-      auth_provider: 'phone',
+      show_phone: !!profileData.phone,
+      // Defaults to 'phone' for the original phone-signup wizard; workers
+      // who reach this same wizard after Google/Facebook OAuth (see
+      // CompleteProfileScreen) pass their real provider through instead.
+      auth_provider: profileData.provider || 'phone',
     });
     if (error) throw error;
     await fetchProfile(userId);

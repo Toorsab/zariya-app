@@ -7,10 +7,11 @@ import {
 import { useAuth } from '../../context';
 import { useSidebar } from '../../context/SidebarContext';
 import { supabase } from '../../lib/supabase';
-import { handleSupabaseError, getUserFriendlyMessage } from '../../utils/errors';
+import { handleSupabaseError, getUserFriendlyMessage, logSupabaseError } from '../../utils/errors';
 import { Text, Card } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
 import DeleteAccountModal from '../../components/DeleteAccountModal';
+import { fetchPlatformSettings } from '../../lib/settings';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { useToast } from '../../context/ToastContext';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
@@ -49,6 +50,11 @@ export default function CustomerProfileScreen({ route }) {
   const [newPass2, setNewPass2] = useState('');
   const [passLoading, setPassLoading] = useState(false);
 
+  // Default matches the fallback used elsewhere (AuthProvider ban message,
+  // CustomerSidebar, WorkerProfileScreen) — overridden by
+  // platform_settings.support_whatsapp so admin changes propagate here too.
+  const [whatsappNumber, setWhatsappNumber] = useState('923706325098');
+
   const isMountedRef = useRef(true);
   const messageTimeoutRef = useRef(null);
 
@@ -57,6 +63,12 @@ export default function CustomerProfileScreen({ route }) {
       isMountedRef.current = false;
       if (messageTimeoutRef.current) clearTimeout(messageTimeoutRef.current);
     };
+  }, []);
+
+  useEffect(() => {
+    fetchPlatformSettings()
+      .then(s => { if (isMountedRef.current && s.support_whatsapp) setWhatsappNumber(s.support_whatsapp); })
+      .catch(e => logSupabaseError({ message: e?.message }, 'Platform settings load karte waqt'));
   }, []);
 
   const showTemporaryMessage = (setter, message) => {
@@ -402,7 +414,7 @@ export default function CustomerProfileScreen({ route }) {
         </Text>
         <TouchableOpacity
           style={styles.whatsappBtn}
-          onPress={() => Linking.openURL('https://wa.me/923706325098?text=Zariya+app+mein+madad+chahiye')}>
+          onPress={() => Linking.openURL(`https://wa.me/${whatsappNumber}?text=Zariya+app+mein+madad+chahiye`)}>
           <Text style={{ color: colors.text.inverse, fontWeight: '700', fontSize: 14 }}>💬 WhatsApp pe Rabta Karein</Text>
         </TouchableOpacity>
       </Card>

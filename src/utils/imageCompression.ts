@@ -112,6 +112,15 @@ export const COMPRESSION_PRESETS = {
 } as const;
 
 /**
+ * Safety-net ceiling for a compressed image before upload. Compression
+ * presets above already target small sizes, so this should rarely trigger —
+ * it exists to catch a genuinely huge/unusual source photo that compression
+ * couldn't shrink enough, so we can show a clear error instead of kicking
+ * off a very slow (or failing) upload.
+ */
+export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024; // 8MB
+
+/**
  * Helper to compress with a preset
  */
 export async function compressWithPreset(

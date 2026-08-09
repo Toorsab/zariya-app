@@ -14,7 +14,7 @@ import { useScreenTracking } from '../../hooks/useScreenTracking';
 export default function ServiceSelectionScreen({ route, navigation }) {
   const { t } = useTranslation();
   const { reportLoaded } = useScreenTracking('ServiceSelection');
-  const { userId, phone, email, role, isNewUser } = route.params || {};
+  const { userId, phone, email, role, isNewUser, provider } = route.params || {};
   const [services, setServices] = useState([]);
   const [serviceType, setServiceType] = useState('');
   const [loading, setLoading] = useState(false);
@@ -42,7 +42,7 @@ export default function ServiceSelectionScreen({ route, navigation }) {
       Alert.alert(t('common.appName'), t('auth.errors.selectService'));
       return;
     }
-    navigation.navigate('NameScreen', { userId, phone, email, serviceType, role, isNewUser });
+    navigation.navigate('NameScreen', { userId, phone, email, serviceType, role, isNewUser, provider });
   };
 
   if (dataLoading) {

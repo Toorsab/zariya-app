@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, Pressable,
   Animated, Dimensions, Linking, Modal,
@@ -6,14 +6,17 @@ import {
 import { useAuth } from '../context';
 import { useSidebar } from '../context/SidebarContext';
 import { navigate } from '../navigation/navigationRef';
+import { fetchPlatformSettings } from '../lib/settings';
+import { logSupabaseError } from '../utils/errors';
 import { colors, spacing } from '../theme/tokens';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const PANEL_WIDTH = Math.min(300, SCREEN_WIDTH * 0.8);
 
-// Keep in sync with the support number used elsewhere (admin panel, ban
-// message, etc.)
-const SUPPORT_WHATSAPP = '923706325098';
+// Default matches the fallback used elsewhere (AuthProvider ban message,
+// CustomerBookingsScreen, WorkerProfileScreen) — overridden below by
+// platform_settings.support_whatsapp so admin changes propagate everywhere.
+const DEFAULT_SUPPORT_WHATSAPP = '923706325098';
 
 const MENU_ITEMS = [
   { key: 'bookings', icon: '🕐', label: 'Request History' },
@@ -26,6 +29,13 @@ export default function CustomerSidebar() {
   const { isOpen, closeSidebar } = useSidebar();
   const translateX = useRef(new Animated.Value(-PANEL_WIDTH)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
+  const [whatsappNumber, setWhatsappNumber] = useState(DEFAULT_SUPPORT_WHATSAPP);
+
+  useEffect(() => {
+    fetchPlatformSettings()
+      .then(s => { if (s.support_whatsapp) setWhatsappNumber(s.support_whatsapp); })
+      .catch(e => logSupabaseError({ message: e?.message }, 'Platform settings load karte waqt'));
+  }, []);
 
   useEffect(() => {
     Animated.parallel([
@@ -57,7 +67,7 @@ export default function CustomerSidebar() {
       Linking.openSettings().catch(() => {});
     } else if (key === 'support') {
       closeSidebar();
-      Linking.openURL(`https://wa.me/${SUPPORT_WHATSAPP}`).catch(() => {});
+      Linking.openURL(`https://wa.me/${whatsappNumber}`).catch(() => {});
     }
   };
 
