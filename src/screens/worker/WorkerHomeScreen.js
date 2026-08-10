@@ -11,7 +11,7 @@ import DeclineReasonModal from '../../components/DeclineReasonModal';
 import { handleSupabaseError, logSupabaseError } from '../../utils/errors';
 import { fetchServices, getServiceMeta } from '../../lib/services';
 import { isChatActive, getUnreadCounts } from '../../lib/chat';
-import { Text, LoadingState, ErrorState, EmptyState, Skeleton } from '../../components/ui';
+import { Text, LoadingState, ErrorState, EmptyState, Skeleton, Icon } from '../../components/ui';
 import { colors, spacing } from '../../theme/tokens';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
 import { useWorkerLocationUpdate } from '../../hooks/useWorkerLocationUpdate';
@@ -22,19 +22,21 @@ import WorkerJobCard from '../../components/worker/WorkerJobCard';
 import OfferedJobCard from '../../components/worker/OfferedJobCard';
 import ActiveJobLocationTracker from '../../components/worker/ActiveJobLocationTracker';
 import PhoneReminderSheet from '../../components/PhoneReminderSheet';
+import WorkerCityPrompt from '../../components/WorkerCityPrompt';
+import { fetchPlatformSettings, getEnabledCities } from '../../lib/settings';
 import { usePhoneReminderVisibility } from '../../hooks/usePhoneReminderVisibility';
 import { track } from '../../utils/profiling';
 import { WORKER_TRACKING_STATUSES } from '../../lib/bookingStatuses';
 
 const NEXT_STATUS = {
-  accepted:    { next: 'on_the_way',  label: '🚗 Nikal Para Hoon', color: colors.semantic.warning, bg: colors.semantic.warningLight },
-  on_the_way:  { next: 'arrived',     label: '📍 Pahunch Gaya',    color: colors.semantic.purple, bg: colors.semantic.purpleLight },
-  arrived:     { next: 'in_progress', label: '⚙️ Kaam Shuru',      color: colors.semantic.info, bg: colors.semantic.infoLight },
-  in_progress: { next: 'completed',   label: '✔️ Kaam Mukammal',   color: colors.semantic.success, bg: colors.semantic.successLight },
+  accepted:    { next: 'on_the_way',  label: 'Nikal Para Hoon', icon: 'navigation',  color: colors.semantic.warning, bg: colors.semantic.warningLight },
+  on_the_way:  { next: 'arrived',     label: 'Pahunch Gaya',    icon: 'map-pin',     color: colors.semantic.purple, bg: colors.semantic.purpleLight },
+  arrived:     { next: 'in_progress', label: 'Kaam Shuru',      icon: 'tool',        color: colors.semantic.info, bg: colors.semantic.infoLight },
+  in_progress: { next: 'completed',   label: 'Kaam Mukammal',   icon: 'check-circle',color: colors.semantic.success, bg: colors.semantic.successLight },
 };
 
 function WorkerHomeScreen({ navigation, route }) {
-  const { profile, signOut, fetchProfile } = useAuth();
+  const { profile, signOut, fetchProfile, updateProfileStep } = useAuth();
   // Deep-link precision: a notification tap resolves to
   // zariya://requests?bookingId=... (see AuthProvider.tsx + the `linking`
   // config in App.js) — React Navigation attaches bookingId to route.params
@@ -62,6 +64,32 @@ function WorkerHomeScreen({ navigation, route }) {
   const { visible: phoneReminderVisible, dismiss: dismissPhoneReminder } =
     usePhoneReminderVisibility(profile?.id, !!profile?.phone);
   const [declineBooking, setDeclineBooking] = useState(null);
+
+  // Deferred city onboarding — see WorkerCityPrompt. Only fetches the
+  // enabled-cities list when actually needed (profile has no city yet),
+  // not on every dashboard load.
+  const [cityOptions, setCityOptions] = useState([]);
+  const [savingCity, setSavingCity] = useState(false);
+  const needsCity = !!profile?.id && !profile?.city;
+  useEffect(() => {
+    if (!needsCity) return;
+    let cancelled = false;
+    fetchPlatformSettings()
+      .then((s) => { if (!cancelled) setCityOptions(getEnabledCities(s)); })
+      .catch(() => { if (!cancelled) setCityOptions(['Karachi', 'Lahore', 'Islamabad / Rawalpindi']); });
+    return () => { cancelled = true; };
+  }, [needsCity]);
+  const handleSelectCity = useCallback(async (city) => {
+    setSavingCity(true);
+    try {
+      await updateProfileStep(profile.id, { city });
+    } catch (e) {
+      logSupabaseError(e, 'WorkerHomeScreen.setCity');
+      Alert.alert('Masla ho gaya', 'Shehar save nahi ho saka. Dobara koshish karein.');
+    } finally {
+      setSavingCity(false);
+    }
+  }, [profile?.id, updateProfileStep]);
   // BUG FIX: two separate realtime effects (offers channel, bookings
   // channel) used to share this single array, both pushing into it and
   // never clearing it. Each effect's cleanup ended up removing the OTHER
@@ -374,6 +402,12 @@ function WorkerHomeScreen({ navigation, route }) {
         onReapply={() => navigation.navigate('Verification')}
       />
 
+      {/* Deferred onboarding requirement — not a modal. Disappears the
+          moment profile.city is saved and never reappears after that. */}
+      {needsCity && cityOptions.length > 0 && (
+        <WorkerCityPrompt cities={cityOptions} onSelect={handleSelectCity} saving={savingCity} />
+      )}
+
       {/* Non-blocking slide-up nudge — floating card, not a modal. Tapping
           anywhere else on screen (job list, availability toggle, header)
           keeps working normally while this is showing. */}
@@ -391,7 +425,10 @@ function WorkerHomeScreen({ navigation, route }) {
           nothing when there's nothing pending. */}
       {offeredJobs.length > 0 && (
         <View style={styles.section}>
-          <Text variant="h3">🔔 Naye Offers</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Icon name="bell" size="sm" color="default" />
+            <Text variant="h3" style={{ marginLeft: spacing.xs }}>Naye Offers</Text>
+          </View>
           <View style={styles.countBadge}>
             <Text style={{ color: colors.text.inverse, fontSize: 12, fontWeight: '700' }}>{offeredJobs.length}</Text>
           </View>
@@ -420,7 +457,7 @@ function WorkerHomeScreen({ navigation, route }) {
       ) : error ? (
         <ErrorState fullScreen={false} message={error} onRetry={() => { setError(null); fetchBookings(); }} />
       ) : bookings.length === 0 ? (
-        <EmptyState fullScreen={false} icon="📭" title="Koi job nahi abhi" desc="Online raho — offer aayegi" />
+        <EmptyState fullScreen={false} icon="inbox" title="Koi job nahi abhi" desc="Online raho — offer aayegi" />
       ) : (
         <FlatList
           data={bookings}

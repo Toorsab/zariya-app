@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, TextInput, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
-import { Text } from '../../ui';
+import { Text, Icon } from '../../ui';
 import { colors, spacing, radii } from '../../../theme/tokens';
 
 export default function AddressStep({
@@ -33,7 +33,10 @@ export default function AddressStep({
         {locatingAddress ? (
           <ActivityIndicator color={accent} size="small" />
         ) : (
-          <Text style={[styles.locateBtnText, { color: accent }]}>📍 Use My Current Location</Text>
+          <>
+            <Icon name="crosshair" size="sm" color={accent} />
+            <Text style={[styles.locateBtnText, { color: accent }]}> Use My Current Location</Text>
+          </>
         )}
       </TouchableOpacity>
 
@@ -52,7 +55,8 @@ export default function AddressStep({
         style={[styles.nextBtn, { backgroundColor: accent }, !address.trim() && styles.btnDisabled]}
         onPress={onNext}
         disabled={!address.trim()}>
-        <Text style={styles.nextBtnText}>Review Karein →</Text>
+        <Text style={styles.nextBtnText}>Review Karein</Text>
+        <Icon name="arrow-right" size="sm" color="inverse" />
       </TouchableOpacity>
     </View>
   );
@@ -81,7 +85,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm + 2, marginBottom: spacing.sm + 2,
   },
   addressInput: { minHeight: 90, textAlignVertical: 'top' },
-  nextBtn: { borderRadius: radii.lg, padding: spacing.lg, alignItems: 'center', marginTop: spacing.sm },
+  nextBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: radii.lg, padding: spacing.lg, marginTop: spacing.sm },
   nextBtnText: { color: colors.text.inverse, fontWeight: '700', fontSize: 15 },
   btnDisabled: { opacity: 0.4 },
 });

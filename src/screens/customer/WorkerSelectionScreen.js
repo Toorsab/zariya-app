@@ -153,10 +153,10 @@ export default function WorkerSelectionScreen({ route, navigation }) {
           ListEmptyComponent={
             <EmptyState
               fullScreen={false}
-              icon="😔"
+              icon="frown"
               title="Abhi koi worker nahi"
               desc="Thodi dair baad dobara check karein"
-              actionLabel="← Wapas Jayein"
+              actionLabel="Wapas Jayein"
               onAction={() => navigation.goBack()}
             />
           }

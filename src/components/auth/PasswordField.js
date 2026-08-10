@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { View, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import Text from '../ui/Text';
-import { colors, spacing, radii } from '../../theme/tokens';
+import Icon from '../ui/Icon';
+import { colors, spacing, radii, controlHeights } from '../../theme/tokens';
 
 // Usage: <PasswordField label="Password" value={password} onChangeText={setPassword} />
 //
@@ -31,8 +32,8 @@ export default function PasswordField({ label, error, helperText, style, ...text
           onBlur={(e) => { setFocused(false); textInputProps.onBlur?.(e); }}
           {...textInputProps}
         />
-        <TouchableOpacity style={styles.eyeBtn} onPress={() => setShowPass(v => !v)}>
-          <Text style={styles.eyeIcon}>{showPass ? '🙈' : '👁️'}</Text>
+        <TouchableOpacity style={styles.eyeBtn} onPress={() => setShowPass(v => !v)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <Icon name={showPass ? 'eye-off' : 'eye'} size="sm" color="muted" />
         </TouchableOpacity>
       </View>
       {error ? (
@@ -50,16 +51,15 @@ const styles = StyleSheet.create({
   inputWrap: {
     flexDirection: 'row', alignItems: 'center',
     borderWidth: 1.5, borderColor: colors.surface.border, borderRadius: radii.md,
-    backgroundColor: colors.surface.card,
+    backgroundColor: colors.surface.card, height: controlHeights.md,
   },
   inputWrapFocused: { borderColor: colors.brand.default },
   inputWrapError: { borderColor: colors.semantic.danger },
   input: {
-    flex: 1, paddingVertical: spacing.md, paddingHorizontal: spacing.lg,
+    flex: 1, paddingHorizontal: spacing.lg,
     fontSize: 15, color: colors.text.primary,
   },
-  eyeBtn: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
-  eyeIcon: { fontSize: 18 },
+  eyeBtn: { paddingHorizontal: spacing.lg },
   errorText: { color: colors.semantic.danger, marginTop: spacing.xs },
   helperText: { marginTop: spacing.xs },
 });

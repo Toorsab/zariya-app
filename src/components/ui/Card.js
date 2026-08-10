@@ -1,6 +1,6 @@
 import React from 'react';
-import { View, StyleSheet, Platform } from 'react-native';
-import { colors, spacing, radii } from '../../theme/tokens';
+import { View, StyleSheet } from 'react-native';
+import { colors, spacing, radii, elevation } from '../../theme/tokens';
 
 // Usage: <Card><Text>...</Text></Card>
 //        <Card variant="flat">...</Card>   — no shadow, for nested cards
@@ -32,28 +32,12 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     padding: spacing.lg,
   },
-  flat: {
-    borderWidth: 1,
-    borderColor: colors.surface.border,
-  },
+  flat: elevation.flat,
   dark: {
     backgroundColor: colors.surface.darkCard,
     borderWidth: 1,
     borderColor: colors.surface.darkAlt,
-    ...Platform.select({
-      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.35, shadowRadius: 30 },
-      android: { elevation: 4 },
-    }),
+    ...elevation.raised,
   },
-  elevated: Platform.select({
-    ios: {
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.06,
-      shadowRadius: 8,
-    },
-    android: {
-      elevation: 2,
-    },
-  }),
+  elevated: elevation.raised,
 });

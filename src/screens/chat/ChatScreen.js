@@ -14,7 +14,7 @@ import {
 import { useCall } from '../../context/CallProvider';
 import { colors, spacing } from '../../theme/tokens';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
-import { LoadingState, ErrorState, EmptyState } from '../../components/ui';
+import { LoadingState, ErrorState, EmptyState, Icon } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
 import MessageBubble from '../../components/chat/MessageBubble';
 
@@ -378,8 +378,8 @@ export default function ChatScreen({ route, navigation }) {
     <SafeAreaView style={styles.safe}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={styles.backText}>‹</Text>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <Icon name="chevron-left" size="lg" color="default" />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={styles.headerName} numberOfLines={1}>{otherName}</Text>
@@ -394,7 +394,7 @@ export default function ChatScreen({ route, navigation }) {
           <TouchableOpacity
             style={styles.callHeaderBtn}
             onPress={() => startCall({ id: bookingId }, otherId, otherName)}>
-            <Text style={styles.callHeaderIcon}>📞</Text>
+            <Icon name="phone" size="sm" color={colors.semantic.success} />
           </TouchableOpacity>
         )}
       </View>
@@ -413,7 +413,7 @@ export default function ChatScreen({ route, navigation }) {
         ) : messages.length === 0 ? (
           <EmptyState
             fullScreen={false}
-            icon="💬"
+            icon="message-circle"
             title="Abhi koi message nahi."
             desc="Neeche likh kar baat shuru karein."
           />
@@ -439,7 +439,7 @@ export default function ChatScreen({ route, navigation }) {
               <Text style={styles.recordingText}>Recording... {fmtDuration(recordingSeconds)}</Text>
               <Text style={styles.recordingHint}>Max {fmtDuration(VOICE_MESSAGE_MAX_SECONDS)}</Text>
               <TouchableOpacity style={styles.stopRecordBtn} onPress={toggleRecording}>
-                <Text style={styles.stopRecordIcon}>⏹</Text>
+                <Icon name="square" size="sm" color="inverse" />
               </TouchableOpacity>
             </View>
           ) : (
@@ -458,14 +458,16 @@ export default function ChatScreen({ route, navigation }) {
                   style={[styles.sendBtn, sending && styles.sendBtnDisabled]}
                   onPress={handleSend}
                   disabled={sending}>
-                  <Text style={styles.sendText}>{sending ? '...' : '➤'}</Text>
+                  {sending
+                    ? <Text style={styles.sendText}>...</Text>
+                    : <Icon name="send" size="sm" color={colors.text.onBrand} />}
                 </TouchableOpacity>
               ) : (
                 <TouchableOpacity
                   style={[styles.sendBtn, sending && styles.sendBtnDisabled]}
                   onPress={toggleRecording}
                   disabled={sending}>
-                  <Text style={styles.sendText}>🎤</Text>
+                  <Icon name="mic" size="sm" color={colors.text.onBrand} />
                 </TouchableOpacity>
               )}
             </View>

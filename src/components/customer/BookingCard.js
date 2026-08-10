@@ -1,20 +1,24 @@
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
-import { Text } from '../ui';
-import { colors, spacing, radii } from '../../theme/tokens';
+import { Text, Icon, Avatar } from '../ui';
+import { colors, spacing, radii, elevation } from '../../theme/tokens';
 import { isChatActive } from '../../lib/chat';
 
+// Status icon/color config — data-driven service icons (svcMeta.icon,
+// still an emoji from the `services` DB table shared with the web app +
+// admin panel) are intentionally left alone; these STATUS_CONFIG icons are
+// interface-only and defined in this codebase, so they're Feather names.
 export const STATUS_CONFIG = {
-  pending:     { label: 'Request Bheji Gayi', color: colors.brand.default, bg: colors.brand.light, icon: '⏳' },
-  accepted:    { label: 'Accept Ho Gayi',      color: colors.semantic.info, bg: colors.semantic.infoLight, icon: '✅' },
-  on_the_way:  { label: 'Worker Aa Raha Hai',  color: colors.semantic.warning, bg: colors.semantic.warningLight, icon: '🚗' },
-  arrived:     { label: 'Worker Pahunch Gaya', color: colors.semantic.purple, bg: colors.semantic.purpleLight, icon: '📍' },
-  in_progress: { label: 'Kaam Ho Raha Hai',    color: colors.semantic.info, bg: colors.semantic.infoLight, icon: '🔧' },
-  completed:   { label: 'Mukammal',            color: colors.semantic.success, bg: colors.semantic.successLight, icon: '🎉' },
-  cancelled:   { label: 'Cancel Ho Gaya',      color: colors.semantic.danger, bg: colors.semantic.dangerLight, icon: '❌' },
+  pending:     { label: 'Request Bheji Gayi', color: colors.brand.default, bg: colors.brand.light, icon: 'clock' },
+  accepted:    { label: 'Accept Ho Gayi',      color: colors.semantic.info, bg: colors.semantic.infoLight, icon: 'check-circle' },
+  on_the_way:  { label: 'Worker Aa Raha Hai',  color: colors.semantic.warning, bg: colors.semantic.warningLight, icon: 'navigation' },
+  arrived:     { label: 'Worker Pahunch Gaya', color: colors.semantic.purple, bg: colors.semantic.purpleLight, icon: 'map-pin' },
+  in_progress: { label: 'Kaam Ho Raha Hai',    color: colors.semantic.info, bg: colors.semantic.infoLight, icon: 'tool' },
+  completed:   { label: 'Mukammal',            color: colors.semantic.success, bg: colors.semantic.successLight, icon: 'check' },
+  cancelled:   { label: 'Cancel Ho Gaya',      color: colors.semantic.danger, bg: colors.semantic.dangerLight, icon: 'x' },
   // WORKER MATCHING REDESIGN: terminal state when the batch cron exhausts
   // every candidate worker and none accepted.
-  unmatched:   { label: 'Koi Worker Nahi Mila', color: colors.semantic.danger, bg: colors.semantic.dangerLight, icon: '😔' },
+  unmatched:   { label: 'Koi Worker Nahi Mila', color: colors.semantic.danger, bg: colors.semantic.dangerLight, icon: 'alert-circle' },
 };
 
 export const STATUS_STEPS = ['pending', 'accepted', 'on_the_way', 'arrived', 'in_progress', 'completed'];
@@ -64,7 +68,10 @@ function BookingCard({
               {item.service_type?.replace(/_/g, ' ').toUpperCase()}
             </Text>
             {item.worker?.name ? (
-              <Text style={styles.collapsedWorkerName} numberOfLines={1}>👷 {item.worker.name}</Text>
+              <View style={styles.inlineRow}>
+                <Icon name="user" size="xs" color="secondary" />
+                <Text style={styles.collapsedWorkerName} numberOfLines={1}> {item.worker.name}</Text>
+              </View>
             ) : null}
             <View style={styles.collapsedSubRow}>
               <Text style={styles.collapsedDate}>
@@ -79,9 +86,15 @@ function BookingCard({
 
         <View style={styles.collapsedRight}>
           <View style={[styles.statusBadge, { backgroundColor: st.bg }]}>
-            <Text style={[styles.statusText, { color: st.color }]}>{st.icon} {st.label}</Text>
+            <Icon name={st.icon} size="xs" color={st.color} />
+            <Text style={[styles.statusText, { color: st.color }]}> {st.label}</Text>
           </View>
-          <Text style={[styles.chevron, isExpanded && styles.chevronExpanded]}>▼</Text>
+          <Icon
+            name="chevron-down"
+            size="sm"
+            color="muted"
+            style={isExpanded ? styles.chevronExpanded : undefined}
+          />
         </View>
       </TouchableOpacity>
 
@@ -91,22 +104,20 @@ function BookingCard({
 
           {serviceLabel ? (
             <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>🔧 Kaam:</Text>
+              <Text style={styles.detailLabel}>Kaam:</Text>
               <Text style={styles.detailValue}>{serviceLabel}</Text>
             </View>
           ) : null}
           {item.price > 0 && (
             <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>💰 Price:</Text>
+              <Text style={styles.detailLabel}>Price:</Text>
               <Text style={[styles.detailValue, styles.priceValue]}>Rs. {item.price}</Text>
             </View>
           )}
 
           {item.worker && (
             <View style={styles.workerRow}>
-              <View style={styles.miniAvatar}>
-                <Text style={styles.miniAvatarText}>{item.worker.name?.[0]?.toUpperCase()}</Text>
-              </View>
+              <Avatar name={item.worker.name} size="sm" />
               <View style={{ flex: 1 }}>
                 <Text style={styles.workerName}>{item.worker.name}</Text>
                 <Text style={styles.workerContactHint}>Chat / Call se rabta karein</Text>
@@ -114,7 +125,10 @@ function BookingCard({
             </View>
           )}
 
-          <Text style={styles.address}>📍 {item.address}</Text>
+          <View style={styles.inlineRow}>
+            <Icon name="map-pin" size="xs" color="secondary" />
+            <Text style={styles.address}> {item.address}</Text>
+          </View>
 
           <View style={styles.progressWrap}>
             {STATUS_STEPS.map((s, i) => (
@@ -129,7 +143,8 @@ function BookingCard({
 
           {isChatActive(item.status) && item.worker_id && (
             <TouchableOpacity style={styles.chatBtn} onPress={onChatPress}>
-              <Text style={styles.chatBtnText}>💬 Chat Karein</Text>
+              <Icon name="message-circle" size="sm" color="inverse" />
+              <Text style={styles.chatBtnText}> Chat Karein</Text>
               {unreadCount > 0 && (
                 <View style={styles.unreadBadge}>
                   <Text style={styles.unreadBadgeText}>{unreadCount}</Text>
@@ -140,21 +155,26 @@ function BookingCard({
 
           {(item.status === 'pending' || item.status === 'accepted') && (
             <TouchableOpacity style={styles.cancelBtn} onPress={onCancelPress}>
-              <Text style={styles.cancelBtnText}>✕ Cancel Karein</Text>
+              <Icon name="x" size="sm" color="danger" />
+              <Text style={styles.cancelBtnText}> Cancel Karein</Text>
             </TouchableOpacity>
           )}
 
           {needsRating && (
             <TouchableOpacity style={styles.rateBtn} onPress={onRatePress}>
-              <Text style={styles.rateBtnText}>⭐ Rating Dein</Text>
+              <Icon name="star" size="sm" color="default" />
+              <Text style={styles.rateBtnText}> Rating Dein</Text>
             </TouchableOpacity>
           )}
 
           {item.rating > 0 && (
             <View style={styles.ratedRow}>
-              <Text style={styles.ratedText}>
-                {'★'.repeat(item.rating)}{'☆'.repeat(5 - item.rating)} Aapne {item.rating}/5 diya
-              </Text>
+              <View style={styles.starsRow}>
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Icon key={i} name="star" size="xs" color={i < item.rating ? 'default' : 'muted'} />
+                ))}
+              </View>
+              <Text style={styles.ratedText}> Aapne {item.rating}/5 diya</Text>
             </View>
           )}
 
@@ -166,13 +186,15 @@ function BookingCard({
               if a new no-worker status is added later. */}
           {item.status !== 'cancelled' && !!item.worker_id && (
             <TouchableOpacity style={styles.disputeBtn} onPress={onDisputePress}>
-              <Text style={styles.disputeBtnText}>⚠️ Masla Hai? Dispute Raise Karein</Text>
+              <Icon name="alert-triangle" size="xs" color="danger" />
+              <Text style={styles.disputeBtnText}> Masla Hai? Dispute Raise Karein</Text>
             </TouchableOpacity>
           )}
 
           {item.status === 'completed' && !isReported && (
             <TouchableOpacity style={styles.reportBtn} onPress={onReportPress}>
-              <Text style={styles.reportBtnText}>⚑ Report Karein</Text>
+              <Icon name="flag" size="xs" color="muted" />
+              <Text style={styles.reportBtnText}> Report Karein</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -190,7 +212,7 @@ export default React.memo(BookingCard);
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface.card, borderRadius: radii.xl, marginBottom: spacing.md, overflow: 'hidden',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 2,
+    ...elevation.flat,
   },
   collapsed: { flexDirection: 'row', alignItems: 'center', padding: spacing.md, gap: spacing.md },
   collapsedLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
@@ -198,14 +220,14 @@ const styles = StyleSheet.create({
   svcIcon: { fontSize: 18 },
   collapsedMeta: { flex: 1 },
   collapsedServiceName: { fontSize: 13, fontWeight: '800', color: colors.text.primary },
+  inlineRow: { flexDirection: 'row', alignItems: 'center' },
   collapsedWorkerName: { fontSize: 12, color: colors.text.secondary, marginTop: 2 },
   collapsedSubRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 3 },
   collapsedDate: { fontSize: 11, color: colors.text.muted },
   collapsedPrice: { fontSize: 12, fontWeight: '700', color: colors.brand.dark },
   collapsedRight: { alignItems: 'flex-end', gap: spacing.sm },
-  statusBadge: { borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  statusBadge: { flexDirection: 'row', alignItems: 'center', borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   statusText: { fontSize: 11, fontWeight: '800' },
-  chevron: { color: colors.text.muted, fontSize: 12, fontWeight: '700' },
   chevronExpanded: { transform: [{ rotate: '180deg' }] },
 
   expanded: { paddingHorizontal: spacing.md, paddingBottom: spacing.md },
@@ -215,8 +237,6 @@ const styles = StyleSheet.create({
   detailValue: { fontSize: 13, color: colors.text.primary, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
   priceValue: { color: colors.brand.dark, fontWeight: '800' },
   workerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xs, marginBottom: spacing.md },
-  miniAvatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.text.primary, alignItems: 'center', justifyContent: 'center' },
-  miniAvatarText: { color: colors.text.inverse, fontWeight: '800', fontSize: 13 },
   workerName: { fontSize: 13, fontWeight: '700', color: colors.text.primary },
   workerContactHint: { fontSize: 11, color: colors.text.muted },
   address: { fontSize: 13, color: colors.text.secondary, marginBottom: spacing.md },
@@ -235,14 +255,15 @@ const styles = StyleSheet.create({
   chatBtnText: { color: colors.text.inverse, fontSize: 13, fontWeight: '700' },
   unreadBadge: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.semantic.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, marginLeft: spacing.sm },
   unreadBadgeText: { color: colors.text.inverse, fontSize: 11, fontWeight: '800' },
-  cancelBtn: { backgroundColor: colors.semantic.dangerLight, borderRadius: radii.md, padding: 11, alignItems: 'center', marginBottom: spacing.sm, borderWidth: 1, borderColor: colors.semantic.danger },
+  cancelBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.semantic.dangerLight, borderRadius: radii.md, padding: 11, marginBottom: spacing.sm, borderWidth: 1, borderColor: colors.semantic.danger },
   cancelBtnText: { color: colors.semantic.danger, fontSize: 13, fontWeight: '700' },
-  rateBtn: { backgroundColor: colors.brand.light, borderRadius: radii.md, padding: 11, alignItems: 'center', marginBottom: spacing.sm, borderWidth: 1, borderColor: colors.brand.default },
+  rateBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brand.light, borderRadius: radii.md, padding: 11, marginBottom: spacing.sm, borderWidth: 1, borderColor: colors.brand.default },
   rateBtnText: { color: colors.brand.dark, fontSize: 13, fontWeight: '700' },
-  ratedRow: { backgroundColor: colors.surface.cardAlt, borderRadius: radii.md, padding: spacing.md, alignItems: 'center', marginBottom: spacing.sm },
+  ratedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface.cardAlt, borderRadius: radii.md, padding: spacing.md, marginBottom: spacing.sm },
+  starsRow: { flexDirection: 'row' },
   ratedText: { fontSize: 13, color: colors.text.secondary, fontWeight: '600' },
-  disputeBtn: { backgroundColor: colors.semantic.dangerLight, borderRadius: radii.md, padding: 11, alignItems: 'center', marginBottom: spacing.sm },
+  disputeBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.semantic.dangerLight, borderRadius: radii.md, padding: 11, marginBottom: spacing.sm },
   disputeBtnText: { color: colors.semantic.danger, fontSize: 12, fontWeight: '700' },
-  reportBtn: { alignItems: 'center', padding: spacing.sm },
+  reportBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: spacing.sm },
   reportBtnText: { color: colors.text.muted, fontSize: 12, fontWeight: '700' },
 });

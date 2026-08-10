@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
-import { Text, Card, Badge } from '../ui';
-import { colors, spacing, radii } from '../../theme/tokens';
+import { Text, Card, Badge, Icon, Avatar } from '../ui';
+import { colors, spacing, radii, elevation } from '../../theme/tokens';
 
 // PERFORMANCE: previously this whole card was an inline arrow function
 // inside WorkerSelectionScreen's <FlatList renderItem={...}> — a new
@@ -16,7 +16,8 @@ function WorkerListItem({ item, isTopRated, accentColor, onSelect, onViewProfile
     <Card style={[styles.workerCard, isTopRated && styles.workerCardTop]}>
       {isTopRated && (
         <View style={styles.topRatedTag}>
-          <Text style={{ color: colors.text.inverse, fontSize: 10, fontWeight: '800' }}>⭐ TOP RATED</Text>
+          <Icon name="star" size="xs" color="inverse" />
+          <Text style={{ color: colors.text.inverse, fontSize: 10, fontWeight: '800' }}> TOP RATED</Text>
         </View>
       )}
       <View style={styles.workerRow}>
@@ -27,19 +28,22 @@ function WorkerListItem({ item, isTopRated, accentColor, onSelect, onViewProfile
           style={styles.workerTapArea}
           activeOpacity={0.7}
           onPress={() => onViewProfile(item)}>
-          <View style={styles.workerAvatar}>
-            <Text style={styles.avatarText}>{item.name?.[0]?.toUpperCase()}</Text>
-          </View>
+          <Avatar uri={item.profile_photo_url} name={item.name} size="md" style={{ marginRight: spacing.md }} />
           <View style={styles.workerInfo}>
             <View style={styles.workerNameRow}>
               <Text variant="bodyStrong">{item.name}</Text>
-              {item.is_verified && <Badge variant="success">✓ Verified</Badge>}
+              {item.is_verified && (
+                <Badge variant="success">Verified</Badge>
+              )}
             </View>
             <View style={styles.metaRow}>
               {item.avg_rating > 0 ? (
-                <Text variant="caption" style={{ color: colors.brand.default, fontWeight: '700' }}>
-                  ⭐ {Number(item.avg_rating).toFixed(1)}
-                </Text>
+                <View style={styles.ratingRow}>
+                  <Icon name="star" size="xs" color="default" />
+                  <Text variant="caption" style={{ color: colors.brand.default, fontWeight: '700' }}>
+                    {' '}{Number(item.avg_rating).toFixed(1)}
+                  </Text>
+                </View>
               ) : (
                 <Text variant="caption" color="muted">Naya worker</Text>
               )}
@@ -59,7 +63,8 @@ function WorkerListItem({ item, isTopRated, accentColor, onSelect, onViewProfile
             isTopRated && styles.bookBtnProminent,
           ]}
           onPress={() => onSelect(item)}>
-          <Text style={{ color: colors.text.inverse, fontWeight: '700', fontSize: 13 }}>Select →</Text>
+          <Text style={{ color: colors.text.inverse, fontWeight: '700', fontSize: 13 }}>Select</Text>
+          <Icon name="arrow-right" size="xs" color="inverse" />
         </TouchableOpacity>
       </View>
     </Card>
@@ -74,25 +79,21 @@ const styles = StyleSheet.create({
     borderWidth: 2, borderColor: colors.brand.default,
   },
   topRatedTag: {
-    position: 'absolute', top: -1, left: spacing.md,
+    position: 'absolute', top: -1, left: spacing.md, flexDirection: 'row', alignItems: 'center',
     backgroundColor: colors.brand.default, paddingHorizontal: spacing.sm, paddingVertical: 3,
     borderBottomLeftRadius: radii.sm, borderBottomRightRadius: radii.sm,
   },
   workerRow: { flexDirection: 'row', alignItems: 'center' },
   workerTapArea: { flex: 1, flexDirection: 'row', alignItems: 'center' },
-  workerAvatar: {
-    width: 48, height: 48, borderRadius: 24, backgroundColor: colors.brand.default,
-    alignItems: 'center', justifyContent: 'center', marginRight: spacing.md,
-  },
-  avatarText: { color: colors.text.inverse, fontWeight: '800', fontSize: 20 },
   workerInfo: { flex: 1 },
   workerNameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xs },
+  ratingRow: { flexDirection: 'row', alignItems: 'center' },
   availBadge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   availDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.semantic.success },
-  bookBtn: { borderRadius: radii.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  bookBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radii.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   bookBtnProminent: {
-    paddingHorizontal: spacing.xl, shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15, shadowRadius: 4, elevation: 3,
+    paddingHorizontal: spacing.xl,
+    ...elevation.raised,
   },
 });

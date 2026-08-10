@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View, TextInput, TouchableOpacity,
-  StyleSheet, Alert, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView
+  StyleSheet, Alert, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Animated,
 } from 'react-native';
 import { useAuth } from '../../context';
 import { getUserFriendlyMessage } from '../../utils/errors';
@@ -9,7 +9,7 @@ import { Text, Card, Button } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
 import PasswordField from '../../components/auth/PasswordField';
 import OfflineBanner from '../../components/OfflineBanner';
-import { colors, spacing, radii } from '../../theme/tokens';
+import { colors, spacing, radii, motion, controlHeights } from '../../theme/tokens';
 import { useTranslation } from '../../i18n';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
 
@@ -37,6 +37,17 @@ export default function PhoneEntryScreen({ navigation, route }) {
   // to attach to yet.
   const showPassword = trimmedPhone.length > 0;
   const anyLoading = loading || googleLoading || fbLoading;
+
+  // Keyboard-aware collapse — same pattern as LoginScreen: social sign-up
+  // + divider fade/shrink out of the way while the phone field is focused,
+  // instead of the keyboard shoving them off-screen with a hard jump.
+  const socialAnim = useRef(new Animated.Value(1)).current;
+  const collapseSocial = () => {
+    Animated.timing(socialAnim, { toValue: 0, duration: motion.fast, useNativeDriver: false }).start();
+  };
+  const expandSocial = () => {
+    Animated.timing(socialAnim, { toValue: 1, duration: motion.base, useNativeDriver: false }).start();
+  };
 
   const handleSendOtp = async () => {
     if (!trimmedPhone) {
@@ -115,44 +126,52 @@ export default function PhoneEntryScreen({ navigation, route }) {
         <Card style={styles.card}>
           <Text variant="h3" style={styles.cardTitle}>{t('auth.verifyPhoneTitle')}</Text>
 
-          {/* ── Google Sign Up ────────────────────────────────────────── */}
-          <TouchableOpacity
-            style={styles.googleBtn}
-            onPress={handleGoogleSignup}
-            disabled={anyLoading}>
-            {googleLoading ? (
-              <ActivityIndicator color={colors.text.primary} size="small" />
-            ) : (
-              <>
-                <Text style={styles.googleIcon}>G</Text>
-                <Text variant="bodyStrong">{t('auth.googleLogin')}</Text>
-              </>
-            )}
-          </TouchableOpacity>
+          <Animated.View
+            style={{
+              opacity: socialAnim,
+              maxHeight: socialAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 260] }),
+              overflow: 'hidden',
+            }}
+          >
+            {/* ── Google Sign Up ────────────────────────────────────────── */}
+            <TouchableOpacity
+              style={styles.googleBtn}
+              onPress={handleGoogleSignup}
+              disabled={anyLoading}>
+              {googleLoading ? (
+                <ActivityIndicator color={colors.text.primary} size="small" />
+              ) : (
+                <>
+                  <Text style={styles.googleIcon}>G</Text>
+                  <Text variant="bodyStrong">{t('auth.googleLogin')}</Text>
+                </>
+              )}
+            </TouchableOpacity>
 
-          {/* ── Facebook Sign Up ──────────────────────────────────────── */}
-          <TouchableOpacity
-            style={styles.fbBtn}
-            onPress={handleFacebookSignup}
-            disabled={anyLoading}>
-            {fbLoading ? (
-              <ActivityIndicator color={colors.text.inverse} size="small" />
-            ) : (
-              <>
-                <Text style={styles.fbIcon}>f</Text>
-                <Text style={{ color: colors.text.inverse, fontSize: 14, fontWeight: '700' }}>
-                  {t('auth.facebookLogin')}
-                </Text>
-              </>
-            )}
-          </TouchableOpacity>
+            {/* ── Facebook Sign Up ──────────────────────────────────────── */}
+            <TouchableOpacity
+              style={styles.fbBtn}
+              onPress={handleFacebookSignup}
+              disabled={anyLoading}>
+              {fbLoading ? (
+                <ActivityIndicator color={colors.text.inverse} size="small" />
+              ) : (
+                <>
+                  <Text style={styles.fbIcon}>f</Text>
+                  <Text style={{ color: colors.text.inverse, fontSize: 14, fontWeight: '700' }}>
+                    {t('auth.facebookLogin')}
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
 
-          {/* Divider */}
-          <View style={styles.dividerRow}>
-            <View style={styles.dividerLine} />
-            <Text variant="caption" color="muted">{t('auth.orDivider')}</Text>
-            <View style={styles.dividerLine} />
-          </View>
+            {/* Divider */}
+            <View style={styles.dividerRow}>
+              <View style={styles.dividerLine} />
+              <Text variant="caption" color="muted">{t('auth.orDivider')}</Text>
+              <View style={styles.dividerLine} />
+            </View>
+          </Animated.View>
 
           <Text variant="body" color="secondary" style={styles.cardSub}>
             {t('auth.phoneCodeSent')}
@@ -168,6 +187,8 @@ export default function PhoneEntryScreen({ navigation, route }) {
             maxLength={11}
             placeholderTextColor={colors.text.muted}
             autoFocus
+            onFocus={collapseSocial}
+            onBlur={expandSocial}
           />
 
           {/* Password only appears once a phone number has been typed —
@@ -181,6 +202,8 @@ export default function PhoneEntryScreen({ navigation, route }) {
               value={password}
               onChangeText={setPassword}
               helperText={t('auth.passwordHelper')}
+              onFocus={collapseSocial}
+              onBlur={expandSocial}
             />
           )}
 
@@ -206,7 +229,8 @@ const styles = StyleSheet.create({
   cardSub: { marginBottom: spacing.xl, lineHeight: 20 },
   label: { marginBottom: spacing.xs },
   input: {
-    backgroundColor: colors.surface.background, borderRadius: radii.md, padding: spacing.lg,
+    backgroundColor: colors.surface.background, borderRadius: radii.md,
+    height: controlHeights.md, paddingHorizontal: spacing.lg,
     fontSize: 15, color: colors.text.primary, marginBottom: spacing.lg,
     borderWidth: 1, borderColor: colors.surface.border,
   },

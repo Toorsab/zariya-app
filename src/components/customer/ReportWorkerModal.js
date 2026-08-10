@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, TouchableOpacity, Modal, ActivityIndicator, StyleSheet } from 'react-native';
-import { Text } from '../ui';
+import { Text, Icon } from '../ui';
 import { colors, spacing, radii } from '../../theme/tokens';
 
 const REPORT_REASONS = [
@@ -26,7 +26,9 @@ export default function ReportWorkerModal({
         <View style={styles.card}>
           {submitted ? (
             <View style={styles.successWrap}>
-              <Text style={styles.successEmoji}>✅</Text>
+              <View style={styles.successIconWrap}>
+                <Icon name="check" size="lg" color="inverse" />
+              </View>
               <Text style={styles.successTitle}>Report submit ho gayi.</Text>
               <Text style={styles.successDesc}>Admin review karega.</Text>
               <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
@@ -45,7 +47,7 @@ export default function ReportWorkerModal({
                   onPress={() => setReason(r)}
                 >
                   <Text style={[styles.reasonText, reason === r && styles.reasonTextActive]}>{r}</Text>
-                  {reason === r && <Text style={styles.checkmark}>✓</Text>}
+                  {reason === r && <Icon name="check" size="sm" color="default" />}
                 </TouchableOpacity>
               ))}
 
@@ -85,7 +87,10 @@ const styles = StyleSheet.create({
   submitBtnText: { color: colors.text.inverse, fontWeight: '800', fontSize: 14 },
   cancelText: { color: colors.text.muted, fontSize: 13 },
   successWrap: { alignItems: 'center', paddingVertical: spacing.md },
-  successEmoji: { fontSize: 40, marginBottom: spacing.md },
+  successIconWrap: {
+    width: 56, height: 56, borderRadius: 28, backgroundColor: colors.semantic.success,
+    alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md,
+  },
   successTitle: { fontSize: 16, fontWeight: '800', color: colors.text.primary, marginBottom: spacing.xs },
   successDesc: { fontSize: 13, color: colors.text.secondary, marginBottom: spacing.lg },
   closeBtn: { backgroundColor: colors.brand.default, borderRadius: radii.pill, paddingHorizontal: spacing.xxl, paddingVertical: spacing.md },

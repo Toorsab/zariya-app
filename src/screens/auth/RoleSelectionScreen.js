@@ -53,7 +53,7 @@ export default function RoleSelectionScreen({ route, navigation }) {
           <View style={styles.optionRow}>
             <OptionCard
               layout="block"
-              icon="👤"
+              icon="user"
               label={t('auth.roleCustomer')}
               desc={t('auth.roleCustomerDesc')}
               selected={role === 'customer'}
@@ -61,7 +61,7 @@ export default function RoleSelectionScreen({ route, navigation }) {
             />
             <OptionCard
               layout="block"
-              icon="🔨"
+              icon="tool"
               label={t('auth.roleWorker')}
               desc={t('auth.roleWorkerDesc')}
               selected={role === 'worker'}

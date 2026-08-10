@@ -1,21 +1,21 @@
 import React from 'react';
 import { View, Switch, StyleSheet } from 'react-native';
-import { Text, Card } from '../ui';
+import { Text, Card, Icon } from '../ui';
 import { colors, spacing } from '../../theme/tokens';
 
 const SLOTS = [
-  { key: 'morning',   icon: '🌅', label: 'Subah (Sawer)', hours: '8am – 12pm' },
-  { key: 'afternoon', icon: '☀️', label: 'Dopahar',        hours: '12pm – 5pm' },
-  { key: 'evening',   icon: '🌙', label: 'Shaam',          hours: '5pm – 9pm'  },
+  { key: 'morning',   icon: 'sunrise', label: 'Subah (Sawer)', hours: '8am – 12pm' },
+  { key: 'afternoon', icon: 'sun',     label: 'Dopahar',        hours: '12pm – 5pm' },
+  { key: 'evening',   icon: 'moon',    label: 'Shaam',          hours: '5pm – 9pm'  },
 ];
 
 export default function WorkingHoursCard({ workingHours, togglingHours, onToggle }) {
   return (
     <Card variant="dark" style={styles.card}>
-      <Text style={styles.cardLabel}>WORKING HOURS</Text>
+      <Text style={styles.cardLabel}>AVAILABILITY</Text>
       {SLOTS.map((slot, idx) => (
         <View key={slot.key} style={[styles.row, idx === SLOTS.length - 1 && styles.rowLast]}>
-          <Text style={styles.rowIcon}>{slot.icon}</Text>
+          <Icon name={slot.icon} size="sm" color="muted" style={styles.rowIcon} />
           <View style={styles.rowBody}>
             <Text style={styles.rowTitle}>{slot.label}</Text>
             <Text style={styles.rowSub}>{slot.hours}</Text>
@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
   cardLabel: { fontSize: 11, fontWeight: '700', color: colors.text.muted, letterSpacing: 1, textTransform: 'uppercase', marginBottom: spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.surface.darkAlt, gap: spacing.md },
   rowLast: { borderBottomWidth: 0 },
-  rowIcon: { fontSize: 18, width: 26, textAlign: 'center' },
+  rowIcon: { width: 26 },
   rowBody: { flex: 1 },
   rowTitle: { fontSize: 13, fontWeight: '700', color: colors.text.inverse },
   rowSub: { fontSize: 11, color: colors.text.muted, marginTop: 1 },

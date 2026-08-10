@@ -1,12 +1,15 @@
 import React from 'react';
 import { View, TouchableOpacity, Linking, StyleSheet } from 'react-native';
-import { Text } from '../ui';
+import { Text, Icon } from '../ui';
 import { colors, spacing, radii } from '../../theme/tokens';
 
 export default function BookingsWhatsAppBanner({ whatsappNumber }) {
   return (
     <View style={styles.banner}>
-      <Text style={styles.text}>Koi masla hua? 💬 WhatsApp pe baat karein</Text>
+      <View style={styles.textRow}>
+        <Icon name="message-circle" size="sm" color="inverse" />
+        <Text style={styles.text}> Koi masla hua? WhatsApp pe baat karein</Text>
+      </View>
       <TouchableOpacity
         style={styles.btn}
         onPress={() => Linking.openURL(`https://wa.me/${whatsappNumber}?text=Zariya+app+mein+madad+chahiye`)}
@@ -22,7 +25,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     backgroundColor: colors.brand.whatsapp, borderRadius: radii.lg, padding: spacing.md, marginBottom: spacing.lg,
   },
-  text: { color: colors.text.inverse, fontSize: 13, fontWeight: '700', flex: 1, marginRight: spacing.sm },
+  textRow: { flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: spacing.sm },
+  text: { color: colors.text.inverse, fontSize: 13, fontWeight: '700', flexShrink: 1 },
   btn: { backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   btnText: { color: colors.text.inverse, fontSize: 12, fontWeight: '800' },
 });

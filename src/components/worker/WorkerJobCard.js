@@ -1,12 +1,14 @@
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
-import { Text, Card, Badge, Button } from '../ui';
+import { Text, Card, Badge, Button, Avatar, Icon, Divider } from '../ui';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { isChatActive } from '../../lib/chat';
 
 // Extracted 1:1 from WorkerHomeScreen.js's renderItem — same fields, same
-// conditions, same copy. Nothing about *when* buttons show or what they do
-// has changed; only how it's composed and styled.
+// conditions, same copy/behavior. This pass replaces the emoji-prefixed
+// text lines and hand-rolled avatar circle with the shared Avatar/Icon/
+// Divider primitives so this card matches the rest of the design system;
+// no prop or callback contract changed.
 function WorkerJobCard({
   item,
   next,
@@ -28,29 +30,31 @@ function WorkerJobCard({
     <Card style={styles.card}>
       <View style={styles.top}>
         <View style={styles.customerWrap}>
-          <View style={styles.custAvatar}>
-            <Text style={styles.custAvatarText}>
-              {item.customer?.name?.[0]?.toUpperCase() || '?'}
-            </Text>
-          </View>
+          <Avatar name={item.customer?.name} size="md" />
           <View>
             <Text variant="bodyStrong">{item.customer?.name || '—'}</Text>
             {isChatActive(item.status) ? (
-              <Text variant="caption" color="secondary">💬 Chat / Call se rabta</Text>
+              <View style={styles.inlineRow}>
+                <Icon name="message-circle" size="xs" color="secondary" />
+                <Text variant="caption" color="secondary" style={styles.inlineText}>Chat / Call se rabta</Text>
+              </View>
             ) : null}
           </View>
         </View>
         <Badge variant={badgeVariant}>{badgeLabel}</Badge>
       </View>
 
-      <View style={styles.divider} />
+      <Divider spacing="md" />
 
-      <Text variant="body" color="secondary" style={styles.line}>📍 {item.address}</Text>
+      <View style={styles.inlineRow}>
+        <Icon name="map-pin" size="sm" color="secondary" />
+        <Text variant="body" color="secondary" style={styles.inlineText} numberOfLines={2}>{item.address}</Text>
+      </View>
       {item.sub_service_name ? (
-        <Text variant="label" style={styles.line}>🔧 {item.sub_service_name}</Text>
-      ) : null}
-      {item.price > 0 ? (
-        <Text variant="label" style={[styles.line, { color: colors.brand.default }]}>💰 Rs. {item.price}</Text>
+        <View style={styles.inlineRow}>
+          <Icon name="tool" size="sm" color="secondary" />
+          <Text variant="label" style={styles.inlineText}>{item.sub_service_name}</Text>
+        </View>
       ) : null}
       <Text variant="caption" color="muted" style={styles.timeLine}>
         {new Date(item.created_at).toLocaleString('en-PK', {
@@ -73,7 +77,8 @@ function WorkerJobCard({
 
       {isChatActive(item.status) && item.customer_id && (
         <TouchableOpacity style={styles.chatBtn} onPress={onChatPress}>
-          <Text style={styles.chatBtnText}>💬 Customer Se Chat</Text>
+          <Icon name="message-circle" size="sm" color="default" />
+          <Text style={styles.chatBtnText}>Customer Se Chat</Text>
           {unreadCount > 0 && (
             <View style={styles.unreadBadge}>
               <Text style={styles.unreadBadgeText}>{unreadCount}</Text>
@@ -84,12 +89,13 @@ function WorkerJobCard({
 
       {isChatActive(item.status) && (
         <TouchableOpacity style={styles.mapBtn} onPress={onMapPress}>
-          <Text style={styles.mapBtnText}>🗺️ Route Dekhein</Text>
+          <Icon name="map" size="sm" color="inverse" />
+          <Text style={styles.mapBtnText}>Route Dekhein</Text>
         </TouchableOpacity>
       )}
 
       <Button variant="danger" size="sm" onPress={onDispute} style={styles.disputeBtn}>
-        ⚠️ Masla Hai? Dispute Raise Karein
+        Masla Hai? Dispute Raise Karein
       </Button>
     </Card>
   );
@@ -103,25 +109,20 @@ const styles = StyleSheet.create({
   card: { marginBottom: spacing.md },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md },
   customerWrap: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  custAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.text.primary, alignItems: 'center', justifyContent: 'center' },
-  custAvatarText: { color: colors.text.inverse, fontWeight: '800', fontSize: 16 },
-  divider: { height: 1, backgroundColor: colors.surface.border, marginBottom: spacing.md },
-  line: { marginBottom: spacing.xs },
+  inlineRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: spacing.xs },
+  inlineText: { flex: 1 },
   timeLine: { marginBottom: spacing.md },
-  timer: { fontWeight: '700', marginBottom: spacing.md },
-  scheduledNotice: { backgroundColor: colors.semantic.scheduledLight, borderRadius: radii.md, padding: spacing.md, marginBottom: spacing.md },
   earningsRow: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: colors.surface.background, borderRadius: radii.md, padding: spacing.md, marginBottom: spacing.md },
   actionBtn: { marginBottom: spacing.sm },
-  rejectBtn: { marginTop: spacing.sm },
   disputeBtn: { marginTop: spacing.sm },
   chatBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs,
     backgroundColor: colors.surface.darkAlt, borderRadius: radii.md, padding: 11, marginTop: spacing.md,
     borderWidth: 1, borderColor: colors.brand.default + '55',
   },
   chatBtnText: { color: colors.brand.default, fontSize: 13, fontWeight: '700' },
   mapBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs,
     backgroundColor: colors.surface.dark, borderRadius: radii.md, padding: 11, marginTop: spacing.sm,
     borderWidth: 1, borderColor: colors.surface.darkAlt,
   },

@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View, TextInput, TouchableOpacity,
   StyleSheet, Alert, ActivityIndicator,
-  KeyboardAvoidingView, Platform, ScrollView
+  KeyboardAvoidingView, Platform, ScrollView, Animated,
 } from 'react-native';
 import { useAuth } from '../../context';
 import { getUserFriendlyMessage } from '../../utils/errors';
@@ -10,7 +10,7 @@ import { Text, Card, Button } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
 import PasswordField from '../../components/auth/PasswordField';
 import OfflineBanner from '../../components/OfflineBanner';
-import { colors, spacing, radii } from '../../theme/tokens';
+import { colors, spacing, radii, motion, controlHeights } from '../../theme/tokens';
 import { useTranslation } from '../../i18n';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
 
@@ -33,6 +33,19 @@ export default function LoginScreen({ navigation }) {
 
   const trimmed = phone.trim();
   const anyLoading = loading || googleLoading || fbLoading;
+
+  // Keyboard-aware collapse: when the phone field gains focus, the social
+  // buttons + divider smoothly fade/shrink out of the way instead of the
+  // keyboard just shoving them off-screen with a hard jump. Reverses on
+  // blur. Kept fast (motion.fast) since this tracks a focus event, not a
+  // navigation transition.
+  const socialAnim = useRef(new Animated.Value(1)).current;
+  const collapseSocial = () => {
+    Animated.timing(socialAnim, { toValue: 0, duration: motion.fast, useNativeDriver: false }).start();
+  };
+  const expandSocial = () => {
+    Animated.timing(socialAnim, { toValue: 1, duration: motion.base, useNativeDriver: false }).start();
+  };
 
   const handleSubmit = async () => {
     if (!trimmed) {
@@ -104,44 +117,54 @@ export default function LoginScreen({ navigation }) {
         <Card style={styles.card}>
           <Text variant="h3" style={styles.cardTitle}>{t('auth.loginTitle')}</Text>
 
-          {/* ── Google Sign In ─────────────────────────────────────────── */}
-          <TouchableOpacity
-            style={styles.googleBtn}
-            onPress={handleGoogleLogin}
-            disabled={anyLoading}>
-            {googleLoading ? (
-              <ActivityIndicator color={colors.text.primary} size="small" />
-            ) : (
-              <>
-                <Text style={styles.googleIcon}>G</Text>
-                <Text variant="bodyStrong">{t('auth.googleLogin')}</Text>
-              </>
-            )}
-          </TouchableOpacity>
+          {/* ── Social sign-in + divider — collapses when the phone field
+              is focused so the keyboard never shoves this abruptly. ──── */}
+          <Animated.View
+            style={{
+              opacity: socialAnim,
+              maxHeight: socialAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 260] }),
+              overflow: 'hidden',
+            }}
+          >
+            {/* ── Google Sign In ─────────────────────────────────────────── */}
+            <TouchableOpacity
+              style={styles.googleBtn}
+              onPress={handleGoogleLogin}
+              disabled={anyLoading}>
+              {googleLoading ? (
+                <ActivityIndicator color={colors.text.primary} size="small" />
+              ) : (
+                <>
+                  <Text style={styles.googleIcon}>G</Text>
+                  <Text variant="bodyStrong">{t('auth.googleLogin')}</Text>
+                </>
+              )}
+            </TouchableOpacity>
 
-          {/* ── Facebook Sign In ───────────────────────────────────────── */}
-          <TouchableOpacity
-            style={styles.fbBtn}
-            onPress={handleFacebookLogin}
-            disabled={anyLoading}>
-            {fbLoading ? (
-              <ActivityIndicator color={colors.text.inverse} size="small" />
-            ) : (
-              <>
-                <Text style={styles.fbIcon}>f</Text>
-                <Text style={{ color: colors.text.inverse, fontSize: 14, fontWeight: '700' }}>
-                  {t('auth.facebookLogin')}
-                </Text>
-              </>
-            )}
-          </TouchableOpacity>
+            {/* ── Facebook Sign In ───────────────────────────────────────── */}
+            <TouchableOpacity
+              style={styles.fbBtn}
+              onPress={handleFacebookLogin}
+              disabled={anyLoading}>
+              {fbLoading ? (
+                <ActivityIndicator color={colors.text.inverse} size="small" />
+              ) : (
+                <>
+                  <Text style={styles.fbIcon}>f</Text>
+                  <Text style={{ color: colors.text.inverse, fontSize: 14, fontWeight: '700' }}>
+                    {t('auth.facebookLogin')}
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
 
-          {/* Divider */}
-          <View style={styles.dividerRow}>
-            <View style={styles.dividerLine} />
-            <Text variant="caption" color="muted">{t('auth.orDivider')}</Text>
-            <View style={styles.dividerLine} />
-          </View>
+            {/* Divider */}
+            <View style={styles.dividerRow}>
+              <View style={styles.dividerLine} />
+              <Text variant="caption" color="muted">{t('auth.orDivider')}</Text>
+              <View style={styles.dividerLine} />
+            </View>
+          </Animated.View>
 
           {/* ── Phone Input ──────────────────────────────────────────────── */}
           <Text variant="label" style={styles.label}>{t('auth.phoneLabel')}</Text>
@@ -153,6 +176,8 @@ export default function LoginScreen({ navigation }) {
             keyboardType="phone-pad"
             maxLength={11}
             placeholderTextColor={colors.text.muted}
+            onFocus={collapseSocial}
+            onBlur={expandSocial}
           />
 
           <PasswordField
@@ -160,6 +185,8 @@ export default function LoginScreen({ navigation }) {
             placeholder="••••••••"
             value={password}
             onChangeText={setPassword}
+            onFocus={collapseSocial}
+            onBlur={expandSocial}
           />
 
           <Button loading={loading} disabled={anyLoading} onPress={handleSubmit} style={styles.submitBtn}>
@@ -216,7 +243,8 @@ const styles = StyleSheet.create({
 
   label: { marginBottom: spacing.xs },
   input: {
-    backgroundColor: colors.surface.background, borderRadius: radii.md, padding: spacing.lg,
+    backgroundColor: colors.surface.background, borderRadius: radii.md,
+    height: controlHeights.md, paddingHorizontal: spacing.lg,
     fontSize: 15, color: colors.text.primary, marginBottom: spacing.lg,
     borderWidth: 1, borderColor: colors.surface.border,
   },

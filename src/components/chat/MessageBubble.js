@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import Icon from '../ui/Icon';
 import { colors, spacing, radii } from '../../theme/tokens';
 
 // Format a timestamp as a short local time like "3:07 PM".
@@ -59,7 +60,11 @@ function MessageBubble({ item, mine, isPlaying, onPlayVoice }) {
         {isVoice ? (
           <TouchableOpacity style={styles.voiceRow} onPress={() => onPlayVoice(item)}>
             <View style={[styles.voicePlayBtn, mine ? styles.voicePlayBtnMine : styles.voicePlayBtnTheirs]}>
-              <Text style={styles.voicePlayIcon}>{isPlaying ? '⏸' : '▶'}</Text>
+              <Icon
+                name={isPlaying ? 'pause' : 'play'}
+                size="xs"
+                color={mine ? colors.text.onBrand : colors.brand.default}
+              />
             </View>
             <View style={styles.voiceWaveContainer}>
               {waveform.map((height, idx) => (
@@ -87,7 +92,12 @@ function MessageBubble({ item, mine, isPlaying, onPlayVoice }) {
             {fmtTime(item.created_at)}
           </Text>
           {mine && (
-            <Text style={styles.readTick}>{item.read_at ? '✓✓' : '✓'}</Text>
+            <Icon
+              name={item.read_at ? 'check-circle' : 'check'}
+              size="xs"
+              color={colors.text.onBrandMuted}
+              style={{ marginLeft: spacing.xs }}
+            />
           )}
         </View>
       </View>

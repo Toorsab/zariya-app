@@ -2,6 +2,7 @@ import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import Text from './Text';
 import Button from './Button';
+import Icon from './Icon';
 import { colors, spacing, radii } from '../../theme/tokens';
 
 // Usage: <ErrorState onRetry={fetchBookings} />
@@ -15,17 +16,17 @@ import { colors, spacing, radii } from '../../theme/tokens';
 // re-runs the same fetch the screen already had, nothing more.
 export default function ErrorState({
   message = 'Kuch masla ho gaya',
-  icon = '⚠️',
+  icon = 'alert-triangle',
   onRetry,
   fullScreen = true,
 }) {
   return (
     <View style={fullScreen ? styles.fullScreen : styles.inline}>
-      <Text style={styles.icon}>{icon}</Text>
+      <Icon name={icon} size="lg" color="danger" style={styles.icon} />
       <Text variant="body" color="secondary" style={styles.message}>{message}</Text>
       {!!onRetry && (
         <Button variant="secondary" fullWidth={false} size="sm" onPress={onRetry} style={styles.retryBtn}>
-          🔄 Dobara Koshish Karein
+          Dobara Koshish Karein
         </Button>
       )}
     </View>
@@ -35,7 +36,7 @@ export default function ErrorState({
 const styles = StyleSheet.create({
   fullScreen: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface.background, padding: spacing.xxl },
   inline: { alignItems: 'center', justifyContent: 'center', padding: spacing.xl, backgroundColor: colors.surface.card, borderRadius: radii.lg, marginVertical: spacing.md },
-  icon: { fontSize: 36, marginBottom: spacing.sm },
+  icon: { marginBottom: spacing.sm },
   message: { textAlign: 'center', marginBottom: spacing.lg },
   retryBtn: { paddingHorizontal: spacing.xl },
 });

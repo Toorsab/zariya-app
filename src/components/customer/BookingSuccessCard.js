@@ -1,13 +1,13 @@
 import React, { useEffect, useRef } from 'react';
 import { View, TouchableOpacity, Animated, StyleSheet } from 'react-native';
-import { Text } from '../ui';
-import { colors, spacing, radii } from '../../theme/tokens';
+import { Text, Icon } from '../ui';
+import { colors, spacing, radii, motion } from '../../theme/tokens';
 
 const TIMELINE_STEPS = [
-  { label: 'Request Bheji', done: true, icon: '✅' },
-  { label: 'Worker Accept Kare', done: false, icon: '⏳' },
-  { label: 'Worker Aa Raha Hai', done: false, icon: '🚗' },
-  { label: 'Kaam Mukammal', done: false, icon: '🎯' },
+  { label: 'Request Bheji', done: true, icon: 'check' },
+  { label: 'Worker Accept Kare', done: false, icon: 'clock' },
+  { label: 'Worker Aa Raha Hai', done: false, icon: 'navigation' },
+  { label: 'Kaam Mukammal', done: false, icon: 'flag' },
 ];
 
 export default function BookingSuccessCard({
@@ -25,7 +25,7 @@ export default function BookingSuccessCard({
   // insert succeeds).
   const anim = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.timing(anim, { toValue: 1, duration: 320, useNativeDriver: true }).start();
+    Animated.timing(anim, { toValue: 1, duration: motion.slow, useNativeDriver: true }).start();
   }, []);
 
   return (
@@ -37,7 +37,9 @@ export default function BookingSuccessCard({
         }}
       >
       <View style={styles.card}>
-        <Text style={styles.emoji}>🎉</Text>
+        <View style={styles.successIconWrap}>
+          <Icon name="check" size="xl" color="inverse" />
+        </View>
         <Text style={styles.title}>Booking Ho Gayi!</Text>
         <Text style={styles.desc}>
           {worker
@@ -62,7 +64,7 @@ export default function BookingSuccessCard({
           <View style={styles.divider} />
           <View style={styles.row}>
             <Text style={styles.label}>Timing</Text>
-            <Text style={styles.value}>🚀 Abhi — Worker Aa Raha Hai</Text>
+            <Text style={styles.value}>Abhi — Worker Aa Raha Hai</Text>
           </View>
           <View style={styles.divider} />
           <View style={styles.row}>
@@ -74,14 +76,15 @@ export default function BookingSuccessCard({
           <Text style={styles.timelineTitle}>Booking Status</Text>
           {TIMELINE_STEPS.map((s, i) => (
             <View key={i} style={styles.timelineRow}>
-              <Text style={styles.timelineIcon}>{s.icon}</Text>
+              <Icon name={s.icon} size="sm" color={s.done ? colors.semantic.success : 'muted'} style={styles.timelineIcon} />
               <Text style={[styles.timelineLabel, s.done && styles.timelineLabelDone]}>{s.label}</Text>
               {s.done && <View style={styles.doneDot} />}
             </View>
           ))}
         </View>
         <TouchableOpacity style={[styles.doneBtn, { backgroundColor: accent }]} onPress={onViewBookings}>
-          <Text style={styles.doneBtnText}>Bookings Mein Dekho →</Text>
+          <Text style={styles.doneBtnText}>Bookings Mein Dekho</Text>
+          <Icon name="arrow-right" size="sm" color="inverse" />
         </TouchableOpacity>
         <TouchableOpacity style={styles.homeBtn} onPress={onGoHome}>
           <Text style={styles.homeBtnText}>Home Par Jao</Text>
@@ -95,7 +98,10 @@ export default function BookingSuccessCard({
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface.dark, justifyContent: 'center', padding: spacing.xl },
   card: { backgroundColor: colors.surface.card, borderRadius: radii.xl + 4, padding: spacing.xxl },
-  emoji: { fontSize: 52, textAlign: 'center', marginBottom: spacing.md },
+  successIconWrap: {
+    width: 64, height: 64, borderRadius: 32, backgroundColor: colors.semantic.success,
+    alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: spacing.md,
+  },
   title: { fontSize: 24, fontWeight: '800', color: colors.text.primary, textAlign: 'center', marginBottom: spacing.sm + 2 },
   desc: { fontSize: 14, color: colors.text.secondary, textAlign: 'center', lineHeight: 22, marginBottom: spacing.xl },
   info: { backgroundColor: colors.surface.background, borderRadius: radii.lg, overflow: 'hidden', marginBottom: spacing.lg },
@@ -107,11 +113,11 @@ const styles = StyleSheet.create({
   timeline: { backgroundColor: colors.surface.background, borderRadius: radii.lg, padding: spacing.md, marginBottom: spacing.lg },
   timelineTitle: { fontSize: 11, fontWeight: '700', color: colors.text.secondary, textTransform: 'uppercase', marginBottom: spacing.md - 2 },
   timelineRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md - 2, marginBottom: spacing.sm },
-  timelineIcon: { fontSize: 16, width: 24 },
+  timelineIcon: { width: 24 },
   timelineLabel: { fontSize: 13, color: colors.text.secondary, flex: 1 },
   timelineLabelDone: { color: colors.semantic.success, fontWeight: '700' },
   doneDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.semantic.success },
-  doneBtn: { borderRadius: radii.lg, padding: 15, alignItems: 'center', marginBottom: spacing.md - 2 },
+  doneBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: radii.lg, padding: 15, marginBottom: spacing.md - 2 },
   doneBtnText: { color: colors.text.inverse, fontWeight: '700', fontSize: 15 },
   homeBtn: { padding: spacing.md, alignItems: 'center' },
   homeBtnText: { color: colors.text.secondary, fontSize: 14 },

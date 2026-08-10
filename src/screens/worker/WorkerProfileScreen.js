@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { ScrollView, KeyboardAvoidingView, Platform, StyleSheet, Alert } from 'react-native';
+import { ScrollView, KeyboardAvoidingView, Platform, StyleSheet, Alert, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '../../context';
 import { supabase } from '../../lib/supabase';
@@ -13,12 +13,13 @@ import OfflineBanner from '../../components/OfflineBanner';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 import ProfileHero from '../../components/worker/ProfileHero';
+import ProfileVerificationRow from '../../components/worker/ProfileVerificationRow';
 import ProfileInfoCard from '../../components/worker/ProfileInfoCard';
 import WorkingHoursCard from '../../components/worker/WorkingHoursCard';
 import ReviewsCard from '../../components/worker/ReviewsCard';
-import AccountInfoCard from '../../components/worker/AccountInfoCard';
 import SecurityCard from '../../components/worker/SecurityCard';
 import SupportCard from '../../components/worker/SupportCard';
+import AccountActionsCard from '../../components/AccountActionsCard';
 import ProfileEditModal from '../../components/worker/ProfileEditModal';
 import DeleteAccountModal from '../../components/DeleteAccountModal';
 import { useToast } from '../../context/ToastContext';
@@ -53,8 +54,13 @@ export default function WorkerProfileScreen({ navigation, route }) {
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [reviewsError, setReviewsError]     = useState(false);
   const [showAllReviews, setShowAllReviews] = useState(false);
-  const [jobsDone, setJobsDone]             = useState(0);
   const [whatsappNumber, setWhatsappNumber] = useState('923706325098');
+  // Scroll target for the header's tappable rating summary — there's no
+  // separate Reviews screen (see SupportCard's note on unwired flows), so
+  // "open the reviews experience" means scroll straight to the Reviews
+  // section that already lives on this screen and expand it.
+  const scrollRef = useRef(null);
+  const reviewsYRef = useRef(0);
 
   // Password state
   const [showPasswordSection, setShowPasswordSection] = useState(false);
@@ -123,24 +129,13 @@ export default function WorkerProfileScreen({ navigation, route }) {
     setReviews(data || []);
   }, [profile.id]);
 
-  const loadJobsDone = useCallback(async () => {
-    const { count, error } = await supabase
-      .from('bookings')
-      .select('id', { count: 'exact', head: true })
-      .eq('worker_id', profile.id)
-      .eq('status', 'completed');
-    if (!isMountedRef.current) return;
-    if (!error && count !== null) setJobsDone(count);
-  }, [profile.id]);
-
   useEffect(() => {
     loadProfileData();
     loadReviews();
-    loadJobsDone();
     fetchPlatformSettings()
       .then(s => { if (isMountedRef.current && s.support_whatsapp) setWhatsappNumber(s.support_whatsapp); })
       .catch(() => {});
-  }, [loadProfileData, loadReviews, loadJobsDone]);
+  }, [loadProfileData, loadReviews]);
 
   // Landed here from PhoneReminderSheet (WorkerHomeScreen) — open the
   // edit modal straight away instead of making them find + tap "Profile
@@ -220,7 +215,7 @@ export default function WorkerProfileScreen({ navigation, route }) {
       setSkills(draftSkills);
       setCourses(draftCourses);
       setShowProfileModal(false);
-      await fetchProfile(profile.id); // refresh so AccountInfoCard/phone banner reflect the new number
+      await fetchProfile(profile.id); // refresh so the header/phone banner reflect the new number
     } catch (e) {
       handleSupabaseError({ message: e?.message }, 'Profile save karte waqt');
     } finally {
@@ -358,17 +353,34 @@ export default function WorkerProfileScreen({ navigation, route }) {
     ? (reviews.reduce((s, r) => s + (r.rating || 0), 0) / reviews.length).toFixed(1)
     : null;
 
+  const scrollToReviews = () => {
+    setShowAllReviews(true);
+    scrollRef.current?.scrollTo({ y: Math.max(reviewsYRef.current - 12, 0), animated: true });
+  };
+
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView style={styles.container} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+      <ScrollView
+        ref={scrollRef}
+        style={styles.container}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 40 }}
+      >
         <OfflineBanner />
         <ProfileHero
           profile={profile}
-          jobsDone={jobsDone}
           avgRating={avgRating}
+          reviewCount={reviews.length}
           photoUploading={photoUploading}
           onChangePhoto={changeProfilePhoto}
-          onVerifyPress={() => navigation.navigate('Verification')}
+          onEditProfile={openProfileModal}
+          onReviewsPress={scrollToReviews}
+        />
+
+        <ProfileVerificationRow
+          status={profile?.verification_status}
+          isVerified={profile?.is_verified}
+          onPress={() => navigation.navigate('Verification')}
         />
 
         {profileDataError ? (
@@ -378,7 +390,7 @@ export default function WorkerProfileScreen({ navigation, route }) {
             bio={bio}
             skills={skills}
             courses={courses}
-            onEditPress={openProfileModal}
+            experience={experience}
           />
         )}
 
@@ -388,17 +400,17 @@ export default function WorkerProfileScreen({ navigation, route }) {
           onToggle={toggleWorkingHour}
         />
 
-        <ReviewsCard
-          reviews={reviews}
-          reviewsLoading={reviewsLoading}
-          reviewsError={reviewsError}
-          onRetry={loadReviews}
-          avgRating={avgRating}
-          showAllReviews={showAllReviews}
-          onToggleShowAll={() => setShowAllReviews(v => !v)}
-        />
-
-        <AccountInfoCard profile={profile} experience={experience} />
+        <View onLayout={(e) => { reviewsYRef.current = e.nativeEvent.layout.y; }}>
+          <ReviewsCard
+            reviews={reviews}
+            reviewsLoading={reviewsLoading}
+            reviewsError={reviewsError}
+            onRetry={loadReviews}
+            avgRating={avgRating}
+            showAllReviews={showAllReviews}
+            onToggleShowAll={() => setShowAllReviews(v => !v)}
+          />
+        </View>
 
         <SecurityCard
           showPasswordSection={showPasswordSection}
@@ -414,6 +426,11 @@ export default function WorkerProfileScreen({ navigation, route }) {
           loading={loading}
           onChangePassword={changePassword}
           onCancelPassword={() => { setShowPasswordSection(false); setOldPass(''); setNewPass(''); setNewPass2(''); }}
+        />
+
+        <SupportCard whatsappNumber={whatsappNumber} />
+
+        <AccountActionsCard
           onSignOut={signOut}
           onDeleteAccount={() => setShowDeleteModal(true)}
         />
@@ -423,8 +440,6 @@ export default function WorkerProfileScreen({ navigation, route }) {
           onClose={() => setShowDeleteModal(false)}
           onConfirm={deleteAccount}
         />
-
-        <SupportCard whatsappNumber={whatsappNumber} />
 
         <ProfileEditModal
           visible={showProfileModal}

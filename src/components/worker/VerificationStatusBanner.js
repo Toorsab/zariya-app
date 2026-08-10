@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Text, Button } from '../ui';
+import { Text, Button, Icon } from '../ui';
 import { colors, spacing, radii } from '../../theme/tokens';
 
 export default function VerificationStatusBanner({ status, isVerified, onReapply }) {
@@ -17,7 +17,7 @@ export default function VerificationStatusBanner({ status, isVerified, onReapply
   if (status === 'not_started') {
     return (
       <View style={[styles.banner, styles.notStarted]}>
-        <Text style={styles.icon}>🪪</Text>
+        <Icon name="credit-card" size="md" color="default" />
         <View style={{ flex: 1 }}>
           <Text variant="label" style={styles.title}>CNIC Verify Karein</Text>
           <Text variant="caption" color="secondary" style={styles.body}>
@@ -34,7 +34,7 @@ export default function VerificationStatusBanner({ status, isVerified, onReapply
   if (status === 'rejected') {
     return (
       <View style={[styles.banner, styles.rejected]}>
-        <Text style={styles.icon}>❌</Text>
+        <Icon name="x-circle" size="md" color="danger" />
         <View style={{ flex: 1 }}>
           <Text variant="label" style={styles.title}>Verification Reject Ho Gayi</Text>
           <Text variant="caption" color="secondary" style={styles.body}>
@@ -51,7 +51,7 @@ export default function VerificationStatusBanner({ status, isVerified, onReapply
   if (status === 'pending') {
     return (
       <View style={[styles.banner, styles.pending]}>
-        <Text style={styles.icon}>⏳</Text>
+        <Icon name="clock" size="md" color="default" />
         <View style={{ flex: 1 }}>
           <Text variant="label" style={styles.title}>Verification Pending</Text>
           <Text variant="caption" color="secondary" style={styles.body}>

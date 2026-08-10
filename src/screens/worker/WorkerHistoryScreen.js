@@ -12,7 +12,7 @@ import { dedupeById } from '../../utils/api';
 import { Text, LoadingState, ErrorState, EmptyState } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
 import DisputeModal from '../../components/DisputeModal';
-import { colors, spacing } from '../../theme/tokens';
+import { colors, spacing, radii, elevation } from '../../theme/tokens';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
 import EarningsCards from '../../components/worker/EarningsCards';
 import HistoryJobCard from '../../components/worker/HistoryJobCard';
@@ -306,7 +306,7 @@ export default function WorkerHistoryScreen() {
       {error ? (
         <ErrorState message={error} onRetry={() => { setError(null); fetchJobs(); }} />
       ) : jobs.length === 0 ? (
-        <EmptyState icon="📋" title="Is waqt koi history nahi" />
+        <EmptyState icon="clipboard" title="Is waqt koi history nahi" />
       ) : (
         <FlatList
           data={jobs}
@@ -368,8 +368,8 @@ const styles = StyleSheet.create({
   // Stats
   statsRow: { flexDirection: 'row', gap: spacing.sm, padding: spacing.md },
   statCard: {
-    flex: 1, backgroundColor: colors.surface.card, borderRadius: 12, padding: spacing.sm, alignItems: 'center',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 6, elevation: 2,
+    flex: 1, backgroundColor: colors.surface.card, borderRadius: radii.md, padding: spacing.sm, alignItems: 'center',
+    ...elevation.flat,
   },
   statCardMuted: { backgroundColor: colors.surface.background },
   statNum: { fontSize: 16, fontWeight: '800', color: colors.brand.default, marginBottom: 2 },

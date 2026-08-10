@@ -5,7 +5,7 @@ import { supabase } from '../../lib/supabase';
 import { useCoreAuth, useProfile } from '../../context';
 import { logSupabaseError } from '../../utils/errors';
 import { colors, spacing, radii } from '../../theme/tokens';
-import { Text, Card, Button, LoadingState } from '../../components/ui';
+import { Text, Card, Button, LoadingState, Icon } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
 import { compressWithPreset } from '../../utils/imageCompression';
 
@@ -331,7 +331,7 @@ export default function VerificationFlow({
   if (submitted || profile?.verification_status === 'pending') {
     return (
       <View style={styles.centered}>
-        <Text style={styles.successIcon}>⏳</Text>
+        <Icon name="clock" size={64} color="warning" style={styles.successIcon} />
         <Text style={styles.successTitle}>Verification Submit Ho Gayi</Text>
         <Text style={styles.successDesc}>Admin 24-48 ghante mein review karega. Tab tak aap app use kar sakte hain.</Text>
         <Button variant="outline" onPress={onBack ?? (() => {})} style={{ marginTop: spacing.lg, width: 200 }}>
@@ -344,7 +344,7 @@ export default function VerificationFlow({
   if (profile?.is_verified) {
     return (
       <View style={styles.centered}>
-        <Text style={styles.successIcon}>✅</Text>
+        <Icon name="check-circle" size={64} color="success" style={styles.successIcon} />
         <Text style={styles.successTitle}>Aap Verified Hain</Text>
         <Text style={styles.successDesc}>Aapka account approve ho chuka hai. Ab aap bookings accept kar sakte hain.</Text>
       </View>
@@ -406,7 +406,7 @@ const styles = StyleSheet.create({
   stepDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.surface.border },
   stepDotActive: { backgroundColor: colors.brand.default },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xxl },
-  successIcon: { fontSize: 64, marginBottom: spacing.md },
+  successIcon: { marginBottom: spacing.md },
   successTitle: { fontSize: 22, fontWeight: '800', color: colors.text.primary, marginBottom: spacing.xs },
   successDesc: { fontSize: 14, color: colors.text.secondary, textAlign: 'center', marginBottom: spacing.xl, maxWidth: 300 },
   skipBtn: { alignItems: 'center', marginTop: spacing.lg, marginHorizontal: spacing.xl },

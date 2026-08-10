@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Modal, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
-import { Text } from './ui';
+import { Text, Icon } from './ui';
 import { colors, spacing, radii } from '../theme/tokens';
 
 // Self-service "Delete Account" confirmation modal. Two taps by design —
@@ -34,7 +34,9 @@ export default function DeleteAccountModal({ visible, onClose, onConfirm }) {
     <Modal visible={visible} transparent animationType="fade" onRequestClose={handleClose}>
       <View style={styles.overlay}>
         <View style={styles.card}>
-          <Text style={styles.icon}>⚠️</Text>
+          <View style={styles.iconWrap}>
+            <Icon name="alert-triangle" size="xl" color="danger" />
+          </View>
           <Text style={styles.title}>Account Delete Karein?</Text>
           <Text style={styles.desc}>
             Yeh action permanent hai. Aap ka login access hamesha ke liye khatam ho jayega
@@ -68,7 +70,10 @@ export default function DeleteAccountModal({ visible, onClose, onConfirm }) {
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', alignItems: 'center', padding: spacing.xl },
   card: { width: '100%', maxWidth: 380, backgroundColor: colors.surface.card, borderRadius: radii.xl, padding: spacing.xxl, alignItems: 'center' },
-  icon: { fontSize: 36, marginBottom: spacing.sm },
+  iconWrap: {
+    width: 56, height: 56, borderRadius: 28, backgroundColor: colors.semantic.dangerLight,
+    alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: spacing.sm,
+  },
   title: { fontSize: 18, fontWeight: '800', color: colors.text.primary, marginBottom: spacing.sm, textAlign: 'center' },
   desc: { fontSize: 13, color: colors.text.secondary, textAlign: 'center', lineHeight: 20, marginBottom: spacing.xl },
   errorBox: { backgroundColor: colors.semantic.dangerLight, borderRadius: radii.md, padding: spacing.md, marginBottom: spacing.lg, width: '100%' },

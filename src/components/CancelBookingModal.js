@@ -4,6 +4,7 @@ import {
 } from 'react-native';
 import { supabase } from '../lib/supabase';
 import { handleSupabaseError } from '../utils/errors';
+import Icon from './ui/Icon';
 import { colors, spacing, radii } from '../theme/tokens';
 import { CANCELLABLE_STATUSES } from '../lib/bookingStatuses';
 
@@ -62,7 +63,7 @@ export default function CancelBookingModal({ visible, onClose, booking, onCancel
               style={[styles.reasonCard, reason === r && styles.reasonCardActive]}
               onPress={() => setReason(r)}>
               <Text style={[styles.reasonText, reason === r && styles.reasonTextActive]}>{r}</Text>
-              {reason === r && <Text style={styles.checkmark}>✓</Text>}
+              {reason === r && <Icon name="check" size="sm" color="default" />}
             </TouchableOpacity>
           ))}
 

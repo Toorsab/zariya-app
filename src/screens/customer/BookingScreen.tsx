@@ -22,7 +22,7 @@ import { fetchServices, getServiceMeta } from '../../lib/services';
 import { logSupabaseError, getUserFriendlyMessage } from '../../utils/errors';
 import { colors, spacing } from '../../theme/tokens';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
-import { Text, Button } from '../../components/ui';
+import { Text, Button, Icon } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
 
 import BookingHeader from '../../components/customer/BookingHeader';
@@ -274,9 +274,10 @@ export default function BookingScreen({ route, navigation }: any) {
   if (!worker) {
     return (
       <View style={styles.noWorkerContainer}>
-        <Text style={styles.noWorkerText}>⚠️ Worker ki maloomat nahi mili</Text>
+        <Icon name="alert-triangle" size="lg" color="muted" style={{ marginBottom: spacing.sm }} />
+        <Text style={styles.noWorkerText}>Worker ki maloomat nahi mili</Text>
         <Button onPress={() => navigation.goBack()} fullWidth={false} style={{ paddingHorizontal: spacing.xxl }}>
-          ← Wapas Jaen
+          Wapas Jaen
         </Button>
       </View>
     );

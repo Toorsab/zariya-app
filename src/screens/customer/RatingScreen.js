@@ -6,7 +6,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { fetchServices, getServiceMeta } from '../../lib/services';
 import { logSupabaseError, getUserFriendlyMessage } from '../../utils/errors';
-import { Text, Card, Button } from '../../components/ui';
+import { Text, Card, Button, Icon } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
@@ -76,12 +76,12 @@ export default function RatingScreen({ route, navigation }) {
   if (!booking) {
     return (
       <View style={[styles.container, { alignItems: 'center', justifyContent: 'center', padding: spacing.xxl }]}>
-        <Text style={styles.emoji}>⚠️</Text>
+        <Icon name="alert-triangle" size="xl" color="muted" style={{ marginBottom: spacing.md }} />
         <Text variant="h2" style={{ color: colors.text.inverse, marginBottom: spacing.sm, textAlign: 'center' }}>
           Booking Nahi Mili
         </Text>
         <Button onPress={() => navigation.navigate('Bookings')} style={{ marginTop: spacing.lg }}>
-          Bookings Par Jao →
+          Bookings Par Jao
         </Button>
       </View>
     );
@@ -91,17 +91,19 @@ export default function RatingScreen({ route, navigation }) {
     return (
       <View style={styles.container}>
         <Card style={styles.card}>
-          <Text style={styles.emoji}>🙏</Text>
+          <View style={styles.successIconWrap}>
+            <Icon name="check" size="xl" color="inverse" />
+          </View>
           <Text variant="h1" style={{ textAlign: 'center', marginBottom: spacing.sm, fontSize: 26 }}>Shukriya!</Text>
           <Text variant="body" color="secondary" style={styles.successDesc}>
             Aapki rating se doosre customers ko madad milegi aur worker ko behtar kaam milega.
           </Text>
           <View style={styles.starsRow}>
             {[1,2,3,4,5].map(s => (
-              <Text key={s} style={[styles.starDisplay, s <= rating && styles.starActive]}>★</Text>
+              <Icon key={s} name="star" size={26} color={s <= rating ? 'default' : 'muted'} />
             ))}
           </View>
-          <Button onPress={goHome}>Bookings Par Jao →</Button>
+          <Button onPress={goHome}>Bookings Par Jao</Button>
         </Card>
       </View>
     );
@@ -120,8 +122,8 @@ export default function RatingScreen({ route, navigation }) {
 
         <View style={styles.starsWrap}>
           {[1,2,3,4,5].map(s => (
-            <TouchableOpacity key={s} onPress={() => setRating(s)} activeOpacity={0.7}>
-              <Text style={[styles.star, s <= rating && styles.starActive]}>★</Text>
+            <TouchableOpacity key={s} onPress={() => setRating(s)} activeOpacity={0.7} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+              <Icon name="star" size={40} color={s <= rating ? 'default' : 'muted'} />
             </TouchableOpacity>
           ))}
         </View>
@@ -149,7 +151,7 @@ export default function RatingScreen({ route, navigation }) {
           loading={loading}
           style={styles.submitBtn}
         >
-          ⭐ Rating Submit Karein
+          Rating Submit Karein
         </Button>
 
         <TouchableOpacity style={styles.skipBtn} onPress={skipRating}>
@@ -166,11 +168,12 @@ const styles = StyleSheet.create({
   card: { borderRadius: radii.xl, padding: spacing.xxl },
   cardHeader: { alignItems: 'center', marginBottom: spacing.xxl },
   emoji: { fontSize: 48, marginBottom: spacing.md, textAlign: 'center' },
+  successIconWrap: {
+    width: 64, height: 64, borderRadius: 32, backgroundColor: colors.semantic.success,
+    alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: spacing.md,
+  },
   starsWrap: { flexDirection: 'row', justifyContent: 'center', gap: spacing.md, marginBottom: spacing.md },
-  star: { fontSize: 44, color: colors.surface.border },
-  starActive: { color: colors.brand.default },
   starsRow: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm, marginBottom: spacing.xl },
-  starDisplay: { fontSize: 32, color: colors.surface.border },
   commentInput: {
     backgroundColor: colors.surface.background, borderRadius: radii.lg, padding: spacing.lg,
     fontSize: 14, color: colors.text.primary, borderWidth: 1, borderColor: colors.surface.border,

@@ -6,7 +6,7 @@ import {
 import { useAuth } from '../../context';
 import { getUserFriendlyMessage } from '../../utils/errors';
 import { fetchPlatformSettings, getEnabledCities } from '../../lib/settings';
-import { Text, Card, Button, LoadingState, ErrorState } from '../../components/ui';
+import { Text, Card, Button, LoadingState, ErrorState, Icon } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
 import OptionCard from '../../components/auth/OptionCard';
 import OfflineBanner from '../../components/OfflineBanner';
@@ -102,7 +102,7 @@ export default function CompleteProfileCustomer({ route, navigation }) {
 
           <Text variant="label" style={styles.label}>{t('auth.nameLabel')}</Text>
           <View style={styles.inputWrapper}>
-            <Text style={styles.inputPrefix}>👤</Text>
+            <Icon name="user" size="sm" color="muted" style={styles.inputPrefix} />
             <TextInput
               style={styles.input}
               value={nameInput}
@@ -137,7 +137,7 @@ export default function CompleteProfileCustomer({ route, navigation }) {
           )}
 
           <View style={styles.privacyNote}>
-            <Text style={styles.privacyIcon}>🔒</Text>
+            <Icon name="lock" size="sm" color={colors.semantic.successDark} style={styles.privacyIcon} />
             <Text variant="caption" style={{ flex: 1, color: colors.semantic.successDark, lineHeight: 18 }}>
               {t('auth.privacyNote')}
             </Text>

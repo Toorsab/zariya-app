@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
-import { Text, Card, LoadingState, ErrorState, EmptyState } from '../ui';
+import { Text, Card, LoadingState, ErrorState, EmptyState, Icon } from '../ui';
 import { colors, spacing, radii } from '../../theme/tokens';
 
 const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -17,7 +17,8 @@ export default function ReviewsCard({ reviews, reviewsLoading, reviewsError, onR
         <Text style={styles.cardLabel}>REVIEWS</Text>
         {reviews.length > 0 && (
           <View style={styles.ratingPill}>
-            <Text style={styles.ratingPillText}>★ {avgRating} · {reviews.length} reviews</Text>
+            <Icon name="star" size="xs" color="default" />
+            <Text style={styles.ratingPillText}> {avgRating} · {reviews.length} reviews</Text>
           </View>
         )}
       </View>
@@ -27,13 +28,17 @@ export default function ReviewsCard({ reviews, reviewsLoading, reviewsError, onR
       ) : reviewsError ? (
         <ErrorState fullScreen={false} message="Reviews load nahi ho sakin" onRetry={onRetry} />
       ) : reviews.length === 0 ? (
-        <EmptyState fullScreen={false} icon="⭐" title="Abhi koi review nahi" desc="Kaam karo aur reviews aayen ge" />
+        <EmptyState fullScreen={false} icon="star" title="Abhi koi review nahi" desc="Kaam karo aur reviews aayen ge" />
       ) : (
         <>
           {(showAllReviews ? reviews : reviews.slice(0, 2)).map((r, idx) => (
             <View key={idx} style={styles.reviewCard}>
               <View style={styles.reviewTop}>
-                <Text style={styles.reviewStars}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</Text>
+                <View style={styles.starsRow}>
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Icon key={i} name="star" size="xs" color={i < r.rating ? 'default' : 'muted'} />
+                  ))}
+                </View>
                 {!!r.rated_at && <Text style={styles.reviewDate}>{formatDayMonthYear(r.rated_at)}</Text>}
               </View>
               {!!r.rating_comment?.trim() && <Text style={styles.reviewComment}>{r.rating_comment}</Text>}
@@ -41,7 +46,10 @@ export default function ReviewsCard({ reviews, reviewsLoading, reviewsError, onR
           ))}
           {reviews.length > 2 && (
             <TouchableOpacity style={styles.seeAllBtn} onPress={onToggleShowAll}>
-              <Text style={styles.seeAllBtnText}>{showAllReviews ? '▲ Kam Dikhao' : `▼ Sab dekhein (${reviews.length})`}</Text>
+              <View style={styles.seeAllInner}>
+                <Icon name={showAllReviews ? 'chevron-up' : 'chevron-down'} size="xs" color="default" />
+                <Text style={styles.seeAllBtnText}> {showAllReviews ? 'Kam Dikhao' : `Sab dekhein (${reviews.length})`}</Text>
+              </View>
             </TouchableOpacity>
           )}
         </>
@@ -54,14 +62,15 @@ const styles = StyleSheet.create({
   card: { marginHorizontal: spacing.lg, marginTop: spacing.md },
   cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
   cardLabel: { fontSize: 11, fontWeight: '700', color: colors.text.muted, letterSpacing: 1, textTransform: 'uppercase' },
-  ratingPill: { backgroundColor: colors.brand.light + '1F', borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  ratingPill: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.brand.light + '1F', borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   ratingPillText: { color: colors.brand.default, fontSize: 12, fontWeight: '700' },
   reviewCard: { backgroundColor: colors.surface.dark, borderRadius: radii.md, padding: spacing.md, marginBottom: spacing.sm, borderWidth: 1, borderColor: colors.surface.darkAlt },
   reviewTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xs },
-  reviewStars: { color: colors.brand.default, fontSize: 13 },
+  starsRow: { flexDirection: 'row', gap: 2 },
   reviewDate: { fontSize: 11, color: colors.text.muted },
   reviewComment: { fontSize: 13, color: colors.text.invertedSecondary, lineHeight: 19 },
   seeAllBtn: { backgroundColor: colors.brand.light + '1F', borderRadius: radii.pill, padding: spacing.md, alignItems: 'center', marginTop: spacing.xs, borderWidth: 1, borderColor: colors.brand.default + '4D' },
+  seeAllInner: { flexDirection: 'row', alignItems: 'center' },
   seeAllBtnText: { color: colors.brand.default, fontWeight: '700', fontSize: 13 },
   emptyHint: { fontSize: 13, color: colors.text.secondary, fontStyle: 'italic', lineHeight: 20 },
 });

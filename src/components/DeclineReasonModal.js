@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { handleSupabaseError } from '../utils/errors';
 import { colors, spacing, radii } from '../theme/tokens';
 import { CANCELLABLE_STATUSES } from '../lib/bookingStatuses';
+import Icon from './ui/Icon';
 
 const DECLINE_REASONS = [
   'Mujhse door hai',
@@ -72,7 +73,7 @@ export default function DeclineReasonModal({ visible, onClose, booking, onDeclin
               style={[styles.reasonCard, selectedReason === r && styles.reasonCardActive]}
               onPress={() => setSelectedReason(r)}>
               <Text style={[styles.reasonText, selectedReason === r && styles.reasonTextActive]}>{r}</Text>
-              {selectedReason === r && <Text style={styles.checkmark}>✓</Text>}
+              {selectedReason === r && <Icon name="check" size="sm" color="default" />}
             </TouchableOpacity>
           ))}
 

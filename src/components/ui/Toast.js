@@ -1,12 +1,13 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet } from 'react-native';
 import Text from './Text';
-import { colors, spacing, radii } from '../../theme/tokens';
+import Icon from './Icon';
+import { colors, spacing, radii, motion } from '../../theme/tokens';
 
 const VARIANTS = {
-  success: { bg: colors.semantic.success, icon: '✅' },
-  error:   { bg: colors.semantic.danger,  icon: '⚠️' },
-  info:    { bg: colors.surface.dark,     icon: 'ℹ️' },
+  success: { bg: colors.semantic.success, icon: 'check-circle' },
+  error:   { bg: colors.semantic.danger,  icon: 'alert-triangle' },
+  info:    { bg: colors.surface.dark,     icon: 'info' },
 };
 
 // Presentational only — ToastProvider (context/ToastContext.js) owns the
@@ -17,9 +18,9 @@ export default function Toast({ message, variant = 'success', onHide }) {
   const v = VARIANTS[variant] || VARIANTS.info;
 
   useEffect(() => {
-    Animated.timing(anim, { toValue: 1, duration: 220, useNativeDriver: true }).start();
+    Animated.timing(anim, { toValue: 1, duration: motion.base, useNativeDriver: true }).start();
     const timer = setTimeout(() => {
-      Animated.timing(anim, { toValue: 0, duration: 180, useNativeDriver: true }).start(() => onHide?.());
+      Animated.timing(anim, { toValue: 0, duration: motion.fast, useNativeDriver: true }).start(() => onHide?.());
     }, 2400);
     return () => clearTimeout(timer);
   }, []);
@@ -36,7 +37,7 @@ export default function Toast({ message, variant = 'success', onHide }) {
         },
       ]}
     >
-      <Text style={styles.icon}>{v.icon}</Text>
+      <Icon name={v.icon} size="sm" color="inverse" />
       <Text style={styles.message} numberOfLines={2}>{message}</Text>
     </Animated.View>
   );

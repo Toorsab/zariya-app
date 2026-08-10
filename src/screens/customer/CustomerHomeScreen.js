@@ -14,8 +14,8 @@ import { handleSupabaseError, logSupabaseError } from '../../utils/errors';
 import { fetchServices, getServiceMeta } from '../../lib/services';
 import { fetchPlatformSettings } from '../../lib/settings';
 import { fetchRoute } from '../../lib/mapbox';
-import { Text, LoadingState } from '../../components/ui';
-import { colors, spacing } from '../../theme/tokens';
+import { Text, LoadingState, Icon } from '../../components/ui';
+import { colors, spacing, elevation } from '../../theme/tokens';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
 import CustomerMapLayer from '../../components/customer/CustomerMapLayer';
 import CustomerHomeHeader from '../../components/customer/CustomerHomeHeader';
@@ -517,8 +517,9 @@ function CustomerHomeScreen({ navigation }) {
 
               {platformAutoAssignEnabled && (
                 <View style={styles.autoCard}>
+                  <Icon name="cpu" size="md" color="secondary" style={{ marginRight: spacing.md }} />
                   <View style={{ flex: 1 }}>
-                    <Text variant="label">🤖 Auto-Assign Worker</Text>
+                    <Text variant="label">Auto-Assign Worker</Text>
                     <Text variant="caption" color="secondary">
                       {autoAssign
                         ? 'Confirm karte hi system worker assign kar dega'
@@ -561,7 +562,8 @@ function CustomerHomeScreen({ navigation }) {
 
               {!selectedService && (
                 <View style={styles.hintCard}>
-                  <Text style={{ color: colors.text.muted, fontSize: 14 }}>👆 Upar service select karein</Text>
+                  <Icon name="arrow-up" size="md" color="muted" style={{ marginBottom: spacing.xs }} />
+                  <Text style={{ color: colors.text.muted, fontSize: 14 }}>Upar service select karein</Text>
                 </View>
               )}
 
@@ -599,8 +601,7 @@ const styles = StyleSheet.create({
   autoCard: {
     flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface.card,
     marginHorizontal: spacing.lg, marginTop: 14, borderRadius: 14, padding: spacing.lg,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 4, elevation: 1,
-    borderWidth: 1, borderColor: colors.surface.border,
+    ...elevation.flat,
   },
   section: { padding: spacing.lg },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md },

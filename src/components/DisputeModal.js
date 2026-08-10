@@ -7,6 +7,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '../lib/supabase';
 import { handleSupabaseError, logSupabaseError, getUserFriendlyMessage } from '../utils/errors';
 import { compressWithPreset } from '../utils/imageCompression';
+import Icon from './ui/Icon';
 import { colors, spacing, radii } from '../theme/tokens';
 
 const REASONS = [
@@ -109,7 +110,9 @@ export default function DisputeModal({ visible, onClose, booking, userId, userRo
         <View style={styles.card}>
           {submitted ? (
             <View style={styles.successWrap}>
-              <Text style={styles.successEmoji}>✅</Text>
+              <View style={styles.successIconWrap}>
+                <Icon name="check" size="lg" color="inverse" />
+              </View>
               <Text style={styles.successTitle}>Dispute Submit Ho Gaya</Text>
               <Text style={styles.successDesc}>
                 Hamari team review karegi aur jald hi aap se rabta karegi.
@@ -120,7 +123,10 @@ export default function DisputeModal({ visible, onClose, booking, userId, userRo
             </View>
           ) : (
             <>
-              <Text style={styles.title}>⚠️ Dispute Raise Karein</Text>
+              <View style={styles.titleRow}>
+                <Icon name="alert-triangle" size="sm" color="danger" />
+                <Text style={styles.title}> Dispute Raise Karein</Text>
+              </View>
               <Text style={styles.subtitle}>Kya masla hai? Hum jald madad karein gay</Text>
 
               <ScrollView style={{ maxHeight: 280 }} showsVerticalScrollIndicator={false}>
@@ -131,7 +137,7 @@ export default function DisputeModal({ visible, onClose, booking, userId, userRo
                     style={[styles.reasonCard, reason === r && styles.reasonCardActive]}
                     onPress={() => setReason(r)}>
                     <Text style={[styles.reasonText, reason === r && styles.reasonTextActive]}>{r}</Text>
-                    {reason === r && <Text style={styles.checkmark}>✓</Text>}
+                    {reason === r && <Icon name="check" size="sm" color="danger" />}
                   </TouchableOpacity>
                 ))}
 
@@ -152,13 +158,14 @@ export default function DisputeModal({ visible, onClose, booking, userId, userRo
                     <View style={styles.photoThumbWrap}>
                       <Image source={{ uri: photoUri }} style={styles.photoThumb} />
                       <TouchableOpacity style={styles.photoRemoveBtn} onPress={removePhoto}>
-                        <Text style={styles.photoRemoveBtnText}>✕</Text>
+                        <Icon name="x" size="xs" color="inverse" />
                       </TouchableOpacity>
                     </View>
                   </View>
                 ) : (
                   <TouchableOpacity style={styles.photoAttachBtn} onPress={pickPhoto}>
-                    <Text style={styles.photoAttachBtnText}>📷 Tasveer Lagayein (Optional)</Text>
+                    <Icon name="camera" size="sm" color="secondary" />
+                    <Text style={styles.photoAttachBtnText}> Tasveer Lagayein (Optional)</Text>
                   </TouchableOpacity>
                 )}
               </ScrollView>
@@ -183,17 +190,18 @@ export default function DisputeModal({ visible, onClose, booking, userId, userRo
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   card: { backgroundColor: colors.surface.card, borderTopLeftRadius: radii.xl + 4, borderTopRightRadius: radii.xl + 4, padding: spacing.xxl, paddingBottom: 36 },
-  title: { fontSize: 18, fontWeight: '800', color: colors.text.primary, marginBottom: spacing.xs },
+  title: { fontSize: 18, fontWeight: '800', color: colors.text.primary },
+  titleRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.xs },
   subtitle: { fontSize: 12, color: colors.text.secondary, marginBottom: spacing.xl },
   label: { fontSize: 11, fontWeight: '700', color: colors.text.secondary, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: spacing.sm, marginTop: spacing.xs },
   reasonCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.surface.background, borderRadius: radii.md, padding: 13, marginBottom: spacing.sm, borderWidth: 1.5, borderColor: colors.surface.border },
   reasonCardActive: { borderColor: colors.semantic.danger, backgroundColor: colors.semantic.dangerLight },
   reasonText: { fontSize: 13, color: colors.text.primary },
   reasonTextActive: { color: colors.semantic.danger, fontWeight: '700' },
-  checkmark: { color: colors.semantic.danger, fontWeight: '800' },
   input: { backgroundColor: colors.surface.background, borderRadius: radii.md, padding: 13, fontSize: 13, color: colors.text.primary, borderWidth: 1, borderColor: colors.surface.border, minHeight: 70, marginBottom: spacing.sm },
   photoAttachBtn: {
-    backgroundColor: colors.surface.background, borderRadius: radii.md, padding: 13, alignItems: 'center',
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.surface.background, borderRadius: radii.md, padding: 13,
     borderWidth: 1, borderColor: colors.surface.border, borderStyle: 'dashed', marginBottom: spacing.sm,
   },
   photoAttachBtnText: { color: colors.text.secondary, fontWeight: '600', fontSize: 13 },
@@ -209,7 +217,10 @@ const styles = StyleSheet.create({
   submitBtnText: { color: colors.text.inverse, fontWeight: '700', fontSize: 15 },
   cancelText: { color: colors.text.muted, fontSize: 13 },
   successWrap: { alignItems: 'center', paddingVertical: spacing.lg },
-  successEmoji: { fontSize: 48, marginBottom: spacing.md },
+  successIconWrap: {
+    width: 56, height: 56, borderRadius: 28, backgroundColor: colors.semantic.success,
+    alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md,
+  },
   successTitle: { fontSize: 18, fontWeight: '800', color: colors.text.primary, marginBottom: spacing.sm },
   successDesc: { fontSize: 13, color: colors.text.secondary, textAlign: 'center', lineHeight: 20, marginBottom: spacing.xl },
   closeBtn: { backgroundColor: colors.brand.default, borderRadius: radii.md, paddingHorizontal: spacing.xxl + 4, paddingVertical: spacing.md },

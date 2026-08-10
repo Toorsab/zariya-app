@@ -1,14 +1,15 @@
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
-import { Text } from '../ui';
+import { Text, Icon, Avatar } from '../ui';
 import { colors, spacing } from '../../theme/tokens';
 
 export default function BookingHeader({ displayStep, totalSteps, onBack, worker, icon, bg, accent }) {
   return (
     <>
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack}>
-          <Text style={styles.backBtn}>← Wapas</Text>
+        <TouchableOpacity onPress={onBack} style={styles.backBtnWrap} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <Icon name="chevron-left" size="sm" color="default" />
+          <Text style={styles.backBtn}> Wapas</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Booking Karein</Text>
         <Text style={styles.stepText}>Step {displayStep}/{totalSteps}</Text>
@@ -17,9 +18,7 @@ export default function BookingHeader({ displayStep, totalSteps, onBack, worker,
       <View style={[styles.workerBanner, { backgroundColor: bg }]}>
         {worker ? (
           <>
-            <View style={[styles.wAvatar, { borderColor: accent }]}>
-              <Text style={styles.wAvatarText}>{worker.name?.[0]?.toUpperCase()}</Text>
-            </View>
+            <Avatar name={worker.name} size={50} style={{ borderWidth: 2, borderColor: accent }} />
             <View>
               <Text style={styles.wName}>{worker.name}</Text>
               <Text style={[styles.wService, { color: accent }]}>
@@ -50,6 +49,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface.dark, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     paddingHorizontal: spacing.lg, paddingTop: 55, paddingBottom: spacing.md + 2,
   },
+  backBtnWrap: { flexDirection: 'row', alignItems: 'center' },
   backBtn: { color: colors.brand.default, fontSize: 14, fontWeight: '600' },
   headerTitle: { color: colors.text.inverse, fontSize: 17, fontWeight: '800' },
   stepText: { color: 'rgba(255,255,255,0.4)', fontSize: 12 },

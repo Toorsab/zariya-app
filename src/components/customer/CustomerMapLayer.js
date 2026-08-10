@@ -2,7 +2,7 @@ import React from 'react';
 import { View, StyleSheet, Text } from 'react-native';
 import Mapbox from '@rnmapbox/maps';
 import { colors, spacing } from '../../theme/tokens';
-import { EmptyState } from '../../components/ui';
+import { EmptyState, Icon } from '../../components/ui';
 
 // Extracted 1:1 from CustomerHomeScreen.js's <Mapbox.MapView> block. Takes
 // the already-computed coordinates as props — does not fetch or watch
@@ -51,7 +51,7 @@ export default function CustomerMapLayer({
           coordinate={[workerLocation.longitude, workerLocation.latitude]}
         >
           <View style={styles.workerDotOuter}>
-            <Text style={styles.workerDotIcon}>🔧</Text>
+            <Icon name="tool" size="sm" color="inverse" />
           </View>
         </Mapbox.PointAnnotation>
       )}
@@ -77,7 +77,7 @@ export default function CustomerMapLayer({
       {showEmptyState && (
         <View style={styles.emptyOverlay}>
           <EmptyState
-            icon="📍"
+            icon="map-pin"
             title="Service Select Karein"
             desc="Neche service choose karein taake nearby workers dikhain"
             fullScreen={false}
@@ -104,7 +104,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.text.primary, borderWidth: 2, borderColor: colors.brand.default,
     alignItems: 'center', justifyContent: 'center',
   },
-  workerDotIcon: { fontSize: 16 },
   emptyOverlay: {
     ...StyleSheet.absoluteFillObject,
     justifyContent: 'center',

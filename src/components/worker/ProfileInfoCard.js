@@ -1,22 +1,31 @@
 import React from 'react';
-import { View, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
-import { Text, Card } from '../ui';
+import { View, ScrollView, StyleSheet } from 'react-native';
+import { Text, Card, Icon } from '../ui';
 import { colors, spacing, radii } from '../../theme/tokens';
 
-export default function ProfileInfoCard({ bio, skills, courses, onEditPress }) {
+// WORK — bio, skills, courses & training, experience. No dedicated screen
+// exists for this content anywhere else in the app, so it stays a real
+// section on Profile (per the redesign spec's "unless an existing feature
+// specifically requires a Profile entry" carve-out) rather than being cut.
+// Editing happens exclusively through ProfileEditModal, opened from the
+// "Edit profile" action in the header — this card has no edit button of
+// its own, so there's a single entry point for editable info.
+export default function ProfileInfoCard({ bio, skills, courses, experience }) {
   return (
     <Card variant="dark" style={styles.card}>
-      <View style={styles.cardHeader}>
-        <Text style={styles.cardLabel}>PROFILE</Text>
-        <TouchableOpacity style={styles.editBtn} onPress={onEditPress}>
-          <Text style={styles.editBtnText}>✏️ Profile Edit Karein</Text>
-        </TouchableOpacity>
-      </View>
+      <Text style={styles.cardLabel}>WORK</Text>
 
       <Text style={styles.sectionLabel}>Bio</Text>
       <Text style={styles.bioText}>
         {bio || 'Bio likhein... customers ko apne kaam ke baare mein batayen.'}
       </Text>
+
+      {!!experience && (
+        <View style={styles.experienceRow}>
+          <Icon name="calendar" size="sm" color="muted" />
+          <Text style={styles.experienceText}> {experience} tajruba</Text>
+        </View>
+      )}
 
       {skills.length > 0 && (
         <>
@@ -55,12 +64,11 @@ export default function ProfileInfoCard({ bio, skills, courses, onEditPress }) {
 
 const styles = StyleSheet.create({
   card: { marginHorizontal: spacing.lg, marginTop: spacing.md },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
-  cardLabel: { fontSize: 11, fontWeight: '700', color: colors.text.muted, letterSpacing: 1, textTransform: 'uppercase' },
-  editBtn: { backgroundColor: colors.brand.light + '1F', borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 7 },
-  editBtnText: { color: colors.brand.default, fontSize: 12, fontWeight: '700' },
+  cardLabel: { fontSize: 11, fontWeight: '700', color: colors.text.muted, letterSpacing: 1, textTransform: 'uppercase', marginBottom: spacing.md },
   sectionLabel: { fontSize: 11, fontWeight: '700', color: colors.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: spacing.sm },
   bioText: { fontSize: 13, color: colors.text.invertedSecondary, lineHeight: 21 },
+  experienceRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.md },
+  experienceText: { fontSize: 13, color: colors.text.invertedSecondary },
   skillsScroll: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xs },
   skillChip: {
     flexDirection: 'row', alignItems: 'center', backgroundColor: colors.brand.light + '1F', borderRadius: radii.pill,

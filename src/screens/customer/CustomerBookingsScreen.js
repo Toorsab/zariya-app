@@ -326,7 +326,7 @@ function CustomerBookingsScreen({ navigation }) {
       {error ? (
         <ErrorState message={error} onRetry={() => { setError(null); fetchBookings(); }} />
       ) : bookings.length === 0 ? (
-        <EmptyState icon="📋" title="Koi booking nahi abhi" desc="Home se koi service book karein" />
+        <EmptyState icon="clipboard" title="Koi booking nahi abhi" desc="Home se koi service book karein" />
       ) : (
         <FlatList
           data={bookings}

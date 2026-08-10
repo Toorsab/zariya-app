@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
-import { Text, LoadingState, ErrorState, EmptyState } from '../../ui';
-import { colors, spacing, radii } from '../../../theme/tokens';
+import { Text, LoadingState, ErrorState, EmptyState, Icon } from '../../ui';
+import { colors, spacing, radii, elevation } from '../../../theme/tokens';
 
 export default function ServiceSelectStep({
   loadingServices,
@@ -25,7 +25,7 @@ export default function ServiceSelectStep({
       ) : loadError ? (
         <ErrorState fullScreen={false} message="Services load nahi ho sakin" onRetry={onRetry} />
       ) : subServices.length === 0 ? (
-        <EmptyState fullScreen={false} icon="🔧" title="Abhi koi service available nahi" />
+        <EmptyState fullScreen={false} icon="tool" title="Abhi koi service available nahi" />
       ) : (
         subServices.map(s => {
           const isChecked = selectedServices.some(sel => sel.id === s.id);
@@ -39,7 +39,7 @@ export default function ServiceSelectStep({
               ]}
               onPress={() => onToggleService(s)}>
               <View style={[styles.checkbox, isChecked && { backgroundColor: accent, borderColor: accent }]}>
-                {isChecked && <Text style={styles.checkboxTick}>✓</Text>}
+                {isChecked && <Icon name="check" size="xs" color="inverse" />}
               </View>
               <View style={{ flex: 1 }}>
                 <View style={styles.nameRow}>
@@ -71,7 +71,8 @@ export default function ServiceSelectStep({
         style={[styles.nextBtn, { backgroundColor: accent }, selectedServices.length === 0 && styles.btnDisabled]}
         onPress={onNext}
         disabled={selectedServices.length === 0}>
-        <Text style={styles.nextBtnText}>Aage Barhen →</Text>
+        <Text style={styles.nextBtnText}>Aage Barhen</Text>
+        <Icon name="arrow-right" size="sm" color="inverse" />
       </TouchableOpacity>
     </View>
   );
@@ -85,7 +86,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: spacing.md,
     backgroundColor: colors.surface.card, borderRadius: radii.lg, padding: spacing.lg, marginBottom: spacing.md - 2,
     borderWidth: 2, borderColor: colors.surface.border,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 4, elevation: 1,
+    ...elevation.flat,
   },
   checkbox: {
     width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: colors.surface.border,
@@ -108,7 +109,7 @@ const styles = StyleSheet.create({
   },
   runningTotalLabel: { fontSize: 12, color: colors.text.secondary, fontWeight: '600' },
   runningTotalPrice: { fontSize: 16, fontWeight: '800' },
-  nextBtn: { borderRadius: radii.lg, padding: spacing.lg, alignItems: 'center', marginTop: spacing.sm },
+  nextBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: radii.lg, padding: spacing.lg, marginTop: spacing.sm },
   nextBtnText: { color: colors.text.inverse, fontWeight: '700', fontSize: 15 },
   btnDisabled: { opacity: 0.4 },
 });

@@ -7,7 +7,7 @@ import {
 import { useAuth } from '../../context';
 import { handleSupabaseError } from '../../utils/errors';
 import { fetchPlatformSettings, getEnabledCities } from '../../lib/settings';
-import { Text, Card, Button, LoadingState } from '../../components/ui';
+import { Text, Card, Button, LoadingState, Icon } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
 import OptionCard from '../../components/auth/OptionCard';
 import OfflineBanner from '../../components/OfflineBanner';
@@ -101,14 +101,14 @@ export default function CompleteProfileScreen({ route, navigation }) {
             <View style={styles.optionRow}>
               <OptionCard
                 layout="block"
-                icon="👤"
+                icon="user"
                 label={t('auth.roleCustomer')}
                 desc={t('auth.roleCustomerDesc')}
                 onPress={() => handleRoleSelect('customer')}
               />
               <OptionCard
                 layout="block"
-                icon="🔨"
+                icon="tool"
                 label={t('auth.roleWorker')}
                 desc={t('auth.roleWorkerDesc')}
                 onPress={() => handleRoleSelect('worker')}
@@ -160,7 +160,7 @@ export default function CompleteProfileScreen({ route, navigation }) {
               picking 'worker' above navigates straight into the long
               wizard (ServiceSelection etc.) and never sets local `role`. */}
           <View style={styles.privacyNote}>
-            <Text style={styles.privacyIcon}>🔒</Text>
+            <Icon name="lock" size="sm" color={colors.semantic.successDark} style={styles.privacyIcon} />
             <Text variant="caption" style={{ flex: 1, color: colors.semantic.successDark, lineHeight: 18 }}>
               {t('auth.privacyNote')}
             </Text>

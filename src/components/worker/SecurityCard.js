@@ -1,8 +1,13 @@
 import React from 'react';
 import { View, TouchableOpacity, TextInput, ActivityIndicator, StyleSheet } from 'react-native';
-import { Text, Card } from '../ui';
+import { Text, Card, Icon, ListItem } from '../ui';
 import { colors, spacing, radii } from '../../theme/tokens';
 
+// ACCOUNT — Security only. Password change is real, already-implemented
+// account functionality, so it earns its "ONLY include Security if the
+// existing application actually has meaningful security functionality"
+// slot in the new IA. Logout/Delete now live in the separate, shared
+// AccountActionsCard (ACCOUNT ACTIONS is its own section per the spec).
 export default function SecurityCard({
   showPasswordSection,
   onTogglePasswordSection,
@@ -17,20 +22,18 @@ export default function SecurityCard({
   loading,
   onChangePassword,
   onCancelPassword,
-  onSignOut,
-  onDeleteAccount,
 }) {
   return (
     <Card variant="dark" style={styles.card}>
       <Text style={styles.cardLabel}>ACCOUNT</Text>
-      <TouchableOpacity style={styles.row} onPress={onTogglePasswordSection}>
-        <Text style={styles.rowIcon}>🔑</Text>
-        <View style={styles.rowBody}>
-          <Text style={styles.rowTitle}>Password Change</Text>
-          <Text style={styles.rowSub}>Apna account password update karein</Text>
-        </View>
-        <Text style={styles.rowChevron}>{showPasswordSection ? '▲' : '▼'}</Text>
-      </TouchableOpacity>
+      <ListItem
+        dark
+        icon="lock"
+        label="Security"
+        value={showPasswordSection ? undefined : 'Password'}
+        right={<Icon name={showPasswordSection ? 'chevron-up' : 'chevron-down'} size="sm" color="muted" />}
+        onPress={onTogglePasswordSection}
+      />
 
       {showPasswordSection && (
         <View style={styles.inlineForm}>
@@ -55,7 +58,7 @@ export default function SecurityCard({
               placeholderTextColor={colors.text.muted}
             />
             <TouchableOpacity onPress={() => setShowPass(!showPass)} style={styles.eyeBtn}>
-              <Text>{showPass ? '🙈' : '👁️'}</Text>
+              <Icon name={showPass ? 'eye-off' : 'eye'} size="sm" color="muted" />
             </TouchableOpacity>
           </View>
           <TextInput
@@ -74,32 +77,14 @@ export default function SecurityCard({
           </TouchableOpacity>
         </View>
       )}
-
-      <TouchableOpacity style={styles.row} onPress={onSignOut}>
-        <Text style={styles.rowIcon}>🚪</Text>
-        <Text style={styles.logoutText}>Logout Karein</Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity style={[styles.row, styles.rowLast]} onPress={onDeleteAccount}>
-        <Text style={styles.rowIcon}>🗑️</Text>
-        <Text style={styles.logoutText}>Account Delete Karein</Text>
-      </TouchableOpacity>
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: spacing.lg, marginTop: spacing.md },
-  cardLabel: { fontSize: 11, fontWeight: '700', color: colors.text.muted, letterSpacing: 1, textTransform: 'uppercase', marginBottom: spacing.md },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.surface.darkAlt, gap: spacing.md },
-  rowLast: { borderBottomWidth: 0 },
-  rowIcon: { fontSize: 18, width: 26, textAlign: 'center' },
-  rowBody: { flex: 1 },
-  rowTitle: { fontSize: 13, fontWeight: '700', color: colors.text.inverse },
-  rowSub: { fontSize: 11, color: colors.text.muted, marginTop: 1 },
-  rowChevron: { color: colors.text.muted, fontSize: 11, fontWeight: '700' },
-  logoutText: { color: colors.semantic.danger, fontWeight: '700', fontSize: 14, flex: 1 },
-  inlineForm: { backgroundColor: colors.surface.dark, borderRadius: radii.md, padding: spacing.lg, marginVertical: spacing.sm, borderWidth: 1, borderColor: colors.surface.darkAlt },
+  card: { marginHorizontal: spacing.lg, marginTop: 14 },
+  cardLabel: { fontSize: 11, fontWeight: '700', color: colors.text.muted, letterSpacing: 1, textTransform: 'uppercase', marginBottom: spacing.xs },
+  inlineForm: { backgroundColor: colors.surface.dark, borderRadius: radii.md, padding: spacing.lg, marginTop: spacing.sm, marginBottom: spacing.xs, borderWidth: 1, borderColor: colors.surface.darkAlt },
   passWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface.darkCard, borderRadius: radii.md, borderWidth: 1, borderColor: colors.surface.darkAlt, marginBottom: spacing.md },
   passInput: { flex: 1, padding: spacing.md, fontSize: 14, color: colors.text.inverse },
   eyeBtn: { paddingHorizontal: spacing.md },

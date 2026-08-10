@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Text, Card, Button } from '../ui';
+import { Text, Card, Button, Icon } from '../ui';
 import { colors, spacing, radii } from '../../theme/tokens';
 
 // WORKER MATCHING REDESIGN: this is a booking_offers row, not a bookings
@@ -23,9 +23,10 @@ function OfferedJobCard({ offer, responding, onAccept, onReject, highlighted }) 
         {booking.sub_service_name || booking.service_type}
       </Text>
       {!!booking.address && (
-        <Text variant="caption" color="secondary" numberOfLines={2} style={{ marginTop: spacing.xs }}>
-          📍 {booking.address}
-        </Text>
+        <View style={styles.addressRow}>
+          <Icon name="map-pin" size="xs" color="secondary" />
+          <Text variant="caption" color="secondary" numberOfLines={2} style={styles.addressText}> {booking.address}</Text>
+        </View>
       )}
       {!!booking.price && (
         <Text variant="bodyStrong" style={{ marginTop: spacing.xs, color: colors.brand.default }}>
@@ -49,7 +50,7 @@ function OfferedJobCard({ offer, responding, onAccept, onReject, highlighted }) 
           disabled={responding}
           onPress={() => onAccept(offer)}
         >
-          ✅ Accept Karein
+          Accept Karein
         </Button>
       </View>
     </Card>
@@ -65,6 +66,8 @@ const styles = StyleSheet.create({
   // otherwise hold several pending offers at once.
   cardHighlighted: { borderWidth: 3, borderColor: colors.semantic.warning },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  addressRow: { flexDirection: 'row', alignItems: 'flex-start', marginTop: spacing.xs },
+  addressText: { flexShrink: 1 },
   offerBadge: { backgroundColor: colors.brand.default, borderRadius: radii.sm, paddingHorizontal: spacing.sm, paddingVertical: 2 },
   actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
 });

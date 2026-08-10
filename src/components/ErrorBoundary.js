@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import * as Sentry from '@sentry/react-native';
 import { logSupabaseError } from '../utils/errors';
 import { goBack } from '../navigation/navigationRef';
+import Icon from './ui/Icon';
 import { colors, spacing, radii } from '../theme/tokens';
 
 export default class ErrorBoundary extends React.Component {
@@ -47,7 +48,7 @@ export default class ErrorBoundary extends React.Component {
       // Karein" alone, leaving the user stuck with no way out of that screen.
       return (
         <View style={styles.container}>
-          <Text style={styles.icon}>⚠️</Text>
+          <Icon name="alert-triangle" size="xl" color="muted" style={styles.icon} />
           <Text style={styles.title}>Kuch Masla Ho Gaya</Text>
           <Text style={styles.desc}>
             {this.props.screenLevel
@@ -59,7 +60,10 @@ export default class ErrorBoundary extends React.Component {
           </TouchableOpacity>
           {this.props.screenLevel && (
             <TouchableOpacity style={styles.secondaryBtn} onPress={this.handleGoBack}>
-              <Text style={styles.secondaryBtnText}>← Wapas Jayein</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Icon name="chevron-left" size="sm" color="secondary" />
+                <Text style={styles.secondaryBtnText}> Wapas Jayein</Text>
+              </View>
             </TouchableOpacity>
           )}
         </View>
@@ -95,7 +99,7 @@ const styles = StyleSheet.create({
     flex: 1, backgroundColor: colors.surface.background,
     alignItems: 'center', justifyContent: 'center', padding: spacing.xxxl,
   },
-  icon: { fontSize: 56, marginBottom: spacing.lg },
+  icon: { marginBottom: spacing.lg },
   title: { fontSize: 20, fontWeight: '800', color: colors.text.primary, marginBottom: spacing.md, textAlign: 'center' },
   desc: { fontSize: 14, color: colors.text.secondary, textAlign: 'center', lineHeight: 22, marginBottom: spacing.xxxl - 4 },
   btn: { backgroundColor: colors.brand.default, borderRadius: radii.lg, paddingVertical: spacing.lg, paddingHorizontal: spacing.xxxl },

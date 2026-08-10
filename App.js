@@ -34,6 +34,7 @@ import CustomerSidebar from './src/components/CustomerSidebar';
 import BrandSplash from './src/components/BrandSplash';
 import { MAPBOX_ACCESS_TOKEN } from './src/lib/mapbox';
 import { colors } from './src/theme/tokens';
+import Icon from './src/components/ui/Icon';
 
 // ── Navigation-level ErrorBoundary ──────────────────────────────────────────────
 // Catches render crashes specifically inside NavigationContainer — shows a
@@ -232,11 +233,11 @@ function WorkerTabs() {
       tabBarInactiveTintColor: colors.text.muted,
     }}>
       <Tab.Screen name="Requests" component={SafeWorkerHomeScreen}
-        options={{ tabBarLabel: 'Requests', tabBarIcon: () => <Text style={{ fontSize: 22 }}>📥</Text> }} />
+        options={{ tabBarLabel: 'Requests', tabBarIcon: ({ color }) => <Icon name="inbox" size="md" color={color} /> }} />
       <Tab.Screen name="History" component={SafeWorkerHistoryScreen}
-        options={{ tabBarLabel: 'History', tabBarIcon: () => <Text style={{ fontSize: 22 }}>📊</Text> }} />
+        options={{ tabBarLabel: 'History', tabBarIcon: ({ color }) => <Icon name="bar-chart-2" size="md" color={color} /> }} />
       <Tab.Screen name="Profile" component={SafeWorkerProfileScreen}
-        options={{ tabBarLabel: 'Profile', tabBarIcon: () => <Text style={{ fontSize: 22 }}>👷</Text> }} />
+        options={{ tabBarLabel: 'Profile', tabBarIcon: ({ color }) => <Icon name="user" size="md" color={color} /> }} />
     </Tab.Navigator>
   );
 }

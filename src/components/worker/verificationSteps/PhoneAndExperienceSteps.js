@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
-import { Text, Button } from '../../ui';
+import { Text, Button, Icon } from '../../ui';
 import { colors, spacing, radii } from '../../../theme/tokens';
 
 const EXPERIENCE_OPTIONS = ['1 saal se kam', '1-3 saal', '3-5 saal', '5-10 saal', '10+ saal'];
@@ -8,7 +8,7 @@ const EXPERIENCE_OPTIONS = ['1 saal se kam', '1-3 saal', '3-5 saal', '5-10 saal'
 export function PhoneStep({ phone, onChangePhone, onNext }) {
   return (
     <View>
-      <Text style={styles.icon}>📱</Text>
+      <Icon name="phone" size={48} color="default" style={styles.icon} />
       <Text style={styles.title}>Phone Number</Text>
       <Text style={styles.desc}>Confirm karein ke phone number sahi hai</Text>
       <TextInput
@@ -27,7 +27,7 @@ export function PhoneStep({ phone, onChangePhone, onNext }) {
 export function ExperienceStep({ experience, onSelectExperience, onNext }) {
   return (
     <View>
-      <Text style={styles.icon}>🔧</Text>
+      <Icon name="tool" size={48} color="default" style={styles.icon} />
       <Text style={styles.title}>Tajruba Batain</Text>
       <Text style={styles.desc}>Kitne saal se yeh kaam kar rahe hain?</Text>
       <View style={styles.expGrid}>
@@ -47,7 +47,7 @@ export function ExperienceStep({ experience, onSelectExperience, onNext }) {
 }
 
 const styles = StyleSheet.create({
-  icon: { fontSize: 48, marginBottom: spacing.md },
+  icon: { marginBottom: spacing.md },
   title: { fontSize: 24, fontWeight: '800', color: colors.text.primary, marginBottom: spacing.xs + 2 },
   desc: { fontSize: 14, color: colors.text.secondary, marginBottom: spacing.xl },
   input: {

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { View, StyleSheet, TouchableOpacity, Animated, Easing } from 'react-native';
-import { Text } from './ui';
-import { colors, spacing, radii } from '../theme/tokens';
+import { Text, Icon } from './ui';
+import { colors, spacing, radii, motion } from '../theme/tokens';
 
 // PhoneReminderSheet — slide-up nudge shown when profile.phone is missing
 // (always true right after a Google/Facebook/Email-OTP signup, since those
@@ -28,13 +28,13 @@ export default function PhoneReminderSheet({ visible, onPress, onDismiss, bottom
       Animated.parallel([
         Animated.timing(translateY, {
           toValue: 0,
-          duration: 320,
+          duration: motion.slow,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(opacity, {
           toValue: 1,
-          duration: 320,
+          duration: motion.slow,
           useNativeDriver: true,
         }),
       ]).start();
@@ -42,13 +42,13 @@ export default function PhoneReminderSheet({ visible, onPress, onDismiss, bottom
       Animated.parallel([
         Animated.timing(translateY, {
           toValue: 120,
-          duration: 220,
+          duration: motion.base,
           easing: Easing.in(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(opacity, {
           toValue: 0,
-          duration: 200,
+          duration: motion.base,
           useNativeDriver: true,
         }),
       ]).start();
@@ -70,14 +70,14 @@ export default function PhoneReminderSheet({ visible, onPress, onDismiss, bottom
         pointerEvents={visible ? 'auto' : 'none'}
       >
         <TouchableOpacity style={styles.body} onPress={onPress} activeOpacity={0.85}>
-          <Text style={styles.icon}>📱</Text>
+          <Icon name="phone" size="md" color="default" />
           <View style={{ flex: 1 }}>
             <Text variant="label" style={styles.title}>Phone Number Add Karein</Text>
             <Text variant="caption" color="secondary" style={styles.subtitle}>
               Contact aur support ke liye — optional hai, kabhi bhi kar sakte hain.
             </Text>
           </View>
-          <Text style={styles.chevron}>›</Text>
+          <Icon name="chevron-right" size="sm" color="muted" />
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -85,7 +85,7 @@ export default function PhoneReminderSheet({ visible, onPress, onDismiss, bottom
           onPress={onDismiss}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
-          <Text style={styles.closeText}>✕</Text>
+          <Icon name="x" size="sm" color="muted" />
         </TouchableOpacity>
       </Animated.View>
     </View>
@@ -122,10 +122,7 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
   body: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  icon: { fontSize: 22 },
   title: { marginBottom: 2 },
   subtitle: { lineHeight: 17 },
-  chevron: { fontSize: 22, color: colors.text.muted, marginLeft: 4 },
   closeBtn: { paddingHorizontal: 10, paddingVertical: 4, marginLeft: 4 },
-  closeText: { fontSize: 15, color: colors.text.muted, fontWeight: '700' },
 });

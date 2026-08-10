@@ -1,14 +1,16 @@
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
-import { Text } from '../ui';
-import { colors, spacing, radii } from '../../theme/tokens';
+import { Text, Icon } from '../ui';
+import { colors, spacing, radii, elevation } from '../../theme/tokens';
 
 export default function VerificationResultCard({ variant, onBack }) {
   if (variant === 'pending') {
     return (
       <View style={styles.container}>
         <View style={styles.card}>
-          <Text style={styles.emoji}>⏳</Text>
+          <View style={styles.iconWrap}>
+            <Icon name="clock" size="xl" color="inverse" />
+          </View>
           <Text style={styles.title}>Request Bhej Di Gayi!</Text>
           <Text style={styles.desc}>
             Aapki verification request admin ke paas gayi hai.{'\n'}
@@ -18,11 +20,13 @@ export default function VerificationResultCard({ variant, onBack }) {
           <View style={styles.statusRow}>
             <Text style={styles.statusLabel}>Status</Text>
             <View style={styles.pendingBadge}>
-              <Text style={styles.pendingText}>⏳ Review Mein Hai</Text>
+              <Icon name="clock" size="xs" color="default" />
+              <Text style={styles.pendingText}> Review Mein Hai</Text>
             </View>
           </View>
           <TouchableOpacity style={styles.backBtn} onPress={onBack}>
-            <Text style={styles.backBtnText}>← Profile Par Jao</Text>
+            <Icon name="chevron-left" size="sm" color="secondary" />
+            <Text style={styles.backBtnText}> Profile Par Jao</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -33,11 +37,14 @@ export default function VerificationResultCard({ variant, onBack }) {
   return (
     <View style={styles.container}>
       <View style={styles.card}>
-        <Text style={styles.emoji}>✅</Text>
+        <View style={[styles.iconWrap, { backgroundColor: colors.semantic.success }]}>
+          <Icon name="check" size="xl" color="inverse" />
+        </View>
         <Text style={styles.title}>Aap Verified Hain!</Text>
         <Text style={styles.desc}>Aapka account verify ho chuka hai. Ab aap kaam accept kar sakte hain.</Text>
         <TouchableOpacity style={[styles.backBtn, styles.backBtnSuccess]} onPress={onBack}>
-          <Text style={[styles.backBtnText, styles.backBtnTextSuccess]}>← Wapas Jaen</Text>
+          <Icon name="chevron-left" size="sm" color="inverse" />
+          <Text style={[styles.backBtnText, styles.backBtnTextSuccess]}> Wapas Jaen</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -49,9 +56,12 @@ const styles = StyleSheet.create({
   card: {
     margin: spacing.xxl, marginTop: 80, backgroundColor: colors.surface.card, borderRadius: radii.xl + 4,
     padding: spacing.xxl + 4, alignItems: 'center',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 16, elevation: 6,
+    ...elevation.raised,
   },
-  emoji: { fontSize: 56, marginBottom: spacing.lg },
+  iconWrap: {
+    width: 72, height: 72, borderRadius: 36, backgroundColor: colors.brand.default,
+    alignItems: 'center', justifyContent: 'center', marginBottom: spacing.lg,
+  },
   title: { fontSize: 24, fontWeight: '800', color: colors.text.primary, marginBottom: spacing.md },
   desc: { fontSize: 14, color: colors.text.secondary, textAlign: 'center', lineHeight: 22, marginBottom: spacing.xl },
   statusRow: {
@@ -59,10 +69,11 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
   },
   statusLabel: { fontSize: 13, color: colors.text.secondary, fontWeight: '600' },
-  pendingBadge: { backgroundColor: colors.brand.light, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 5 },
+  pendingBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.brand.light, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 5 },
   pendingText: { color: colors.brand.dark, fontSize: 12, fontWeight: '700' },
   backBtn: {
-    backgroundColor: colors.surface.background, borderRadius: radii.lg, padding: spacing.lg, alignItems: 'center',
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.surface.background, borderRadius: radii.lg, padding: spacing.lg,
     width: '100%', borderWidth: 1, borderColor: colors.surface.border,
   },
   backBtnSuccess: { backgroundColor: colors.semantic.success, borderColor: colors.semantic.success },

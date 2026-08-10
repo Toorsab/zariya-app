@@ -6,7 +6,7 @@ import Mapbox from '@rnmapbox/maps';
 import * as Location from 'expo-location';
 import { logSupabaseError } from '../../utils/errors';
 import { fetchRoute } from '../../lib/mapbox';
-import { Text, Card } from '../../components/ui';
+import { Text, Card, Icon } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
@@ -133,7 +133,7 @@ export default function WorkerNavigationMap({ route, navigation }) {
         {destCoordinate && (
           <Mapbox.PointAnnotation id="destination-pin" coordinate={destCoordinate}>
             <View style={styles.destPinOuter}>
-              <Text style={styles.destPinIcon}>📍</Text>
+              <Icon name="map-pin" size="lg" color="danger" />
             </View>
           </Mapbox.PointAnnotation>
         )}
@@ -153,8 +153,8 @@ export default function WorkerNavigationMap({ route, navigation }) {
       </View>
 
       <SafeAreaView style={styles.topBar} pointerEvents="box-none">
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Text style={styles.backBtnText}>‹</Text>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <Icon name="chevron-left" size="md" color="primary" />
         </TouchableOpacity>
       </SafeAreaView>
 
@@ -167,12 +167,18 @@ export default function WorkerNavigationMap({ route, navigation }) {
             </Text>
           ) : (
             <>
-              <Text variant="bodyStrong" style={{ color: colors.text.inverse, marginBottom: spacing.xs }}>
-                👤 {customerName || 'Customer'} ki taraf
-              </Text>
-              <Text variant="caption" style={{ color: colors.text.muted, lineHeight: 18 }} numberOfLines={2}>
-                📍 {address}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: spacing.xs }}>
+                <Icon name="user" size="xs" color="muted" />
+                <Text variant="bodyStrong" style={{ color: colors.text.inverse }}>
+                  {' '}{customerName || 'Customer'} ki taraf
+                </Text>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+                <Icon name="map-pin" size="xs" color="muted" />
+                <Text variant="caption" style={{ color: colors.text.muted, lineHeight: 18, flex: 1 }} numberOfLines={2}>
+                  {' '}{address}
+                </Text>
+              </View>
               {loadingRoute ? (
                 <ActivityIndicator color={colors.brand.default} style={{ marginTop: spacing.md }} />
               ) : etaMinutes != null ? (
@@ -216,7 +222,6 @@ const styles = StyleSheet.create({
   destPinOuter: {
     width: 34, height: 34, alignItems: 'center', justifyContent: 'center',
   },
-  destPinIcon: { fontSize: 28 },
   topBar: { position: 'absolute', top: 0, left: 0, right: 0 },
   backBtn: {
     marginTop: spacing.sm, marginLeft: spacing.lg, width: 42, height: 42, borderRadius: 21,

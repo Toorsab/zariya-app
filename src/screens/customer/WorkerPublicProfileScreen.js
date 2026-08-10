@@ -5,9 +5,9 @@ import {
 import { supabase } from '../../lib/supabase';
 import { logSupabaseError } from '../../utils/errors';
 import { fetchServices, getServiceMeta } from '../../lib/services';
-import { Text, Card, Badge, LoadingState, ErrorState, EmptyState } from '../../components/ui';
+import { Text, Card, Badge, LoadingState, ErrorState, EmptyState, Icon, Avatar } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
-import { colors, spacing, radii } from '../../theme/tokens';
+import { colors, spacing, radii, elevation } from '../../theme/tokens';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 function formatDate(dateStr) {
@@ -102,13 +102,11 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
       <OfflineBanner />
       {/* Header */}
       <View style={[styles.header, { backgroundColor: meta.color || colors.surface.background }]}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Text variant="bodyStrong">← Wapas</Text>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <Icon name="chevron-left" size="md" color="primary" />
         </TouchableOpacity>
         <View style={styles.avatarWrap}>
-          <View style={[styles.avatar, { borderColor: meta.accent }]}>
-            <Text style={styles.avatarText}>{worker?.name?.[0]?.toUpperCase()}</Text>
-          </View>
+          <Avatar uri={worker?.profile_photo_url} name={worker?.name} size={80} style={{ borderWidth: 3, borderColor: meta.accent }} />
           {worker?.is_available && <View style={styles.onlineDot} />}
         </View>
         <Text variant="h2" style={styles.workerName}>{worker?.name}</Text>
@@ -119,7 +117,7 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
         </View>
         {worker?.is_verified && (
           <View style={{ marginTop: spacing.sm }}>
-            <Badge variant="success">✓ Verified Worker</Badge>
+            <Badge variant="success">Verified Worker</Badge>
           </View>
         )}
       </View>
@@ -139,9 +137,12 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
               </Card>
               <Card style={styles.statCard}>
                 <Text variant="h3" style={{ color: colors.brand.default }}>
-                  {avgRating ? `⭐ ${avgRating}` : '—'}
+                  {avgRating || '—'}
                 </Text>
-                <Text variant="caption" color="muted">Rating</Text>
+                <View style={styles.inlineCenterRow}>
+                  {avgRating && <Icon name="star" size="xs" color="default" />}
+                  <Text variant="caption" color="muted"> Rating</Text>
+                </View>
               </Card>
               <Card style={styles.statCard}>
                 <Text variant="h3" style={{ color: worker?.is_available ? colors.semantic.success : colors.text.muted, fontSize: 16 }}>
@@ -156,13 +157,19 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
               <Text variant="label" style={styles.sectionLabel}>Contact</Text>
               <Card style={styles.infoCard}>
                 <View style={styles.infoRow}>
-                  <Text variant="caption" color="secondary">💬 Rabta</Text>
+                  <View style={styles.inlineRow}>
+                    <Icon name="message-circle" size="xs" color="secondary" />
+                    <Text variant="caption" color="secondary"> Rabta</Text>
+                  </View>
                   <Text variant="bodyStrong">Booking ke baad chat / call</Text>
                 </View>
                 {worker?.city && <>
                   <View style={styles.divider} />
                   <View style={styles.infoRow}>
-                    <Text variant="caption" color="secondary">📍 Shehar</Text>
+                    <View style={styles.inlineRow}>
+                      <Icon name="map-pin" size="xs" color="secondary" />
+                      <Text variant="caption" color="secondary"> Shehar</Text>
+                    </View>
                     <Text variant="bodyStrong">{worker.city}</Text>
                   </View>
                 </>}
@@ -175,13 +182,13 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
                 <Text variant="label" style={styles.sectionLabel}>Kaam ke Gante</Text>
                 <Card style={styles.infoCard}>
                   {[
-                    { key: 'morning',   icon: '🌅', label: 'Subah',   hours: '8am–12pm'  },
-                    { key: 'afternoon', icon: '☀️', label: 'Dopahar', hours: '12pm–5pm'  },
-                    { key: 'evening',   icon: '🌙', label: 'Shaam',   hours: '5pm–9pm'   },
+                    { key: 'morning',   icon: 'sunrise', label: 'Subah',   hours: '8am–12pm'  },
+                    { key: 'afternoon', icon: 'sun',     label: 'Dopahar', hours: '12pm–5pm'  },
+                    { key: 'evening',   icon: 'moon',    label: 'Shaam',   hours: '5pm–9pm'   },
                   ].map((slot, i, arr) => (
                     <View key={slot.key}>
                       <View style={styles.hoursRow}>
-                        <Text style={styles.hoursIcon}>{slot.icon}</Text>
+                        <Icon name={slot.icon} size="sm" color="muted" style={styles.hoursIcon} />
                         <View style={{ flex: 1 }}>
                           <Text variant="bodyStrong">{slot.label}</Text>
                           <Text variant="caption" color="muted">{slot.hours}</Text>
@@ -229,11 +236,15 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
             <View style={styles.section}>
               <Text variant="label" style={styles.sectionLabel}>Reviews ({reviews.length})</Text>
               {reviews.length === 0 ? (
-                <EmptyState fullScreen={false} icon="⭐" title="Abhi koi review nahi" />
+                <EmptyState fullScreen={false} icon="star" title="Abhi koi review nahi" />
               ) : (
                 reviews.map((r, i) => (
                   <Card key={i} style={styles.reviewCard}>
-                    <Text style={styles.reviewStars}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</Text>
+                    <View style={styles.reviewStarsRow}>
+                      {Array.from({ length: 5 }).map((_, idx) => (
+                        <Icon key={idx} name="star" size="xs" color={idx < r.rating ? 'default' : 'muted'} />
+                      ))}
+                    </View>
                     <Text variant="body" color="secondary" style={{ lineHeight: 19, marginBottom: 5 }}>
                       {r.rating_comment?.trim() || 'Koi comment nahi'}
                     </Text>
@@ -251,9 +262,19 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
         <TouchableOpacity
           style={[styles.bookBtn, { backgroundColor: meta.accent }, !worker?.is_available && styles.bookBtnOff]}
           onPress={bookWorker}>
-          <Text style={{ color: colors.text.inverse, fontWeight: '800', fontSize: 16 }}>
-            {worker?.is_available ? `Book ${worker?.name?.split(' ')[0]} →` : '⚫ Offline Hai'}
-          </Text>
+          {worker?.is_available ? (
+            <View style={styles.bookBtnInner}>
+              <Text style={{ color: colors.text.inverse, fontWeight: '800', fontSize: 16 }}>
+                Book {worker?.name?.split(' ')[0]}
+              </Text>
+              <Icon name="arrow-right" size="sm" color="inverse" />
+            </View>
+          ) : (
+            <View style={styles.bookBtnInner}>
+              <View style={styles.offlineDot} />
+              <Text style={{ color: colors.text.inverse, fontWeight: '800', fontSize: 16 }}> Offline Hai</Text>
+            </View>
+          )}
         </TouchableOpacity>
       </View>
     </View>
@@ -265,11 +286,6 @@ const styles = StyleSheet.create({
   header: { paddingTop: 55, paddingBottom: spacing.xxl, alignItems: 'center', paddingHorizontal: spacing.xl },
   backBtn: { position: 'absolute', top: 58, left: spacing.lg, zIndex: 10 },
   avatarWrap: { position: 'relative', marginBottom: spacing.md },
-  avatar: {
-    width: 80, height: 80, borderRadius: radii.xl, backgroundColor: colors.surface.dark,
-    alignItems: 'center', justifyContent: 'center', borderWidth: 3,
-  },
-  avatarText: { color: colors.text.inverse, fontSize: 34, fontWeight: '800' },
   onlineDot: {
     position: 'absolute', bottom: -2, right: -2,
     width: 18, height: 18, borderRadius: 9, backgroundColor: colors.semantic.success,
@@ -279,25 +295,29 @@ const styles = StyleSheet.create({
   tradeBadge: { borderRadius: radii.pill, paddingHorizontal: spacing.lg, paddingVertical: 5, marginBottom: spacing.sm },
   statsRow: { flexDirection: 'row', gap: spacing.md, padding: spacing.lg },
   statCard: { flex: 1, alignItems: 'center', padding: spacing.md },
+  inlineCenterRow: { flexDirection: 'row', alignItems: 'center' },
+  inlineRow: { flexDirection: 'row', alignItems: 'center' },
   section: { paddingHorizontal: spacing.lg, marginBottom: spacing.md },
   sectionLabel: { textTransform: 'uppercase', marginBottom: spacing.sm },
   infoCard: { padding: 0, overflow: 'hidden' },
   infoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: spacing.md },
   divider: { height: 1, backgroundColor: colors.surface.border, marginHorizontal: spacing.md },
   hoursRow: { flexDirection: 'row', alignItems: 'center', padding: spacing.md, gap: spacing.md },
-  hoursIcon: { fontSize: 18, width: 26 },
+  hoursIcon: { width: 26 },
   availDot2: { width: 8, height: 8, borderRadius: 4 },
   bioCard: {},
   skillsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   skillChip: { borderRadius: radii.pill, borderWidth: 1.5, paddingHorizontal: spacing.md, paddingVertical: 5 },
   reviewCard: { marginBottom: spacing.sm },
-  reviewStars: { color: colors.brand.default, fontSize: 15, marginBottom: spacing.xs },
+  reviewStarsRow: { flexDirection: 'row', marginBottom: spacing.xs, gap: 2 },
   bookBar: {
     position: 'absolute', bottom: 0, left: 0, right: 0,
     backgroundColor: colors.surface.card, padding: spacing.lg, paddingBottom: 28,
     borderTopWidth: 1, borderTopColor: colors.surface.border,
-    shadowColor: '#000', shadowOffset: { width: 0, height: -2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 6,
+    ...elevation.raised,
   },
   bookBtn: { borderRadius: radii.xl, padding: spacing.lg, alignItems: 'center' },
+  bookBtnInner: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  offlineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.6)' },
   bookBtnOff: { backgroundColor: colors.surface.border },
 });

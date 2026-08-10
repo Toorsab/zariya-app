@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal, View, TouchableOpacity, StyleSheet } from 'react-native';
-import { Text } from './ui';
+import { Text, Icon, Avatar } from './ui';
 import { colors, spacing, radii } from '../theme/tokens';
 
 // Usage (from CallProvider.js):
@@ -22,23 +22,24 @@ export default function CallOverlay({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onEnd}>
       <View style={styles.overlay}>
         <View style={styles.callCard}>
-          <Text style={styles.avatar}>
-            {(otherName?.[0] || '?').toUpperCase()}
-          </Text>
+          <Avatar name={otherName} size={96} style={{ marginBottom: spacing.lg + 2 }} />
           <Text style={styles.name} numberOfLines={1}>{otherName || 'User'}</Text>
-          <Text style={styles.statusLine}>
-            {phase === 'outgoing' && 'Call ho rahi hai...'}
-            {phase === 'incoming' && '📞 Incoming call'}
-            {phase === 'active' && durationText}
-          </Text>
+          <View style={styles.statusRow}>
+            {phase === 'incoming' && <Icon name="phone-incoming" size="xs" color="muted" />}
+            <Text style={styles.statusLine}>
+              {phase === 'outgoing' && 'Call ho rahi hai...'}
+              {phase === 'incoming' && ' Incoming call'}
+              {phase === 'active' && durationText}
+            </Text>
+          </View>
 
           {phase === 'incoming' ? (
             <View style={styles.rowBtns}>
               <TouchableOpacity style={[styles.roundBtn, styles.declineBtn]} onPress={onDecline}>
-                <Text style={styles.roundIcon}>✕</Text>
+                <Icon name="phone-off" size="lg" color="inverse" />
               </TouchableOpacity>
               <TouchableOpacity style={[styles.roundBtn, styles.acceptBtn]} onPress={onAccept}>
-                <Text style={styles.roundIcon}>📞</Text>
+                <Icon name="phone" size="lg" color="inverse" />
               </TouchableOpacity>
             </View>
           ) : (
@@ -46,17 +47,17 @@ export default function CallOverlay({
               {phase === 'active' && (
                 <View style={styles.rowBtns}>
                   <TouchableOpacity style={[styles.smallBtn, muted && styles.smallBtnOn]} onPress={onToggleMute}>
-                    <Text style={styles.smallIcon}>{muted ? '🔇' : '🎙'}</Text>
+                    <Icon name={muted ? 'mic-off' : 'mic'} size="md" color="inverse" />
                     <Text style={styles.smallLabel}>{muted ? 'Muted' : 'Mute'}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={[styles.smallBtn, speaker && styles.smallBtnOn]} onPress={onToggleSpeaker}>
-                    <Text style={styles.smallIcon}>🔊</Text>
+                    <Icon name="volume-2" size="md" color="inverse" />
                     <Text style={styles.smallLabel}>Speaker</Text>
                   </TouchableOpacity>
                 </View>
               )}
               <TouchableOpacity style={[styles.roundBtn, styles.endBtn]} onPress={onEnd}>
-                <Text style={styles.roundIcon}>✕</Text>
+                <Icon name="phone-off" size="lg" color="inverse" />
               </TouchableOpacity>
               <Text style={styles.endLabel}>
                 {phase === 'outgoing' ? 'Cancel' : 'End call'}
@@ -75,25 +76,19 @@ const styles = StyleSheet.create({
   // "overlay backgrounds are allowed" exception.
   overlay: { flex: 1, backgroundColor: 'rgba(6,6,12,0.96)', alignItems: 'center', justifyContent: 'center' },
   callCard: { alignItems: 'center', paddingHorizontal: spacing.xxl, width: '100%' },
-  avatar: {
-    width: 96, height: 96, borderRadius: 48, backgroundColor: colors.brand.default, color: colors.text.primary,
-    fontSize: 40, fontWeight: '800', textAlign: 'center', textAlignVertical: 'center',
-    lineHeight: 96, overflow: 'hidden', marginBottom: spacing.lg + 2,
-  },
   name: { color: colors.text.inverse, fontSize: 24, fontWeight: '700' },
-  statusLine: { color: colors.text.muted, fontSize: 15, marginTop: spacing.sm, marginBottom: spacing.xxxl + spacing.sm },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: spacing.sm, marginBottom: spacing.xxxl + spacing.sm },
+  statusLine: { color: colors.text.muted, fontSize: 15 },
   rowBtns: { flexDirection: 'row', gap: spacing.xxxl + spacing.sm, marginBottom: spacing.xxl - 2 },
   roundBtn: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center' },
   acceptBtn: { backgroundColor: colors.semantic.success },
   declineBtn: { backgroundColor: colors.semantic.danger },
   endBtn: { backgroundColor: colors.semantic.danger },
-  roundIcon: { fontSize: 26, color: colors.text.inverse },
   endLabel: { color: colors.text.muted, fontSize: 13, marginTop: spacing.sm },
   smallBtn: {
     alignItems: 'center', justifyContent: 'center', width: 84, height: 84, borderRadius: radii.lg + 2,
     backgroundColor: colors.surface.dark, borderWidth: 1, borderColor: colors.surface.darkAlt,
   },
   smallBtnOn: { borderColor: colors.brand.default, backgroundColor: colors.brand.default + '22' },
-  smallIcon: { fontSize: 24 },
   smallLabel: { color: colors.text.muted, fontSize: 12, marginTop: spacing.xs },
 });

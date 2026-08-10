@@ -23,7 +23,7 @@ export default function ServiceGrid({ services, loading, error, selectedService,
   if (services.length === 0) {
     return (
       <View style={styles.grid}>
-        <EmptyState fullScreen={false} icon="🔧" title="Abhi koi service available nahi" />
+        <EmptyState fullScreen={false} icon="tool" title="Abhi koi service available nahi" />
       </View>
     );
   }

@@ -8,7 +8,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '../../context';
 import { getUserFriendlyMessage } from '../../utils/errors';
 import { supabase } from '../../lib/supabase';
-import { Text, Card, Button, LoadingState } from '../../components/ui';
+import { Text, Card, Button, LoadingState, Icon } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
@@ -199,7 +199,7 @@ export default function CnicScreen({ route, navigation }) {
         <Image source={{ uri }} style={styles.pickedImage} />
       ) : (
         <>
-          <Text style={styles.imageIcon}>📷</Text>
+          <Icon name="camera" size="lg" color="muted" style={{ marginBottom: 4 }} />
           <Text style={styles.imageLabel}>{label}</Text>
           <Text style={styles.imageHint}>{t('cnic.tapToAdd')}</Text>
         </>
@@ -230,7 +230,10 @@ export default function CnicScreen({ route, navigation }) {
             autoCapitalize="none"
           />
 
-          <Text variant="caption" style={styles.guideCaption}>🪪 {t('cnic.frameGuide')}</Text>
+          <View style={styles.guideRow}>
+            <Icon name="credit-card" size="xs" color="secondary" />
+            <Text variant="caption" style={styles.guideCaption}> {t('cnic.frameGuide')}</Text>
+          </View>
 
           <View style={styles.section}>
             <Text variant="label" style={styles.label}>{t('cnic.frontLabel')}</Text>
@@ -329,7 +332,8 @@ const styles = StyleSheet.create({
   imageHint: { fontSize: 10 },
   errorHint: { fontSize: 11, color: colors.semantic.danger, marginTop: spacing.xs, fontWeight: '600' },
   retakeText: { fontSize: 11, color: colors.brand.default, fontWeight: '700', marginTop: spacing.xs },
-  guideCaption: { marginBottom: spacing.sm, color: colors.text.secondary },
+  guideRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
+  guideCaption: { color: colors.text.secondary },
   infoBox: {
     flexDirection: 'row', gap: spacing.sm,
     backgroundColor: colors.semantic.infoLight, borderRadius: radii.md,

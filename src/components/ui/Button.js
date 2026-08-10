@@ -1,7 +1,7 @@
 import React from 'react';
 import { TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import Text from './Text';
-import { colors, spacing, radii } from '../../theme/tokens';
+import { colors, spacing, radii, controlHeights } from '../../theme/tokens';
 
 // Usage:
 //   <Button onPress={handleAccept}>Accept Karein</Button>
@@ -23,10 +23,13 @@ const VARIANTS = {
   ghost:        { bg: 'transparent', border: 'transparent', text: colors.text.secondary },
 };
 
+// Heights pinned to the controlHeights scale — audit found button heights
+// ranging 42-56px across screens with no consistent relationship to input
+// heights on the same form.
 const SIZES = {
-  sm: { paddingVertical: spacing.sm, paddingHorizontal: spacing.lg, fontSize: 13 },
-  md: { paddingVertical: spacing.md, paddingHorizontal: spacing.xl, fontSize: 15 },
-  lg: { paddingVertical: spacing.lg, paddingHorizontal: spacing.xxl, fontSize: 16 },
+  sm: { height: controlHeights.sm, paddingHorizontal: spacing.lg, fontSize: 13 },
+  md: { height: controlHeights.md, paddingHorizontal: spacing.xl, fontSize: 15 },
+  lg: { height: controlHeights.lg, paddingHorizontal: spacing.xxl, fontSize: 16 },
 };
 
 export default function Button({
@@ -53,7 +56,7 @@ export default function Button({
         {
           backgroundColor: v.bg,
           borderColor: v.border,
-          paddingVertical: s.paddingVertical,
+          height: s.height,
           paddingHorizontal: s.paddingHorizontal,
           opacity: isDisabled ? 0.5 : 1,
           width: fullWidth ? '100%' : undefined,

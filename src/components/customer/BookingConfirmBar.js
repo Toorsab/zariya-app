@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
-import { Text } from '../ui';
+import { Text, Icon } from '../ui';
 import { colors, spacing, radii } from '../../theme/tokens';
 
 export default function BookingConfirmBar({
@@ -31,7 +31,7 @@ export default function BookingConfirmBar({
           <ActivityIndicator color={colors.text.inverse} size="small" />
         ) : autoAssign ? (
           <View style={styles.btnInner}>
-            <Text style={{ fontSize: 20 }}>🚀</Text>
+            <Icon name="zap" size="lg" color="inverse" />
             <View>
               <Text style={{ color: colors.text.inverse, fontWeight: '800', fontSize: 14 }}>Abhi Chahiye</Text>
               <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 11 }}>Nearest worker auto-assign</Text>
@@ -39,7 +39,7 @@ export default function BookingConfirmBar({
           </View>
         ) : (
           <View style={styles.btnInner}>
-            <Text style={{ fontSize: 20 }}>👷</Text>
+            <Icon name="users" size="lg" color="inverse" />
             <View>
               <Text style={{ color: colors.text.inverse, fontWeight: '800', fontSize: 14 }}>Worker Choose Karo</Text>
               <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 11 }}>List se khud select karein</Text>

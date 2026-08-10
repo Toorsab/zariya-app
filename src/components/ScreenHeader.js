@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
-import { Text } from './ui';
+import { Text, Icon } from './ui';
 import { colors, spacing } from '../theme/tokens';
 
 // Usage: <ScreenHeader title="Worker Select Karein" onBack={() => navigation.goBack()} />
@@ -13,8 +13,8 @@ export default function ScreenHeader({ title, onBack, right }) {
   return (
     <View style={styles.header}>
       {onBack ? (
-        <TouchableOpacity onPress={onBack} style={styles.backBtn}>
-          <Text variant="bodyStrong" style={{ color: colors.brand.default, fontSize: 14 }}>← Wapas</Text>
+        <TouchableOpacity onPress={onBack} style={styles.backBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <Icon name="chevron-left" size="md" color="inverse" />
         </TouchableOpacity>
       ) : (
         <View style={styles.backBtn} />

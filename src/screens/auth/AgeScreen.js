@@ -27,7 +27,16 @@ export default function AgeScreen({ route, navigation }) {
       Alert.alert(t('common.appName'), t('auth.errors.validAge'));
       return;
     }
-    navigation.navigate('CitySelection', { userId, phone, email, serviceType, name, age: ageNum, role, isNewUser, provider });
+    // City selection removed from the worker signup wizard — city is now
+    // collected post-signup via WorkerCityPrompt on WorkerHomeScreen
+    // instead of blocking the wizard. `city` is intentionally omitted here;
+    // CnicScreen's createProfileStep() call already handles a missing city
+    // as `null` (see ProfileProvider.tsx), which the fail-closed matching
+    // path in progress_booking_offer_batches() already tolerates — a
+    // worker with no city just isn't offered jobs until they set one.
+    // (Customers still go through CitySelectionScreen via
+    // RoleSelectionScreen's other branch — this change is worker-only.)
+    navigation.navigate('CnicScreen', { userId, phone, email, serviceType, name, age: ageNum, role, isNewUser, provider });
   };
 
   return (

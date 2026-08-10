@@ -1,13 +1,16 @@
 import React from 'react';
 import { TouchableOpacity, StyleSheet } from 'react-native';
 import Text from '../ui/Text';
+import Icon from '../ui/Icon';
 import { colors, spacing, radii } from '../../theme/tokens';
 
 // Usage:
-//   <OptionCard layout="block" icon="👤" label="Customer" desc="Service chahiye"
+//   <OptionCard layout="block" icon="user" label="Customer" desc="Service chahiye"
 //               selected={role === 'customer'} onPress={() => setRole('customer')} />
 //   <OptionCard layout="chip" label="Karachi" selected={city === 'Karachi'} onPress={...} />
-//   <OptionCard layout="row" icon="🔧" label="Electrician" selected={...} onPress={...} />
+//   <OptionCard layout="row" icon="tool" label="Electrician" selected={...} onPress={...} />
+//
+// `icon` is a Feather icon name (see ui/Icon.js).
 //
 // Consolidates RegisterScreen's roleBtn/cityCard/serviceCard and
 // CompleteProfileScreen's identical duplicates of the same three patterns —
@@ -32,7 +35,7 @@ export default function OptionCard({
         <Text variant="label" style={{ color: selected ? colors.brand.dark : colors.text.secondary }}>
           {label}
         </Text>
-        {selected && <Text style={styles.checkmark}>✓</Text>}
+        {selected && <Icon name="check" size="sm" color="default" style={styles.checkmark} />}
       </TouchableOpacity>
     );
   }
@@ -44,14 +47,14 @@ export default function OptionCard({
         onPress={onPress}
         activeOpacity={0.75}
       >
-        {icon ? <Text style={styles.rowIcon}>{icon}</Text> : null}
+        {icon ? <Icon name={icon} size="md" color={selected ? 'dark' : 'secondary'} style={styles.rowIcon} /> : null}
         <Text
           variant="bodyStrong"
           style={{ flex: 1, color: selected ? colors.brand.dark : colors.text.primary }}
         >
           {label}
         </Text>
-        {selected && <Text style={styles.checkmark}>✓</Text>}
+        {selected && <Icon name="check" size="sm" color="default" style={styles.checkmark} />}
       </TouchableOpacity>
     );
   }
@@ -63,7 +66,9 @@ export default function OptionCard({
       onPress={onPress}
       activeOpacity={0.75}
     >
-      {icon ? <Text style={styles.blockIcon}>{icon}</Text> : null}
+      {icon ? (
+        <Icon name={icon} size="lg" color={selected ? 'dark' : 'secondary'} style={styles.blockIcon} />
+      ) : null}
       <Text
         variant="bodyStrong"
         style={{ color: selected ? colors.brand.dark : colors.text.secondary }}
@@ -83,7 +88,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   blockActive: { borderColor: colors.brand.default, backgroundColor: colors.brand.light },
-  blockIcon: { fontSize: 26, marginBottom: spacing.xs },
+  blockIcon: { marginBottom: spacing.xs },
 
   // chip
   chip: {
@@ -102,7 +107,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   rowActive: { borderColor: colors.brand.default, backgroundColor: colors.brand.light },
-  rowIcon: { fontSize: 22 },
+  rowIcon: {},
 
-  checkmark: { color: colors.brand.default, fontWeight: '800', fontSize: 16 },
+  checkmark: {},
 });

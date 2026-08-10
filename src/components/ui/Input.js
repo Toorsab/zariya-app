@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, TextInput, StyleSheet } from 'react-native';
 import Text from './Text';
-import { colors, spacing, radii } from '../../theme/tokens';
+import { colors, spacing, radii, controlHeights } from '../../theme/tokens';
 
 // Usage:
 //   <Input label="Phone Number" value={phone} onChangeText={setPhone}
@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.surface.border,
     borderRadius: radii.md,
-    paddingVertical: spacing.md,
+    height: controlHeights.md, // matches Button's md height so forms line up
     paddingHorizontal: spacing.lg,
     fontSize: 15,
     color: colors.text.primary,

@@ -1,13 +1,16 @@
 import React from 'react';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
-import { Text } from '../ui';
+import { Text, Icon } from '../ui';
 import { colors, spacing, radii } from '../../theme/tokens';
 
 // Usage: <EarningsCards loading={earningsLoading} earnings={{ today, week, month }} />
 export default function EarningsCards({ loading, earnings }) {
   return (
     <View style={styles.section}>
-      <Text variant="caption" style={styles.title}>💰 Aapki Kamai</Text>
+      <View style={styles.titleRow}>
+        <Icon name="trending-up" size="xs" color="muted" />
+        <Text variant="caption" style={styles.title}> Aapki Kamai</Text>
+      </View>
       {loading ? (
         <View style={styles.row}>
           {[0, 1, 2].map(i => (
@@ -44,8 +47,9 @@ const styles = StyleSheet.create({
   },
   title: {
     color: 'rgba(255,255,255,0.4)', fontWeight: '700',
-    marginBottom: spacing.sm, marginLeft: 2, letterSpacing: 0.5,
+    letterSpacing: 0.5,
   },
+  titleRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm, marginLeft: 2 },
   row: { flexDirection: 'row', gap: spacing.sm },
   card: {
     flex: 1, backgroundColor: 'rgba(255,255,255,0.08)',

@@ -22,7 +22,7 @@ export default function SubServiceList({ subServices, loading, error, selectedSu
     return (
       <EmptyState
         fullScreen={false}
-        icon="📋"
+        icon="clipboard"
         title="Koi service nahi mili"
         desc="Admin se contact karein"
       />

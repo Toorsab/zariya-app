@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Text, Card, Badge, Button } from '../ui';
+import { Text, Card, Badge, Button, Avatar, Icon } from '../ui';
 import { colors, spacing } from '../../theme/tokens';
 
 // Usage: <HistoryJobCard item={item} onDispute={(item) => ...} />
@@ -13,19 +13,23 @@ function HistoryJobCard({ item, onDispute }) {
   return (
     <Card style={styles.card}>
       <View style={styles.row}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{item.customer?.name?.[0]?.toUpperCase()}</Text>
-        </View>
+        <Avatar name={item.customer?.name} size="md" />
         <View style={{ flex: 1 }}>
           <Text variant="bodyStrong">{item.customer?.name}</Text>
           {item.sub_service_name ? (
-            <Text variant="caption" color="secondary" style={styles.line}>🔧 {item.sub_service_name}</Text>
+            <View style={styles.inlineRow}>
+              <Icon name="tool" size="xs" color="secondary" />
+              <Text variant="caption" color="secondary" style={styles.inlineText}> {item.sub_service_name}</Text>
+            </View>
           ) : null}
-          <Text variant="caption" color="secondary" style={styles.line}>📍 {item.address}</Text>
+          <View style={styles.inlineRow}>
+            <Icon name="map-pin" size="xs" color="secondary" />
+            <Text variant="caption" color="secondary" style={styles.inlineText}> {item.address}</Text>
+          </View>
           {isCompleted && item.worker_earning > 0 && (
             <>
               <Text variant="caption" style={[styles.line, { color: colors.semantic.success, fontWeight: '700' }]}>
-                💰 Rs. {item.worker_earning} mila
+                Rs. {item.worker_earning} mila
               </Text>
               {item.commission_amount > 0 && (
                 <Text variant="caption" color="muted" style={styles.line}>
@@ -41,14 +45,15 @@ function HistoryJobCard({ item, onDispute }) {
           </Text>
         </View>
         <Badge variant={isCompleted ? 'success' : 'danger'}>
-          {isCompleted ? '✔ Done' : '✗ Cancel'}
+          {isCompleted ? 'Done' : 'Cancel'}
         </Badge>
       </View>
       {item.rating > 0 && (
         <View style={styles.ratingRow}>
-          <Text variant="caption" style={{ color: colors.brand.default, fontWeight: '600' }}>
-            Customer rating: {'★'.repeat(item.rating)}{'☆'.repeat(5 - item.rating)}
-          </Text>
+          <Text variant="caption" style={{ color: colors.text.secondary, marginRight: spacing.xs }}>Customer rating:</Text>
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Icon key={i} name="star" size="xs" color={i < item.rating ? 'default' : 'muted'} />
+          ))}
         </View>
       )}
       {/* GAP FIX: previously a worker could only dispute an ACTIVE job
@@ -64,7 +69,7 @@ function HistoryJobCard({ item, onDispute }) {
           onPress={() => onDispute(item)}
           style={styles.disputeBtn}
         >
-          ⚠️ Masla Hai? Dispute Raise Karein
+          Masla Hai? Dispute Raise Karein
         </Button>
       )}
     </Card>
@@ -78,12 +83,9 @@ export default React.memo(HistoryJobCard);
 const styles = StyleSheet.create({
   card: { marginBottom: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-  avatar: {
-    width: 42, height: 42, borderRadius: 21, backgroundColor: colors.text.primary,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  avatarText: { color: colors.text.inverse, fontWeight: '800', fontSize: 16 },
+  inlineRow: { flexDirection: 'row', alignItems: 'center' },
+  inlineText: { flexShrink: 1 },
   line: { marginBottom: 2 },
-  ratingRow: { marginTop: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.surface.border },
+  ratingRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.surface.border },
   disputeBtn: { marginTop: spacing.sm },
 });

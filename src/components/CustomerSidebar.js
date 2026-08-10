@@ -8,7 +8,9 @@ import { useSidebar } from '../context/SidebarContext';
 import { navigate } from '../navigation/navigationRef';
 import { fetchPlatformSettings } from '../lib/settings';
 import { logSupabaseError } from '../utils/errors';
-import { colors, spacing } from '../theme/tokens';
+import { colors, spacing, motion } from '../theme/tokens';
+import IconCmp from './ui/Icon';
+import AvatarCmp from './ui/Avatar';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const PANEL_WIDTH = Math.min(300, SCREEN_WIDTH * 0.8);
@@ -19,9 +21,9 @@ const PANEL_WIDTH = Math.min(300, SCREEN_WIDTH * 0.8);
 const DEFAULT_SUPPORT_WHATSAPP = '923706325098';
 
 const MENU_ITEMS = [
-  { key: 'bookings', icon: '🕐', label: 'Request History' },
-  { key: 'notifications', icon: '🔔', label: 'Notifications' },
-  { key: 'support', icon: '💬', label: 'Support' },
+  { key: 'bookings', icon: 'clock', label: 'Request History' },
+  { key: 'notifications', icon: 'bell', label: 'Notifications' },
+  { key: 'support', icon: 'message-circle', label: 'Support' },
 ];
 
 export default function CustomerSidebar() {
@@ -41,12 +43,12 @@ export default function CustomerSidebar() {
     Animated.parallel([
       Animated.timing(translateX, {
         toValue: isOpen ? 0 : -PANEL_WIDTH,
-        duration: 260,
+        duration: motion.slow,
         useNativeDriver: true,
       }),
       Animated.timing(backdropOpacity, {
         toValue: isOpen ? 1 : 0,
-        duration: 260,
+        duration: motion.slow,
         useNativeDriver: true,
       }),
     ]).start();
@@ -94,14 +96,17 @@ export default function CustomerSidebar() {
         <Animated.View style={[styles.panel, { transform: [{ translateX }] }]}>
           {/* ── Profile summary (tap → full Profile screen) ──────────────── */}
           <TouchableOpacity style={styles.profileRow} onPress={() => goTo('Profile')}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarInitial}>{profile?.name?.[0]?.toUpperCase() || '?'}</Text>
-            </View>
+            <AvatarCmp name={profile?.name} size={52} style={{ borderWidth: 2, borderColor: colors.brand.default }} />
             <View style={{ flex: 1 }}>
               <Text style={styles.profileName} numberOfLines={1}>{profile?.name || 'Zariya User'}</Text>
-              {profile?.city ? <Text style={styles.profileCity}>📍 {profile.city}</Text> : null}
+              {profile?.city ? (
+                <View style={styles.cityRow}>
+                  <IconCmp name="map-pin" size="xs" color="muted" />
+                  <Text style={styles.profileCity}> {profile.city}</Text>
+                </View>
+              ) : null}
             </View>
-            <Text style={styles.chevron}>›</Text>
+            <IconCmp name="chevron-right" size="md" color="muted" />
           </TouchableOpacity>
 
           <View style={styles.divider} />
@@ -113,7 +118,7 @@ export default function CustomerSidebar() {
               style={styles.menuRow}
               onPress={() => handleMenuPress(item.key)}
             >
-              <Text style={styles.menuIcon}>{item.icon}</Text>
+              <IconCmp name={item.icon} size="sm" color="secondary" style={styles.menuIcon} />
               <Text style={styles.menuLabel}>{item.label}</Text>
             </TouchableOpacity>
           ))}
@@ -124,7 +129,7 @@ export default function CustomerSidebar() {
 
           {/* ── Logout ────────────────────────────────────────────────────── */}
           <TouchableOpacity style={styles.menuRow} onPress={handleLogout}>
-            <Text style={styles.menuIcon}>🚪</Text>
+            <IconCmp name="log-out" size="sm" color="danger" style={styles.menuIcon} />
             <Text style={[styles.menuLabel, styles.logoutLabel]}>Logout</Text>
           </TouchableOpacity>
         </Animated.View>
@@ -149,21 +154,16 @@ const styles = StyleSheet.create({
   profileRow: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingBottom: spacing.lg,
   },
-  avatar: {
-    width: 52, height: 52, borderRadius: 26,
-    backgroundColor: colors.surface.dark, borderWidth: 2, borderColor: colors.brand.default,
-    alignItems: 'center', justifyContent: 'center',
-  },
   avatarInitial: { color: colors.brand.default, fontSize: 22, fontWeight: '800' },
   profileName: { color: colors.text.inverse, fontSize: 17, fontWeight: '800' },
-  profileCity: { color: colors.text.muted, fontSize: 12, marginTop: 2 },
-  chevron: { color: colors.text.muted, fontSize: 24, fontWeight: '300' },
+  cityRow: { flexDirection: 'row', alignItems: 'center', marginTop: 2 },
+  profileCity: { color: colors.text.muted, fontSize: 12 },
   divider: { height: 1, backgroundColor: colors.surface.darkAlt, marginVertical: spacing.sm },
   menuRow: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.lg,
     paddingVertical: spacing.md + 2,
   },
-  menuIcon: { fontSize: 20, width: 24, textAlign: 'center' },
+  menuIcon: { width: 24 },
   menuLabel: { color: colors.text.inverse, fontSize: 15, fontWeight: '600' },
   logoutLabel: { color: colors.semantic.danger },
 });

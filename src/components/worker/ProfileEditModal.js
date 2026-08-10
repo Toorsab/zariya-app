@@ -3,7 +3,7 @@ import {
   View, TouchableOpacity, TextInput, ActivityIndicator, Modal,
   KeyboardAvoidingView, ScrollView, Platform, StyleSheet,
 } from 'react-native';
-import { Text } from '../ui';
+import { Text, Icon } from '../ui';
 import { colors, spacing, radii } from '../../theme/tokens';
 
 export default function ProfileEditModal({
@@ -35,14 +35,14 @@ export default function ProfileEditModal({
         <View style={styles.overlay}>
           <View style={styles.sheet}>
             <View style={styles.header}>
-              <Text style={styles.title}>✏️ Profile Edit Karein</Text>
-              <TouchableOpacity onPress={onClose}>
-                <Text style={styles.close}>✕</Text>
+              <Text style={styles.title}>Profile Edit Karein</Text>
+              <TouchableOpacity onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Icon name="x" size="md" color="muted" />
               </TouchableOpacity>
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-              <Text style={styles.sectionLabel}>📱 Phone (Optional)</Text>
+              <Text style={styles.sectionLabel}>Phone (Optional)</Text>
               <TextInput
                 style={styles.fieldInput}
                 placeholder="03XXXXXXXXX"
@@ -54,7 +54,7 @@ export default function ProfileEditModal({
               />
               {!!phoneError && <Text variant="caption" style={styles.fieldErrorText}>{phoneError}</Text>}
 
-              <Text style={styles.sectionLabel}>📝 Bio</Text>
+              <Text style={styles.sectionLabel}>Bio</Text>
               <TextInput
                 style={[styles.fieldInput, { minHeight: 80, textAlignVertical: 'top' }]}
                 placeholder="Apna tajruba, kaam ka andaz, kya khaas baat hai..."
@@ -64,7 +64,7 @@ export default function ProfileEditModal({
                 placeholderTextColor={colors.text.muted}
               />
 
-              <Text style={styles.sectionLabel}>🛠️ Skills</Text>
+              <Text style={styles.sectionLabel}>Skills</Text>
               <View style={styles.skillsScroll}>
                 {draftSkills.map((skill, idx) => (
                   <TouchableOpacity key={idx} style={styles.skillChip} onPress={() => onRemoveSkill(idx)}>
@@ -89,7 +89,7 @@ export default function ProfileEditModal({
                 </TouchableOpacity>
               </View>
 
-              <Text style={[styles.sectionLabel, { marginTop: spacing.sm }]}>🎓 Courses & Training</Text>
+              <Text style={[styles.sectionLabel, { marginTop: spacing.sm }]}>Courses & Training</Text>
               {draftCourses.map((course, idx) => (
                 <View key={idx} style={styles.courseRow}>
                   <View style={styles.courseDot} />
@@ -123,7 +123,12 @@ export default function ProfileEditModal({
               </View>
 
               <TouchableOpacity style={[styles.saveBtn, { marginTop: spacing.lg, marginBottom: spacing.sm }]} onPress={onSave} disabled={saving}>
-                {saving ? <ActivityIndicator color={colors.text.inverse} /> : <Text style={styles.saveBtnText}>✅ Save Karein</Text>}
+                {saving ? <ActivityIndicator color={colors.text.inverse} /> : (
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Icon name="check" size="sm" color={colors.surface.darkBg} />
+                    <Text style={styles.saveBtnText}> Save Karein</Text>
+                  </View>
+                )}
               </TouchableOpacity>
               <TouchableOpacity style={styles.cancelLink} onPress={onClose}>
                 <Text style={styles.cancelLinkText}>Cancel</Text>
