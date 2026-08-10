@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View, StyleSheet, TouchableOpacity, Animated, Easing } from 'react-native';
+import ReanimatedView, { useAnimatedStyle } from 'react-native-reanimated';
 import { Text, Icon } from './ui';
 import { colors, spacing, radii, motion } from '../theme/tokens';
 
@@ -19,7 +20,15 @@ import { colors, spacing, radii, motion } from '../theme/tokens';
 // Mount this as a SIBLING at the root of the screen (outside any
 // ScrollView/ BottomSheet content), so it floats above everything rather
 // than scrolling away or getting clipped.
-export default function PhoneReminderSheet({ visible, onPress, onDismiss, bottomOffset = 16 }) {
+//
+// Positioning: pass EITHER a static `bottomOffset` (number, default 16 —
+// fine for screens with no draggable bottom sheet, e.g. WorkerHomeScreen)
+// OR an `animatedBottomOffset` (a reanimated SharedValue<number>, for
+// screens like CustomerHomeScreen where a @gorhom/bottom-sheet moves
+// between snap points — a static number would go stale the instant the
+// user drags the sheet, since gorhom animates it without re-rendering the
+// screen). When animatedBottomOffset is given it takes priority.
+export default function PhoneReminderSheet({ visible, onPress, onDismiss, bottomOffset = 16, animatedBottomOffset }) {
   const translateY = useRef(new Animated.Value(120)).current;
   const opacity = useRef(new Animated.Value(0)).current;
 
@@ -55,11 +64,23 @@ export default function PhoneReminderSheet({ visible, onPress, onDismiss, bottom
     }
   }, [visible]);
 
+  // Reanimated drives `bottom` every frame from the sheet's live position
+  // when animatedBottomOffset is provided. When it's not, this worklet
+  // just reads nothing reactive and returns {}, and the static bottomOffset
+  // below applies instead — both are safe to include in the style array.
+  const animatedWrapStyle = useAnimatedStyle(() => {
+    if (!animatedBottomOffset) return {};
+    return { bottom: animatedBottomOffset.value };
+  });
+
   // Keep mounted through the exit animation so it doesn't just vanish —
   // but skip touches entirely once fully hidden.
   return (
-    <View
-      style={[styles.wrap, { bottom: bottomOffset }]}
+    <ReanimatedView
+      style={[
+        styles.wrap,
+        animatedBottomOffset ? animatedWrapStyle : { bottom: bottomOffset },
+      ]}
       pointerEvents="box-none"
     >
       <Animated.View
@@ -88,7 +109,7 @@ export default function PhoneReminderSheet({ visible, onPress, onDismiss, bottom
           <Icon name="x" size="sm" color="muted" />
         </TouchableOpacity>
       </Animated.View>
-    </View>
+    </ReanimatedView>
   );
 }
 

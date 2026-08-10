@@ -32,7 +32,16 @@ export default function RoleSelectionScreen({ route, navigation }) {
       if (selectedRole === 'worker') {
         navigation.navigate('ServiceSelection', { userId, phone, email, name: prefillName, role: selectedRole, isNewUser });
       } else {
-        navigation.navigate('CitySelection', { userId, phone, email, name: prefillName, role: selectedRole, isNewUser });
+        // City selection removed from the customer signup wizard — same
+        // deferred-city pattern as the worker flow (see AgeScreen.js).
+        // Customer's city is now collected post-signup via
+        // CustomerCityPrompt on CustomerHomeScreen instead of blocking
+        // the wizard. `progress_booking_offer_batches()` already treats
+        // a NULL customer.city_id as "skip the city filter" (see
+        // 20260802100100_fix_progress_batches_city_filter_leak.sql), so
+        // this is consistent with existing backend behavior — not a new
+        // tolerance being introduced here.
+        navigation.navigate('CompleteProfileCustomer', { userId, phone, email, name: prefillName, role: selectedRole, isNewUser });
       }
       setLoading(false);
     }, 150);

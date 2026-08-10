@@ -4,6 +4,7 @@ import {
   Alert, Switch, Dimensions
 } from 'react-native';
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import { useSharedValue, useDerivedValue } from 'react-native-reanimated';
 import * as Location from 'expo-location';
 import OfflineBanner from '../../components/OfflineBanner';
 import { supabase } from '../../lib/supabase';
@@ -12,7 +13,7 @@ import { useAuth } from '../../context';
 import { useSidebar } from '../../context/SidebarContext';
 import { handleSupabaseError, logSupabaseError } from '../../utils/errors';
 import { fetchServices, getServiceMeta } from '../../lib/services';
-import { fetchPlatformSettings } from '../../lib/settings';
+import { fetchPlatformSettings, getEnabledCities } from '../../lib/settings';
 import { fetchRoute } from '../../lib/mapbox';
 import { Text, LoadingState, Icon } from '../../components/ui';
 import { colors, spacing, elevation } from '../../theme/tokens';
@@ -24,6 +25,7 @@ import ServiceGrid from '../../components/customer/ServiceGrid';
 import SubServiceList from '../../components/customer/SubServiceList';
 import BookingConfirmBar from '../../components/customer/BookingConfirmBar';
 import PhoneReminderSheet from '../../components/PhoneReminderSheet';
+import CustomerCityPrompt from '../../components/CustomerCityPrompt';
 import { usePhoneReminderVisibility } from '../../hooks/usePhoneReminderVisibility';
 import { track } from '../../utils/profiling';
 import { ACTIVE_BOOKING_STATUSES } from '../../lib/bookingStatuses';
@@ -40,7 +42,7 @@ const CITY_CENTERS = {
 };
 
 function CustomerHomeScreen({ navigation }) {
-  const { profile, fetchProfile } = useAuth();
+  const { profile, fetchProfile, updateProfileStep } = useAuth();
   const { openSidebar } = useSidebar();
   const { reportLoaded } = useScreenTracking('Home', { role: 'customer' });
   const [services, setServices] = useState([]);
@@ -57,6 +59,32 @@ function CustomerHomeScreen({ navigation }) {
   const [confirming, setConfirming] = useState(false);
   const { visible: phoneReminderVisible, dismiss: dismissPhoneReminder } =
     usePhoneReminderVisibility(profile?.id, !!profile?.phone);
+
+  // Deferred city onboarding — mirrors WorkerHomeScreen.js's needsCity /
+  // handleSelectCity pattern (see CustomerCityPrompt.js). Only fetches the
+  // enabled-cities list when actually needed (profile has no city yet).
+  const [cityOptions, setCityOptions] = useState([]);
+  const [savingCity, setSavingCity] = useState(false);
+  const needsCity = !!profile?.id && !profile?.city;
+  useEffect(() => {
+    if (!needsCity) return;
+    let cancelled = false;
+    fetchPlatformSettings()
+      .then((s) => { if (!cancelled) setCityOptions(getEnabledCities(s)); })
+      .catch(() => { if (!cancelled) setCityOptions(['Karachi', 'Lahore', 'Islamabad / Rawalpindi']); });
+    return () => { cancelled = true; };
+  }, [needsCity]);
+  const handleSelectCity = useCallback(async (city) => {
+    setSavingCity(true);
+    try {
+      await updateProfileStep(profile.id, { city });
+    } catch (e) {
+      logSupabaseError(e, 'CustomerHomeScreen.setCity');
+      Alert.alert('Masla ho gaya', 'Shehar save nahi ho saka. Dobara koshish karein.');
+    } finally {
+      setSavingCity(false);
+    }
+  }, [profile?.id, updateProfileStep]);
 
   // ── Platform settings (loaded once, cached) ─────────────────────────────────
   const [platformSettings, setPlatformSettings] = useState({});
@@ -108,10 +136,19 @@ function CustomerHomeScreen({ navigation }) {
   const locationSubscription = useRef(null);
   const hasCenteredOnce = useRef(false);
   const sheetSnapPoints = ['45%', '90%'];
-  // Bottom sheet's collapsed snap point covers the bottom 45% of the
-  // screen — the phone reminder needs to float ABOVE it, not underneath
-  // it, otherwise it'd be hidden behind the sheet's handle/content.
-  const phoneReminderBottomOffset = Dimensions.get('window').height * 0.45 + 12;
+  // Bottom sheet's position, live-tracked via reanimated so anything that
+  // needs to sit "just above the sheet" stays correct as the user drags it
+  // between snap points — a static offset computed once from the initial
+  // 45% snap point (the old approach) goes stale the moment the sheet
+  // moves, since gorhom/bottom-sheet animates this without re-rendering
+  // the screen. animatedSheetPosition is passed into <BottomSheet> below
+  // and the library keeps it updated to the sheet's current top-edge Y
+  // coordinate on every frame of drag/snap.
+  const screenHeight = Dimensions.get('window').height;
+  const animatedSheetPosition = useSharedValue(screenHeight);
+  const phoneReminderBottomOffset = useDerivedValue(
+    () => screenHeight - animatedSheetPosition.value + 12
+  );
 
   // Live-track the customer's own location on the map only — separate from
   // getCustomerLocation() below, which is a one-shot fetch used for the
@@ -453,21 +490,33 @@ function CustomerHomeScreen({ navigation }) {
         <OfflineBanner />
       </View>
 
+      {/* Deferred onboarding requirement — not a modal. Disappears the
+          moment profile.city is saved and never reappears after that.
+          Mirrors WorkerHomeScreen.js's WorkerCityPrompt placement. */}
+      {needsCity && cityOptions.length > 0 && (
+        <View style={styles.cityPromptOverlay}>
+          <CustomerCityPrompt cities={cityOptions} onSelect={handleSelectCity} saving={savingCity} />
+        </View>
+      )}
+
       {/* Non-blocking slide-up nudge — only shown when phone is missing
           (always true right after Google/Facebook/Email-OTP signup). It's
           a floating card, not a modal: tapping anywhere else on screen
-          (map, bottom sheet, service grid) keeps working normally. */}
+          (map, bottom sheet, service grid) keeps working normally.
+          animatedBottomOffset keeps it pinned just above the bottom sheet
+          regardless of which snap point the sheet is currently at. */}
       <PhoneReminderSheet
         visible={phoneReminderVisible}
         onPress={() => navigation.navigate('Profile', { openPhoneEdit: true })}
         onDismiss={dismissPhoneReminder}
-        bottomOffset={phoneReminderBottomOffset}
+        animatedBottomOffset={phoneReminderBottomOffset}
       />
 
       <BottomSheet
         ref={sheetRef}
         index={0}
         snapPoints={sheetSnapPoints}
+        animatedPosition={animatedSheetPosition}
         backgroundStyle={styles.sheetBackground}
         handleComponent={renderHandle}
         style={{ elevation: 24, zIndex: 24 }}
@@ -591,6 +640,7 @@ export default track(CustomerHomeScreen, 'CustomerHomeScreen');
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface.darkBg },
   offlineBannerOverlay: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 20 },
+  cityPromptOverlay: { position: 'absolute', top: 50, left: 0, right: 0, zIndex: 21 },
   sheetBackground: { backgroundColor: colors.surface.darkBg, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   sheetHandleWrap: {
     alignItems: 'center', paddingVertical: 10, backgroundColor: colors.surface.darkBg,

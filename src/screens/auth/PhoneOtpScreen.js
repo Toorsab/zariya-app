@@ -58,7 +58,7 @@ export default function PhoneOtpScreen({ route, navigation }) {
         return;
       }
       if (result.needsProfile) {
-        // New user - go to service selection (worker) or city selection (customer)
+        // New user - go to service selection (worker) or complete-profile (customer)
         // We need to know the role. If not provided, ask for it.
         if (role) {
           if (role === 'worker') {
@@ -69,7 +69,9 @@ export default function PhoneOtpScreen({ route, navigation }) {
               isNewUser: true
             });
           } else {
-            navigation.navigate('CitySelection', {
+            // Deferred city — see RoleSelectionScreen.js for the same
+            // change and its rationale. Keep both entry points in sync.
+            navigation.navigate('CompleteProfileCustomer', {
               userId: result.userId,
               phone: result.phone,
               email: result.email,

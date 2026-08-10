@@ -210,6 +210,24 @@ export default function BookingScreen({ route, navigation }: any) {
       Alert.alert('Error', 'Profile load nahi hua. Dobara koshish karein.');
       return;
     }
+    if (!profile.city) {
+      // City is now deferred at signup (see CustomerCityPrompt.js /
+      // RoleSelectionScreen.js), but the auto-assign matching function
+      // (progress_booking_offer_batches()) treats a NULL customer.city_id
+      // as "skip the city filter" — it would match this booking to a
+      // worker in ANY city, not just the customer's own. Block booking
+      // creation here rather than let that fail-open path fire silently;
+      // the customer needs to set their city first (home screen prompt).
+      Alert.alert(
+        'Shehar select karein',
+        'Booking se pehle apna shehar select karna zaroori hai, taake sahi shehar ke karigar aap tak pohanch sakein.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Shehar Select Karein', onPress: () => navigation.navigate('Home') },
+        ]
+      );
+      return;
+    }
 
     setLoading(true);
     try {

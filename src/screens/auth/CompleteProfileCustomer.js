@@ -1,47 +1,32 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import {
   View, TextInput, TouchableOpacity, StyleSheet, Alert,
   KeyboardAvoidingView, Platform, ScrollView
 } from 'react-native';
 import { useAuth } from '../../context';
 import { getUserFriendlyMessage } from '../../utils/errors';
-import { fetchPlatformSettings, getEnabledCities } from '../../lib/settings';
-import { Text, Card, Button, LoadingState, ErrorState, Icon } from '../../components/ui';
+import { Text, Card, Button, Icon } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
-import OptionCard from '../../components/auth/OptionCard';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { useTranslation } from '../../i18n';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
 
+// City selection removed from this screen — same deferred-city pattern as
+// the worker signup wizard (see AgeScreen.js). City is now collected
+// post-signup via CustomerCityPrompt on CustomerHomeScreen instead of
+// blocking the wizard. `city` is intentionally omitted from
+// createProfileStep(); ProfileProvider.tsx already handles a missing city
+// as `null`, and the auto-assign matching path already treats a NULL
+// customer.city_id as "skip the city filter" (see
+// 20260802100100_fix_progress_batches_city_filter_leak.sql).
 export default function CompleteProfileCustomer({ route, navigation }) {
   const { t } = useTranslation();
   const { reportLoaded } = useScreenTracking('CompleteProfileCustomer');
-  const { userId, phone, email, name, city, isNewUser } = route.params || {};
+  const { userId, phone, email, name, isNewUser } = route.params || {};
   const [nameInput, setNameInput] = useState(name || '');
-  const [cityInput, setCityInput] = useState(city || '');
-  const [enabledCities, setEnabledCities] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [dataLoading, setDataLoading] = useState(true);
-  const [citiesError, setCitiesError] = useState(false);
   const { createProfileStep } = useAuth();
-
-  const loadSettings = useCallback(async () => {
-    try {
-      const s = await fetchPlatformSettings();
-      setEnabledCities(getEnabledCities(s));
-      setCitiesError(false);
-    } catch (e) {
-      setEnabledCities(['Karachi', 'Lahore', 'Islamabad / Rawalpindi']);
-      setCitiesError(true);
-    } finally {
-      setDataLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadSettings();
-  }, [loadSettings]);
 
   const handleComplete = async () => {
     const trimmedName = nameInput.trim();
@@ -53,10 +38,6 @@ export default function CompleteProfileCustomer({ route, navigation }) {
       Alert.alert(t('common.appName'), t('auth.errors.validName'));
       return;
     }
-    if (!cityInput) {
-      Alert.alert(t('common.appName'), t('auth.errors.selectCity'));
-      return;
-    }
 
     setLoading(true);
     try {
@@ -65,7 +46,6 @@ export default function CompleteProfileCustomer({ route, navigation }) {
         phone,
         email,
         role: 'customer',
-        city: cityInput,
       });
       // RootNavigation handles the rest
     } catch (e) {
@@ -74,19 +54,6 @@ export default function CompleteProfileCustomer({ route, navigation }) {
       setLoading(false);
     }
   };
-
-  if (dataLoading) {
-    return (
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView style={styles.container} contentContainerStyle={styles.inner}>
-          <AuthLogo size="sm" />
-          <Card style={styles.card}>
-            <LoadingState fullScreen={false} message={t('auth.loadingCities')} />
-          </Card>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    );
-  }
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
@@ -113,29 +80,6 @@ export default function CompleteProfileCustomer({ route, navigation }) {
             />
           </View>
 
-          <Text variant="label" style={styles.label}>{t('auth.cityLabel')}</Text>
-          {citiesError ? (
-            <ErrorState fullScreen={false} message={t('auth.citiesLoadFailed')} onRetry={loadSettings} />
-          ) : enabledCities.length === 0 ? (
-            <View style={styles.emptyState}>
-              <Text variant="body" color="secondary" style={{ textAlign: 'center' }}>
-                {t('auth.noCitiesAvailable')}
-              </Text>
-            </View>
-          ) : (
-            <View style={styles.cityGrid}>
-              {enabledCities.map(c => (
-                <OptionCard
-                  key={c}
-                  layout="chip"
-                  label={c}
-                  selected={cityInput === c}
-                  onPress={() => setCityInput(c)}
-                />
-              ))}
-            </View>
-          )}
-
           <View style={styles.privacyNote}>
             <Icon name="lock" size="sm" color={colors.semantic.successDark} style={styles.privacyIcon} />
             <Text variant="caption" style={{ flex: 1, color: colors.semantic.successDark, lineHeight: 18 }}>
@@ -145,7 +89,7 @@ export default function CompleteProfileCustomer({ route, navigation }) {
 
           <Button
             onPress={handleComplete}
-            disabled={!nameInput.trim() || !cityInput || loading}
+            disabled={!nameInput.trim() || loading}
             loading={loading}
             style={styles.submitBtn}
           >
@@ -173,8 +117,6 @@ const styles = StyleSheet.create({
   input: {
     flex: 1, padding: spacing.lg, fontSize: 15, color: colors.text.primary, backgroundColor: 'transparent',
   },
-  cityGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.lg },
-  emptyState: { paddingVertical: spacing.xxxl, alignItems: 'center' },
   privacyNote: {
     flexDirection: 'row', gap: spacing.sm, backgroundColor: colors.semantic.successLight, borderRadius: radii.md,
     padding: spacing.md, marginBottom: spacing.xl, borderWidth: 1, borderColor: colors.semantic.success + '55',
