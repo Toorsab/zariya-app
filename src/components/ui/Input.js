@@ -6,31 +6,55 @@ import { colors, spacing, radii, controlHeights } from '../../theme/tokens';
 // Usage:
 //   <Input label="Phone Number" value={phone} onChangeText={setPhone}
 //          keyboardType="phone-pad" error={phoneError} />
+//   <Input variant="dark" ... />   — for use directly on a dark screen
+//                                    background (auth screens)
 //
 // Directly addresses a Phase-1 finding: LoginScreen/RegisterScreen only
 // surface validation errors via Alert.alert popups, with zero inline
 // field-level error state. This component makes inline errors the default
 // so screens don't have to reach for Alert for simple validation.
+const VARIANTS = {
+  light: {
+    bg: colors.surface.card,
+    border: colors.surface.border,
+    text: colors.text.primary,
+    placeholder: colors.text.muted,
+    labelColor: 'primary',
+    helperColor: 'secondary',
+  },
+  dark: {
+    bg: 'rgba(255,255,255,0.06)',
+    border: 'rgba(255,255,255,0.14)',
+    text: colors.text.inverse,
+    placeholder: 'rgba(255,255,255,0.38)',
+    labelColor: 'inverse',
+    helperColor: 'invertedSecondary',
+  },
+};
+
 export default function Input({
   label,
   error,
   helperText,
   style,
+  variant = 'light',
   ...textInputProps
 }) {
   const [focused, setFocused] = useState(false);
+  const v = VARIANTS[variant] || VARIANTS.light;
 
   return (
     <View style={styles.wrap}>
-      {label ? <Text variant="label" style={styles.label}>{label}</Text> : null}
+      {label ? <Text variant="label" color={v.labelColor} style={styles.label}>{label}</Text> : null}
       <TextInput
         style={[
           styles.input,
+          { backgroundColor: v.bg, borderColor: v.border, color: v.text },
           focused && styles.inputFocused,
           error && styles.inputError,
           style,
         ]}
-        placeholderTextColor={colors.text.muted}
+        placeholderTextColor={v.placeholder}
         onFocus={(e) => { setFocused(true); textInputProps.onFocus?.(e); }}
         onBlur={(e) => { setFocused(false); textInputProps.onBlur?.(e); }}
         {...textInputProps}
@@ -38,7 +62,7 @@ export default function Input({
       {error ? (
         <Text variant="caption" color="primary" style={styles.errorText}>{error}</Text>
       ) : helperText ? (
-        <Text variant="caption" color="secondary" style={styles.helperText}>{helperText}</Text>
+        <Text variant="caption" color={v.helperColor} style={styles.helperText}>{helperText}</Text>
       ) : null}
     </View>
   );
@@ -49,13 +73,10 @@ const styles = StyleSheet.create({
   label: { marginBottom: spacing.xs },
   input: {
     borderWidth: 1.5,
-    borderColor: colors.surface.border,
     borderRadius: radii.md,
     height: controlHeights.md, // matches Button's md height so forms line up
     paddingHorizontal: spacing.lg,
     fontSize: 15,
-    color: colors.text.primary,
-    backgroundColor: colors.surface.card,
   },
   inputFocused: { borderColor: colors.brand.default },
   inputError: { borderColor: colors.semantic.danger },
