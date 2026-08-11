@@ -4,7 +4,8 @@ import {
   KeyboardAvoidingView, Platform, ScrollView
 } from 'react-native';
 import { fetchPlatformSettings, getEnabledCities } from '../../lib/settings';
-import { Text, Card, Button, LoadingState, ErrorState, OptionCard } from '../../components/ui';
+import { Text, Card, Button, LoadingState, ErrorState } from '../../components/ui';
+import OptionCard from '../../components/auth/OptionCard';
 import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';

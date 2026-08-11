@@ -15,7 +15,6 @@ import { useScreenTracking } from '../../hooks/useScreenTracking';
 import ProfileHero from '../../components/worker/ProfileHero';
 import ProfileVerificationRow from '../../components/worker/ProfileVerificationRow';
 import ProfileInfoCard from '../../components/worker/ProfileInfoCard';
-import WorkingHoursCard from '../../components/worker/WorkingHoursCard';
 import ReviewsCard from '../../components/worker/ReviewsCard';
 import SecurityCard from '../../components/worker/SecurityCard';
 import SupportCard from '../../components/worker/SupportCard';
@@ -44,12 +43,10 @@ export default function WorkerProfileScreen({ navigation, route }) {
   const [courses, setCourses]   = useState([]);
   const [bio, setBio]           = useState('');
   const [experience, setExperience] = useState('');
-  const [workingHours, setWorkingHours] = useState({ morning: true, afternoon: true, evening: false });
   const [profileDataError, setProfileDataError] = useState(null);
 
   // UI state
   const [photoUploading, setPhotoUploading] = useState(false);
-  const [togglingHours, setTogglingHours]   = useState(false);
   const [reviews, setReviews]               = useState([]);
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [reviewsError, setReviewsError]     = useState(false);
@@ -87,7 +84,7 @@ export default function WorkerProfileScreen({ navigation, route }) {
   const loadProfileData = useCallback(async () => {
     const { data, error } = await supabase
       .from('profiles')
-      .select('bio, experience, skills, courses, working_hours')
+      .select('bio, experience, skills, courses')
       .eq('id', profile.id)
       .single();
     if (!isMountedRef.current) return;
@@ -104,7 +101,6 @@ export default function WorkerProfileScreen({ navigation, route }) {
       setCourses(data.courses || []);
       setBio(data.bio || '');
       setExperience(data.experience || '');
-      setWorkingHours(data.working_hours || { morning: true, afternoon: true, evening: false });
     }
   }, [profile.id]);
 
@@ -274,23 +270,6 @@ export default function WorkerProfileScreen({ navigation, route }) {
     }
   };
 
-  // ── Working Hours ─────────────────────────────────────────────────────────
-  const toggleWorkingHour = async (key) => {
-    const previousHours = workingHours;
-    const newVal = { ...workingHours, [key]: !workingHours[key] };
-    setWorkingHours(newVal);
-    setTogglingHours(true);
-    const { error } = await supabase
-      .from('profiles')
-      .update({ working_hours: newVal })
-      .eq('id', profile.id);
-    setTogglingHours(false);
-    if (error) {
-      setWorkingHours(previousHours);
-      handleSupabaseError(error, 'Working hours save karte waqt');
-    }
-  };
-
   // ── Profile Photo ─────────────────────────────────────────────────────────
   const changeProfilePhoto = () => {
     Alert.alert('Profile Photo', 'Photo kaise lagayen?', [
@@ -393,12 +372,6 @@ export default function WorkerProfileScreen({ navigation, route }) {
             experience={experience}
           />
         )}
-
-        <WorkingHoursCard
-          workingHours={workingHours}
-          togglingHours={togglingHours}
-          onToggle={toggleWorkingHour}
-        />
 
         <View onLayout={(e) => { reviewsYRef.current = e.nativeEvent.layout.y; }}>
           <ReviewsCard

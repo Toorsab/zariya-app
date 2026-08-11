@@ -3,7 +3,8 @@ import {
   View, StyleSheet, Alert,
   KeyboardAvoidingView, Platform, ScrollView
 } from 'react-native';
-import { Text, Card, Button, OptionCard } from '../../components/ui';
+import { Text, Card, Button } from '../../components/ui';
+import OptionCard from '../../components/auth/OptionCard';
 import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';

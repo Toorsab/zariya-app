@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View, StyleSheet, TouchableOpacity, Animated, Easing } from 'react-native';
-import ReanimatedView, { useAnimatedStyle } from 'react-native-reanimated';
+import ReanimatedAnimated, { useAnimatedStyle } from 'react-native-reanimated';
 import { Text, Icon } from './ui';
 import { colors, spacing, radii, motion } from '../theme/tokens';
 
@@ -76,7 +76,7 @@ export default function PhoneReminderSheet({ visible, onPress, onDismiss, bottom
   // Keep mounted through the exit animation so it doesn't just vanish —
   // but skip touches entirely once fully hidden.
   return (
-    <ReanimatedView
+    <ReanimatedAnimated.View
       style={[
         styles.wrap,
         animatedBottomOffset ? animatedWrapStyle : { bottom: bottomOffset },
@@ -109,7 +109,7 @@ export default function PhoneReminderSheet({ visible, onPress, onDismiss, bottom
           <Icon name="x" size="sm" color="muted" />
         </TouchableOpacity>
       </Animated.View>
-    </ReanimatedView>
+    </ReanimatedAnimated.View>
   );
 }
 

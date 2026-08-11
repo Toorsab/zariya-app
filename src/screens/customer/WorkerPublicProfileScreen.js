@@ -34,7 +34,7 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
       // Fetch full profile
       const { data: profileData, error: profErr } = await supabase
         .from('profiles')
-        .select('id, name, service_type, is_verified, is_available, avg_rating, bio, skills, courses, working_hours, city, created_at, profile_photo_url')
+        .select('id, name, service_type, is_verified, is_available, avg_rating, bio, skills, courses, city, created_at, profile_photo_url')
         .eq('id', initialWorker.id)
         .single();
       if (!profErr && profileData) setWorker(profileData);
@@ -176,38 +176,6 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
               </Card>
             </View>
 
-            {/* Working Hours */}
-            {worker?.working_hours && (
-              <View style={styles.section}>
-                <Text variant="label" style={styles.sectionLabel}>Kaam ke Gante</Text>
-                <Card style={styles.infoCard}>
-                  {[
-                    { key: 'morning',   icon: 'sunrise', label: 'Subah',   hours: '8am–12pm'  },
-                    { key: 'afternoon', icon: 'sun',     label: 'Dopahar', hours: '12pm–5pm'  },
-                    { key: 'evening',   icon: 'moon',    label: 'Shaam',   hours: '5pm–9pm'   },
-                  ].map((slot, i, arr) => (
-                    <View key={slot.key}>
-                      <View style={styles.hoursRow}>
-                        <Icon name={slot.icon} size="sm" color="muted" style={styles.hoursIcon} />
-                        <View style={{ flex: 1 }}>
-                          <Text variant="bodyStrong">{slot.label}</Text>
-                          <Text variant="caption" color="muted">{slot.hours}</Text>
-                        </View>
-                        <View style={[
-                          styles.availDot2,
-                          { backgroundColor: worker.working_hours[slot.key] ? colors.semantic.success : colors.surface.border }
-                        ]} />
-                        <Text variant="caption" style={{ fontWeight: '600', color: worker.working_hours[slot.key] ? colors.semantic.success : colors.text.muted }}>
-                          {worker.working_hours[slot.key] ? 'Available' : 'Nahi'}
-                        </Text>
-                      </View>
-                      {i < arr.length - 1 && <View style={styles.divider} />}
-                    </View>
-                  ))}
-                </Card>
-              </View>
-            )}
-
             {/* Bio */}
             {!!worker?.bio && (
               <View style={styles.section}>
@@ -302,9 +270,6 @@ const styles = StyleSheet.create({
   infoCard: { padding: 0, overflow: 'hidden' },
   infoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: spacing.md },
   divider: { height: 1, backgroundColor: colors.surface.border, marginHorizontal: spacing.md },
-  hoursRow: { flexDirection: 'row', alignItems: 'center', padding: spacing.md, gap: spacing.md },
-  hoursIcon: { width: 26 },
-  availDot2: { width: 8, height: 8, borderRadius: 4 },
   bioCard: {},
   skillsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   skillChip: { borderRadius: radii.pill, borderWidth: 1.5, paddingHorizontal: spacing.md, paddingVertical: 5 },
