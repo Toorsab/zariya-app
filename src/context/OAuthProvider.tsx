@@ -1,4 +1,4 @@
-// OAuthProvider — Google & Facebook OAuth
+// OAuthProvider — Google OAuth
 import React, { createContext, useContext, useCallback, useRef, useEffect, useMemo } from 'react';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '../lib/supabase';
@@ -15,15 +15,13 @@ const OAuthContext = createContext<OAuthAPI | null>(null);
 export const OAuthProvider = ({ children }: { children: React.ReactNode }) => {
   const { completeOAuthProfile } = useProfile();
 
-  const _signInWithOAuthProvider = useCallback(async (provider: 'google' | 'facebook'): Promise<OAuthResult> => {
+  const _signInWithOAuthProvider = useCallback(async (provider: 'google'): Promise<OAuthResult> => {
     try {
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
           redirectTo: OAUTH_REDIRECT_URI,
-          queryParams: provider === 'google'
-            ? { access_type: 'offline', prompt: 'consent' }
-            : undefined,
+          queryParams: { access_type: 'offline', prompt: 'consent' },
           skipBrowserRedirect: true,
         },
       });
@@ -54,7 +52,7 @@ export const OAuthProvider = ({ children }: { children: React.ReactNode }) => {
         await new Promise<void>(resolve => setTimeout(resolve, 1500));
         const { data: retryData } = await supabase.auth.getSession();
         authUser = retryData?.session?.user;
-        if (!authUser) throw new Error(`${provider === 'google' ? 'Google' : 'Facebook'} login ke baad session nahi mili`);
+        if (!authUser) throw new Error('Google login ke baad session nahi mili');
       }
 
       return await handleOAuthUser(authUser, provider);
@@ -64,7 +62,7 @@ export const OAuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [completeOAuthProfile]);
 
-  const handleOAuthUser = useCallback(async (authUser: { id: string; email?: string; user_metadata?: { full_name?: string; name?: string } }, provider: 'google' | 'facebook'): Promise<OAuthResult> => {
+  const handleOAuthUser = useCallback(async (authUser: { id: string; email?: string; user_metadata?: { full_name?: string; name?: string } }, provider: 'google'): Promise<OAuthResult> => {
     const { data: existingProfile } = await supabase
       .from('profiles')
       .select('id, role')
@@ -95,12 +93,10 @@ export const OAuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   const signInWithGoogle = useCallback(() => _signInWithOAuthProvider('google'), [_signInWithOAuthProvider]);
-  const signInWithFacebook = useCallback(() => _signInWithOAuthProvider('facebook'), [_signInWithOAuthProvider]);
 
   const value = useMemo(() => ({
     signInWithGoogle,
-    signInWithFacebook,
-  }), [signInWithGoogle, signInWithFacebook]);
+  }), [signInWithGoogle]);
 
   return (
     <OAuthContext.Provider value={value}>

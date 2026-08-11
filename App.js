@@ -117,7 +117,6 @@ import ServiceSelectionScreen from './src/screens/auth/ServiceSelectionScreen';
 import NameScreen from './src/screens/auth/NameScreen';
 import AgeScreen from './src/screens/auth/AgeScreen';
 import CitySelectionScreen from './src/screens/auth/CitySelectionScreen';
-import CnicScreen from './src/screens/auth/CnicScreen';
 import CompleteProfileCustomer from './src/screens/auth/CompleteProfileCustomer';
 import CustomerHomeScreen from './src/screens/customer/CustomerHomeScreen';
 import CustomerBookingsScreen from './src/screens/customer/CustomerBookingsScreen';
@@ -280,7 +279,6 @@ function AuthStack() {
       <Stack.Screen name="NameScreen" component={NameScreen} options={{ title: 'Name' }} />
       <Stack.Screen name="AgeScreen" component={AgeScreen} options={{ title: 'Age' }} />
       <Stack.Screen name="CitySelection" component={CitySelectionScreen} options={{ title: 'City' }} />
-      <Stack.Screen name="CnicScreen" component={CnicScreen} options={{ title: 'CNIC' }} />
       <Stack.Screen name="CompleteProfileCustomer" component={CompleteProfileCustomer} options={{ title: 'Complete Profile' }} />
       <Stack.Screen name="CompleteProfile" component={SafeCompleteProfileScreen} options={{ title: 'Complete Profile' }} />
       <Stack.Screen name="VerifyOtp" component={SafeVerifyOtpScreen} options={{ title: 'Verify OTP' }} />
@@ -306,7 +304,7 @@ function RootNavigation() {
 
   // BUG FIX: this previously checked `!user` here, so as soon as a brand
   // new signup got a Supabase Auth session (right after OTP verify or a
-  // Google/Facebook login) — but BEFORE their profiles row existed —
+  // Google login) — but BEFORE their profiles row existed —
   // `user` was already truthy and AuthStack got swapped out for the
   // post-signup screens, making the RoleSelection → CitySelection →
   // CnicScreen signup wizard (which lives inside AuthStack) completely

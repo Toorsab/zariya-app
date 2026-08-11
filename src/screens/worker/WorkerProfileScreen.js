@@ -187,7 +187,7 @@ export default function WorkerProfileScreen({ navigation, route }) {
     // Phone is OPTIONAL — same reasoning as CustomerProfileScreen.js: only
     // validate format if the worker actually typed something, otherwise
     // bio/skills/courses edits would be blocked just because phone is
-    // empty (always true right after Google/Facebook signup).
+    // empty (always true right after Google signup).
     if (trimmedPhone && !/^03\d{9}$/.test(trimmedPhone)) {
       setPhoneError('Phone 03 se shuru aur 11 digits ka ho');
       return;
@@ -228,7 +228,7 @@ export default function WorkerProfileScreen({ navigation, route }) {
   // same pattern already used on the customer side — but keyed off phone
   // rather than email: workers log in via phone+password (LoginScreen is
   // phone-only), and a real chunk of worker profiles have no email at all
-  // (Google/Facebook-only workers who never added a phone are the
+  // (Google-only workers who never added a phone are the
   // exception, so email is the fallback for those, not the primary path).
   const changePassword = async () => {
     if (!oldPass || !newPass || !newPass2) { Alert.alert('Error', 'Sab fields bharen'); return; }

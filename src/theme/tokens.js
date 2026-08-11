@@ -18,7 +18,6 @@ export const colors = {
     dark: '#D4851A',      // pressed/active state (was raw #D4851A)
     light: '#FEF3DC',     // tint background behind badges/highlights
     whatsapp: '#25D366',  // WhatsApp support CTAs — locked to their brand green, not app-themeable
-    facebook: '#1877F2',  // "Continue with Facebook" — locked to their brand blue
   },
 
   // Text — dark-navy scale, not pure black (matches existing app tone)

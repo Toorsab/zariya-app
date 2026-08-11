@@ -20,7 +20,7 @@ export interface Profile {
   verification_status: 'not_started' | 'pending' | 'approved' | 'rejected';
   auto_assign_enabled: boolean;
   show_phone: boolean;
-  auth_provider: 'phone' | 'email' | 'google' | 'facebook';
+  auth_provider: 'phone' | 'email' | 'google';
   push_token: string | null;
   working_hours: {
     morning: boolean;
@@ -55,7 +55,7 @@ export interface ProfileData {
   cnicBackUrl?: string;
   selfieUrl?: string;
   // Set when this profile is being created via the worker wizard after an
-  // OAuth (Google/Facebook) sign-in, so createProfileStep records the real
+  // OAuth (Google) sign-in, so createProfileStep records the real
   // provider instead of always defaulting to 'phone'.
   provider?: string;
 }
@@ -63,10 +63,10 @@ export interface ProfileData {
 export interface CompleteOAuthProfileData {
   name: string;
   email: string;
-  city: string;
+  city?: string;
   role: 'customer' | 'worker';
   serviceType?: string;
-  provider: 'google' | 'facebook' | 'email';
+  provider: 'google' | 'email';
 }
 
 // OTP Result types
@@ -130,7 +130,6 @@ export interface ProfileAPI {
 
 export interface OAuthAPI {
   signInWithGoogle: () => Promise<OAuthResult>;
-  signInWithFacebook: () => Promise<OAuthResult>;
 }
 
 // Legacy combined API (for backward compatibility during migration)
@@ -138,7 +137,6 @@ export interface AuthContextValue extends CoreAuthAPI {
   signUp: (email: string, password: string, name: string, phone: string, role: 'customer' | 'worker', serviceType: string | undefined, city: string | undefined) => Promise<any>;
   signInWithPhone: (phone: string, password: string) => Promise<any>;
   signInWithGoogle: () => Promise<OAuthResult>;
-  signInWithFacebook: () => Promise<OAuthResult>;
   sendEmailOtp: (email: string) => Promise<string>;
   verifyEmailOtp: (email: string, token: string) => Promise<EmailOtpResult>;
   signUpWithEmail: (email: string, password: string, name: string, role: 'customer' | 'worker', serviceType: string | undefined, city: string | undefined) => Promise<SignUpResult>;

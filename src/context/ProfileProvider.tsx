@@ -29,7 +29,7 @@ export const ProfileProvider = ({ children }: { children: React.ReactNode }) => 
       auto_assign_enabled: false,
       show_phone: !!profileData.phone,
       // Defaults to 'phone' for the original phone-signup wizard; workers
-      // who reach this same wizard after Google/Facebook OAuth (see
+      // who reach this same wizard after Google OAuth (see
       // CompleteProfileScreen) pass their real provider through instead.
       auth_provider: profileData.provider || 'phone',
     });
@@ -53,7 +53,7 @@ export const ProfileProvider = ({ children }: { children: React.ReactNode }) => 
       service_type: data.role === 'worker' ? data.serviceType : null,
       is_available: false,
       is_verified: false,
-      city: data.city,
+      city: data.city || null,
       auto_assign_enabled: false,
       show_phone: false,
       auth_provider: data.provider,

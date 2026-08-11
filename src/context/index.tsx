@@ -57,7 +57,6 @@ const LegacyAuthProvider = ({ children }: { children: ReactNode }) => {
     signUp,
     signInWithPhone,
     signInWithGoogle: oauth.signInWithGoogle,
-    signInWithFacebook: oauth.signInWithFacebook,
     sendEmailOtp: phone.sendEmailOtp,
     verifyEmailOtp: phone.verifyEmailOtp,
     signUpWithEmail: phone.signUpWithEmail,
@@ -89,7 +88,6 @@ const LegacyAuthProvider = ({ children }: { children: ReactNode }) => {
     profile.updateProfileStep,
     profile.completeOAuthProfile,
     oauth.signInWithGoogle,
-    oauth.signInWithFacebook,
   ]);
 
   return (

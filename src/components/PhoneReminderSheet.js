@@ -5,7 +5,7 @@ import { Text, Icon } from './ui';
 import { colors, spacing, radii, motion } from '../theme/tokens';
 
 // PhoneReminderSheet — slide-up nudge shown when profile.phone is missing
-// (always true right after a Google/Facebook/Email-OTP signup, since those
+// (always true right after a Google/Email-OTP signup, since those
 // flows never collect a phone number — see completeOAuthProfile() in
 // ProfileProvider.tsx).
 //

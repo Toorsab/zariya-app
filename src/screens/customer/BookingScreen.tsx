@@ -77,7 +77,17 @@ export default function BookingScreen({ route, navigation }: any) {
   const [address, setAddress] = useState('');
   const [addressCoords, setAddressCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locatingAddress, setLocatingAddress] = useState(false);
+  // Set while we're forward-geocoding a manually-typed address in the
+  // background, so AddressStep can show a small "finding this on the
+  // map..." indicator instead of leaving the customer guessing whether
+  // typing an address (vs using GPS) actually captured a real location.
+  const [geocodingAddress, setGeocodingAddress] = useState(false);
   const autoLocateAttempted = useRef(false);
+  // Skips the manual-geocode effect right after useCurrentLocation()
+  // already set precise GPS coordinates for the same address text —
+  // avoids an unnecessary duplicate geocode call.
+  const skipNextGeocode = useRef(false);
+  const geocodeDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [loading, setLoading] = useState(false);
   const [bookingDone, setBookingDone] = useState(false);
   const [minJobValue, setMinJobValue] = useState(0);
@@ -135,8 +145,8 @@ export default function BookingScreen({ route, navigation }: any) {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
         Alert.alert(
-          'Location Permission Nahi Mili',
-          'Address khud select karne ke liye location permission allow karein, ya neeche manually likhein.'
+          'Location Permission Needed',
+          'Allow location access to auto-fill your address, or type it in below.'
         );
         return;
       }
@@ -152,7 +162,7 @@ export default function BookingScreen({ route, navigation }: any) {
 
       const place = results?.[0];
       if (!place) {
-        Alert.alert('Address Nahi Mila', 'GPS se address nahi mil saka. Manually likhein.');
+        Alert.alert("Couldn't Find Address", "We couldn't get your address from GPS. Please type it in below.");
         return;
       }
 
@@ -166,6 +176,7 @@ export default function BookingScreen({ route, navigation }: any) {
       const humanAddress = uniqueParts.join(', ');
 
       if (humanAddress) {
+        skipNextGeocode.current = true;
         setAddress(humanAddress);
         setAddressCoords({
           lat: position.coords.latitude,
@@ -178,8 +189,8 @@ export default function BookingScreen({ route, navigation }: any) {
         'BookingScreen: useCurrentLocation'
       );
       Alert.alert(
-        'Location Nahi Mili',
-        'GPS on hai check karein, ya address neeche manually likhein.'
+        "Couldn't Get Location",
+        'Make sure GPS is turned on, or type your address in below.'
       );
     } finally {
       setLocatingAddress(false);
@@ -193,21 +204,64 @@ export default function BookingScreen({ route, navigation }: any) {
     }
   }, [step]);
 
+  // Manually-typed addresses used to save with no lat/lng at all — the
+  // worker only ever got the current-location path pinned on the map, so
+  // a typed address left them with nothing to navigate by. This mirrors
+  // "Use My Current Location" for free-typed text: after the customer
+  // pauses typing, forward-geocode what they wrote (same on-device
+  // geocoder expo-location already uses for reverse-geocoding above) so
+  // the booking still carries real coordinates for the worker's map.
+  useEffect(() => {
+    if (skipNextGeocode.current) { skipNextGeocode.current = false; return; }
+    if (geocodeDebounceRef.current) clearTimeout(geocodeDebounceRef.current);
+    const trimmed = address.trim();
+    if (trimmed.length < 8) { setAddressCoords(null); return; }
+
+    geocodeDebounceRef.current = setTimeout(async () => {
+      setGeocodingAddress(true);
+      try {
+        const results = await Location.geocodeAsync(trimmed);
+        const hit = results?.[0];
+        if (hit) {
+          setAddressCoords({ lat: hit.latitude, lng: hit.longitude });
+        } else {
+          setAddressCoords(null);
+        }
+      } catch (err) {
+        // Best-effort only — a typed address without a coordinate match
+        // still saves fine below, it just won't have a map pin for the
+        // worker. Never block typing on this.
+        logSupabaseError(
+          { message: (err as Error)?.message || 'Forward geocode failed' },
+          'BookingScreen: manual address geocode'
+        );
+        setAddressCoords(null);
+      } finally {
+        setGeocodingAddress(false);
+      }
+    }, 800);
+
+    return () => {
+      if (geocodeDebounceRef.current) clearTimeout(geocodeDebounceRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [address]);
+
   const confirmBooking = async () => {
-    if (!address.trim()) { Alert.alert('Error', 'Address likhna zaroori hai'); return; }
-    if (address.trim().length < 8) { Alert.alert('Error', 'Address thora tafseel se likhein'); return; }
-    if (selectedServices.length === 0) { Alert.alert('Error', 'Koi service select nahi ki'); return; }
+    if (!address.trim()) { Alert.alert('Error', 'Please enter an address'); return; }
+    if (address.trim().length < 8) { Alert.alert('Error', 'Please enter a more detailed address'); return; }
+    if (selectedServices.length === 0) { Alert.alert('Error', 'Please select at least one service'); return; }
 
     if (minJobValue > 0 && totalPrice < minJobValue) {
       Alert.alert(
-        'Price Kam Hai',
-        `Is booking ki minimum price Rs. ${minJobValue} honi chahiye. Koi aur kaam add karein.`
+        'Amount Too Low',
+        `This booking must be at least Rs. ${minJobValue}. Please add another service.`
       );
       return;
     }
 
     if (!profile) {
-      Alert.alert('Error', 'Profile load nahi hua. Dobara koshish karein.');
+      Alert.alert('Error', "Couldn't load your profile. Please try again.");
       return;
     }
     if (!profile.city) {
@@ -219,11 +273,11 @@ export default function BookingScreen({ route, navigation }: any) {
       // creation here rather than let that fail-open path fire silently;
       // the customer needs to set their city first (home screen prompt).
       Alert.alert(
-        'Shehar select karein',
-        'Booking se pehle apna shehar select karna zaroori hai, taake sahi shehar ke karigar aap tak pohanch sakein.',
+        'Select Your City',
+        'Please select your city before booking, so we can match you with workers nearby.',
         [
           { text: 'Cancel', style: 'cancel' },
-          { text: 'Shehar Select Karein', onPress: () => navigation.navigate('Home') },
+          { text: 'Select City', onPress: () => navigation.navigate('Home') },
         ]
       );
       return;
@@ -350,6 +404,8 @@ export default function BookingScreen({ route, navigation }: any) {
               onUseCurrentLocation={useCurrentLocation}
               address={address}
               onChangeAddress={(text: string) => { setAddress(text); setAddressCoords(null); }}
+              geocodingAddress={geocodingAddress}
+              addressCoords={addressCoords}
               onNext={() => address.trim() && setStep(3)}
             />
           )}

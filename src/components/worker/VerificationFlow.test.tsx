@@ -117,7 +117,6 @@ vi.mock('../../context', () => ({
   }),
   useOAuth: () => ({
     signInWithGoogle: vi.fn(),
-    signInWithFacebook: vi.fn(),
   }),
 }));
 

@@ -6,8 +6,7 @@ import {
 } from 'react-native';
 import { useAuth } from '../../context';
 import { handleSupabaseError } from '../../utils/errors';
-import { fetchPlatformSettings, getEnabledCities } from '../../lib/settings';
-import { Text, Card, Button, LoadingState, Icon } from '../../components/ui';
+import { Text, Card, Button, Icon } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
 import OptionCard from '../../components/auth/OptionCard';
 import OfflineBanner from '../../components/OfflineBanner';
@@ -16,21 +15,24 @@ import { useTranslation } from '../../i18n';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 // ─── CompleteProfileScreen ────────────────────────────────────────────────
-// Shown after a BRAND NEW sign-in via Google, Facebook, or Email OTP (no
+// Shown after a BRAND NEW sign-in via Google or Email OTP (no
 // existing profile row). Replaces the old GooglePhoneScreen, which only
 // ever created customer profiles. Handles both roles, but not the same way:
-//   - Customer → name + city right here, done (short path, unchanged).
+//   - Customer → name only, right here, done (short path, unchanged).
+//     City is NOT collected in the wizard — same deferred-city pattern as
+//     the worker flow (see AgeScreen.js / RoleSelectionScreen.js). It's
+//     collected post-signup via CustomerCityPrompt on CustomerHomeScreen
+//     instead of blocking the wizard.
 //   - Worker   → as soon as "Worker" is picked we hand off to the SAME
 //                long wizard phone-signup workers go through —
-//                ServiceSelection → Name → Age → CitySelection → Cnic —
+//                ServiceSelection → Name → Age → Cnic —
 //                instead of the old condensed inline fields. This means
-//                OAuth workers now also get asked their age and get the
-//                CNIC/selfie step during signup itself (previously that
-//                only happened later, optionally, via the separate
-//                post-signup VerificationScreen). `provider` is threaded
-//                through those params so the final createProfileStep call
-//                still records 'google'/'facebook' correctly instead of
-//                defaulting to 'phone'.
+//                OAuth workers now also get asked their age during signup
+//                itself (previously that only happened later, optionally,
+//                via the separate post-signup VerificationScreen).
+//                `provider` is threaded through those params so the final
+//                createProfileStep call still records 'google' correctly
+//                instead of defaulting to 'phone'.
 // Phone stays null / show_phone false for all of these — no phone on file.
 // ─────────────────────────────────────────────────────────────────────────
 export default function CompleteProfileScreen({ route, navigation }) {
@@ -41,22 +43,7 @@ export default function CompleteProfileScreen({ route, navigation }) {
 
   const [role, setRole] = useState(null); // null until chosen
   const [name, setName] = useState(prefillName || '');
-  const [city, setCity] = useState('');
-  const [enabledCities, setEnabledCities] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [dataLoading, setDataLoading] = useState(true);
-
-  React.useEffect(() => {
-    fetchPlatformSettings()
-      .then((s) => {
-        setEnabledCities(getEnabledCities(s));
-        setDataLoading(false);
-      })
-      .catch(() => {
-        setEnabledCities(['Karachi', 'Lahore', 'Islamabad / Rawalpindi']);
-        setDataLoading(false);
-      });
-  }, []);
 
   const handleRoleSelect = (selectedRole) => {
     if (selectedRole === 'worker') {
@@ -70,17 +57,16 @@ export default function CompleteProfileScreen({ route, navigation }) {
     setRole(selectedRole);
   };
 
-  const canSubmit = name.trim() && city;
+  const canSubmit = name.trim();
 
   const handleComplete = async () => {
     if (!name.trim()) { Alert.alert(t('common.appName'), t('auth.errors.enterName')); return; }
     if (name.trim().length < 2) { Alert.alert(t('common.appName'), t('auth.errors.validName')); return; }
-    if (!city) { Alert.alert(t('common.appName'), t('auth.errors.selectCity')); return; }
 
     setLoading(true);
     try {
       await completeOAuthProfile(userId, {
-        name: name.trim(), email, city, role: 'customer', provider,
+        name: name.trim(), email, role: 'customer', provider,
       });
       // Navigation automatically handle hoga RootNavigation mein
     } catch (e) {
@@ -139,26 +125,10 @@ export default function CompleteProfileScreen({ route, navigation }) {
             placeholderTextColor={colors.text.muted}
           />
 
-          <Text variant="label" style={styles.label}>{t('auth.cityLabel')}</Text>
-          {dataLoading ? (
-            <LoadingState fullScreen={false} />
-          ) : (
-            <View style={styles.cityGrid}>
-              {enabledCities.map(c => (
-                <OptionCard
-                  key={c}
-                  layout="chip"
-                  label={c}
-                  selected={city === c}
-                  onPress={() => setCity(c)}
-                />
-              ))}
-            </View>
-          )}
-
           {/* role is always 'customer' by the time this branch renders —
               picking 'worker' above navigates straight into the long
-              wizard (ServiceSelection etc.) and never sets local `role`. */}
+              wizard (ServiceSelection etc.) and never sets local `role`.
+              City is intentionally not asked here — see file header. */}
           <View style={styles.privacyNote}>
             <Icon name="lock" size="sm" color={colors.semantic.successDark} style={styles.privacyIcon} />
             <Text variant="caption" style={{ flex: 1, color: colors.semantic.successDark, lineHeight: 18 }}>
@@ -197,7 +167,6 @@ const styles = StyleSheet.create({
     fontSize: 15, color: colors.text.primary, marginBottom: spacing.lg,
     borderWidth: 1, borderColor: colors.surface.border,
   },
-  cityGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.lg },
   privacyNote: {
     flexDirection: 'row', gap: spacing.sm, backgroundColor: colors.semantic.successLight, borderRadius: radii.md,
     padding: spacing.md, marginBottom: spacing.xl, borderWidth: 1, borderColor: colors.semantic.success + '55',

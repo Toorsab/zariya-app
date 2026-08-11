@@ -5,7 +5,7 @@
 // PROFILES (workers & customers)
 // ============================================================
 export type UserRole = 'customer' | 'worker' | 'admin';
-export type AuthProviderType = 'phone' | 'email' | 'google' | 'facebook';
+export type AuthProviderType = 'phone' | 'email' | 'google';
 export type VerificationStatus = 'not_started' | 'pending' | 'approved' | 'rejected';
 
 export interface WorkingHours {
@@ -244,9 +244,8 @@ export interface AuthStackParams {
   NameScreen: { userId: string; phone: string | null; email: string; serviceType: string; isNewUser: boolean };
   AgeScreen: { userId: string; phone: string | null; email: string; serviceType: string; name: string; isNewUser: boolean };
   CitySelection: { userId: string; phone: string | null; email: string; serviceType: string; name: string; age: number; isNewUser: boolean; role?: 'customer' | 'worker' };
-  CnicScreen: { userId: string; phone: string | null; email: string; serviceType: string; name: string; age: number; city: string; isNewUser: boolean };
   CompleteProfileCustomer: { userId: string; phone: string | null; email: string; name: string; city: string; isNewUser: boolean };
-  CompleteProfile: { userId: string; name: string; email: string; city: string; role: 'customer' | 'worker'; serviceType?: string; provider: 'google' | 'facebook' | 'email' };
+  CompleteProfile: { userId: string; name: string; email: string; city?: string; role: 'customer' | 'worker'; serviceType?: string; provider: 'google' | 'email' };
   VerifyOtp: { email: string; flow: 'signup' | 'login' };
 }
 

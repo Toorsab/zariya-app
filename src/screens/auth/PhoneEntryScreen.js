@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   View, TouchableOpacity,
-  StyleSheet, Alert, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Animated,
+  StyleSheet, Alert, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Animated, Linking,
 } from 'react-native';
 import { useAuth } from '../../context';
 import { getUserFriendlyMessage } from '../../utils/errors';
@@ -11,6 +11,7 @@ import GoogleIcon from '../../components/auth/GoogleIcon';
 import PasswordField from '../../components/auth/PasswordField';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii, motion } from '../../theme/tokens';
+import { LEGAL_URL } from '../../config/legal';
 import { useTranslation } from '../../i18n';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
 
@@ -183,6 +184,20 @@ export default function PhoneEntryScreen({ navigation, route }) {
           <Text variant="body" color="invertedSecondary">{t('auth.existingAccountPrompt')}</Text>
           <Text variant="bodyStrong" style={{ color: colors.brand.default }}>{t('auth.existingAccountLink')}</Text>
         </TouchableOpacity>
+
+        {/* ── Terms & privacy reminder — same LEGAL_URL used across the
+            app (profile/support screens), so it stays a single source
+            of truth once the real website page is live. ────────────── */}
+        <Text variant="caption" color="invertedSecondary" style={styles.legalNote}>
+          By continuing, you agree to our{' '}
+          <Text
+            variant="caption"
+            style={{ color: colors.brand.default }}
+            onPress={() => Linking.openURL(LEGAL_URL)}
+          >
+            Terms & Privacy Policy
+          </Text>
+        </Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -194,6 +209,7 @@ const styles = StyleSheet.create({
 
   submitBtn: { marginTop: spacing.sm, marginBottom: spacing.xl },
   linkRow: { flexDirection: 'row', justifyContent: 'center', gap: spacing.xs },
+  legalNote: { textAlign: 'center', marginTop: spacing.lg, paddingHorizontal: spacing.md },
 
   // Google button
   googleBtn: {

@@ -340,38 +340,6 @@ describe('ProfileProvider', () => {
       expect(insertData.auth_provider).toBe('google');
     });
 
-    it('sets auth_provider to facebook', async () => {
-      let insertData: any = null;
-      mockSupabase.from.mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        single: vi.fn(),
-        maybeSingle: vi.fn(),
-        insert: vi.fn((data: any) => {
-          insertData = data;
-          return { eq: vi.fn().mockResolvedValue({ error: null }) };
-        }),
-        update: vi.fn().mockReturnThis(),
-        delete: vi.fn().mockReturnThis(),
-      });
-      mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'oauth-user-id', name: 'OAuth User' }], error: null });
-
-      const { result } = renderHook(() => useProfile(), { wrapper });
-
-      await act(async () => {
-        await result.current.completeOAuthProfile('oauth-user-id', {
-          name: 'OAuth User',
-          email: 'oauth@example.com',
-          city: 'Islamabad',
-          role: 'worker',
-          serviceType: 'plumbing',
-          provider: 'facebook',
-        });
-      });
-
-      expect(insertData.auth_provider).toBe('facebook');
-    });
-
     it('sets auth_provider to email', async () => {
       let insertData: any = null;
       mockSupabase.from.mockReturnValue({

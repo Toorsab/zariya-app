@@ -500,7 +500,7 @@ function CustomerHomeScreen({ navigation }) {
       )}
 
       {/* Non-blocking slide-up nudge — only shown when phone is missing
-          (always true right after Google/Facebook/Email-OTP signup). It's
+          (always true right after Google/Email-OTP signup). It's
           a floating card, not a modal: tapping anywhere else on screen
           (map, bottom sheet, service grid) keeps working normally.
           animatedBottomOffset keeps it pinned just above the bottom sheet
@@ -545,15 +545,6 @@ function CustomerHomeScreen({ navigation }) {
             />
           ) : (
             <>
-              <View style={styles.hero}>
-                <Text style={{ color: colors.text.inverse, fontSize: 26, fontWeight: '800', lineHeight: 34 }}>
-                  Kaunsi Service{'\n'}Chahiye Aaj?
-                </Text>
-                <Text style={{ color: 'rgba(255,255,255,0.4)', fontSize: 13, marginTop: spacing.sm }}>
-                  Nearby skilled workers available hain
-                </Text>
-              </View>
-
               <ServiceGrid
                 services={services}
                 loading={servicesLoading}

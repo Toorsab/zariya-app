@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View, TouchableOpacity, TextInput,
-  Alert, ScrollView, ActivityIndicator, Switch, Linking,
+  Alert, ScrollView, ActivityIndicator, Linking,
   KeyboardAvoidingView, Platform, StyleSheet
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -27,8 +27,6 @@ export default function CustomerProfileScreen({ route }) {
   const { showToast } = useToast();
   const { openSidebar } = useSidebar();
   const { reportLoaded } = useScreenTracking('Profile', { role: 'customer' });
-  const [autoAssign, setAutoAssign] = useState(profile?.auto_assign_enabled ?? false);
-  const [togglingAuto, setTogglingAuto] = useState(false);
 
   // ── Edit Profile — the single entry point for editable personal info ──────
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -62,10 +60,6 @@ export default function CustomerProfileScreen({ route }) {
       .catch(e => logSupabaseError({ message: e?.message }, 'Platform settings load karte waqt'));
   }, []);
 
-  useEffect(() => {
-    if (profile?.auto_assign_enabled !== undefined) setAutoAssign(profile.auto_assign_enabled);
-  }, [profile?.auto_assign_enabled]);
-
   // Landed here from PhoneReminderSheet (CustomerHomeScreen) — open the
   // edit modal straight away instead of making them find + tap "Edit
   // profile" themselves.
@@ -94,7 +88,7 @@ export default function CustomerProfileScreen({ route }) {
       hasError = true;
     } else setNameError('');
     // Phone is OPTIONAL — only validate format if the user actually typed
-    // something. Google/Facebook/Email-OTP signups start with phone=null
+    // something. Google/Email-OTP signups start with phone=null
     // and must be able to save name-only edits without being forced to
     // supply a phone number.
     if (trimmedPhone && !/^03\d{9}$/.test(trimmedPhone)) {
@@ -144,16 +138,6 @@ export default function CustomerProfileScreen({ route }) {
     }
   };
 
-  const toggleAutoAssign = async (val) => {
-    const prev = autoAssign;
-    setAutoAssign(val);
-    setTogglingAuto(true);
-    const { error } = await supabase.from('profiles').update({ auto_assign_enabled: val }).eq('id', profile.id);
-    setTogglingAuto(false);
-    if (error) { setAutoAssign(prev); handleSupabaseError(error, 'Auto-assign save karte waqt'); return; }
-    await fetchProfile(profile.id);
-  };
-
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <OfflineBanner />
@@ -184,27 +168,6 @@ export default function CustomerProfileScreen({ route }) {
       {/* ── ACCOUNT ─────────────────────────────────────────────────────── */}
       <Card variant="dark" style={styles.card}>
         <Text variant="label" style={styles.cardLabel}>ACCOUNT</Text>
-
-        {/* Automatic Worker Assignment — real, already-implemented booking
-            behavior tied to this account (not a generic app "preference"
-            like notifications/language), so it stays here rather than
-            being dropped or given its own Preferences section. */}
-        <ListItem
-          dark
-          icon="sliders"
-          label="Automatic Worker Assignment"
-          value={autoAssign ? 'On' : 'Off'}
-          right={(
-            <Switch
-              value={autoAssign}
-              onValueChange={toggleAutoAssign}
-              trackColor={{ false: colors.surface.border, true: colors.semantic.success }}
-              thumbColor={colors.text.inverse}
-              disabled={togglingAuto}
-              style={{ marginLeft: spacing.sm }}
-            />
-          )}
-        />
 
         <ListItem
           dark

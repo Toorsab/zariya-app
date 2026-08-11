@@ -13,18 +13,20 @@ export default function AddressStep({
   onUseCurrentLocation,
   address,
   onChangeAddress,
+  geocodingAddress,
+  addressCoords,
   onNext,
 }) {
   return (
     <View style={styles.stepContent}>
-      <Text style={styles.title}>Apna Address?</Text>
-      <Text style={styles.sub}>Worker kahan aaye — seedha likhein</Text>
+      <Text style={styles.title}>What's the address?</Text>
+      <Text style={styles.sub}>Where should the worker come — write it below</Text>
 
       <View style={styles.summaryCard}>
         <Text style={styles.summaryTitle}>Selected Services:</Text>
         <Text style={styles.summaryNames}><Icon name={iconName} size="xs" color="secondary" /> {combinedName}</Text>
         <View style={styles.summaryRowFlex}>
-          <Text style={styles.summaryRow}>{selectedServices.length} kaam</Text>
+          <Text style={styles.summaryRow}>{selectedServices.length} services</Text>
           <Text style={[styles.summaryPrice, { color: accent }]}>Rs. {totalPrice}</Text>
         </View>
       </View>
@@ -42,7 +44,7 @@ export default function AddressStep({
 
       <TextInput
         style={[styles.input, styles.addressInput]}
-        placeholder="Ghar/dukaan ka address, gali, mohalla..."
+        placeholder="House/shop address, street, area..."
         value={address}
         onChangeText={onChangeAddress}
         placeholderTextColor={colors.text.muted}
@@ -51,11 +53,32 @@ export default function AddressStep({
         autoFocus={!locatingAddress}
       />
 
+      {/* ── Manually-typed addresses are searched on the map in the
+          background too, same as GPS — so the worker always gets a
+          real pin to navigate to instead of just free text. ────────── */}
+      {!locatingAddress && address.trim().length >= 8 && (
+        <View style={styles.geocodeRow}>
+          {geocodingAddress ? (
+            <>
+              <ActivityIndicator color={colors.text.muted} size="small" />
+              <Text style={styles.geocodeText}> Finding this on the map...</Text>
+            </>
+          ) : addressCoords ? (
+            <>
+              <Icon name="map-pin" size="xs" color="secondary" />
+              <Text style={styles.geocodeText}> Location found on the map</Text>
+            </>
+          ) : (
+            <Text style={styles.geocodeTextMuted}>Couldn't pin this on the map — the worker will still see your written address</Text>
+          )}
+        </View>
+      )}
+
       <TouchableOpacity
         style={[styles.nextBtn, { backgroundColor: accent }, !address.trim() && styles.btnDisabled]}
         onPress={onNext}
         disabled={!address.trim()}>
-        <Text style={styles.nextBtnText}>Review Karein</Text>
+        <Text style={styles.nextBtnText}>Review</Text>
         <Icon name="arrow-right" size="sm" color="inverse" />
       </TouchableOpacity>
     </View>
@@ -85,6 +108,9 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm + 2, marginBottom: spacing.sm + 2,
   },
   addressInput: { minHeight: 90, textAlignVertical: 'top' },
+  geocodeRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm + 2, paddingHorizontal: 2 },
+  geocodeText: { fontSize: 12, color: colors.text.secondary },
+  geocodeTextMuted: { fontSize: 12, color: colors.text.muted, flexShrink: 1 },
   nextBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: radii.lg, padding: spacing.lg, marginTop: spacing.sm },
   nextBtnText: { color: colors.text.inverse, fontWeight: '700', fontSize: 15 },
   btnDisabled: { opacity: 0.4 },

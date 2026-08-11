@@ -13,3 +13,4 @@ export { default as Divider } from './Divider';
 export { default as ListItem } from './ListItem';
 export { Image } from './Image';
 export { default as Toast } from './Toast';
+export { default as Dropdown } from './Dropdown';
