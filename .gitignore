@@ -1,1 +1,25 @@
-node_modules
+# Supabase CLI local state — machine-specific, never commit
+supabase/.temp/
+supabase/.branches/
+
+# Env / secrets
+.env
+.env.local
+
+# Dependencies
+node_modules/
+
+# Expo / React Native
+.expo/
+.expo-shared/
+dist/
+web-build/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# OS / editor
+.DS_Store
+*.log
