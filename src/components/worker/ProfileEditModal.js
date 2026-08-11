@@ -12,8 +12,6 @@ export default function ProfileEditModal({
   draftPhone,
   setDraftPhone,
   phoneError,
-  draftBio,
-  setDraftBio,
   draftSkills,
   draftNewSkill,
   setDraftNewSkill,
@@ -53,16 +51,6 @@ export default function ProfileEditModal({
                 placeholderTextColor={colors.text.muted}
               />
               {!!phoneError && <Text variant="caption" style={styles.fieldErrorText}>{phoneError}</Text>}
-
-              <Text style={styles.sectionLabel}>Bio</Text>
-              <TextInput
-                style={[styles.fieldInput, { minHeight: 80, textAlignVertical: 'top' }]}
-                placeholder="Your experience, work style, anything special..."
-                value={draftBio}
-                onChangeText={setDraftBio}
-                multiline
-                placeholderTextColor={colors.text.muted}
-              />
 
               <Text style={styles.sectionLabel}>Skills</Text>
               <View style={styles.skillsScroll}>

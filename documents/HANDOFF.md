@@ -1,4 +1,4 @@
-# Zariya - Detailed Handoff Document
+# Dastaar - Detailed Handoff Document
 
 **Last Updated:** 2026-08-01  
 **Session Focus:** Phase 0 (Critical Fixes) + Phase 1 (Stability) + Phase 2 (Safety Net) + Phase 3 (Performance & Offline) + Phase 4 (UX Polish) — COMPLETE + Phase 5 (Scale) — Expo SDK 51 Upgrade + Push Notification Overhaul + Analytics + **Chat Upgrade Complete**  

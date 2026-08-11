@@ -1,4 +1,4 @@
-# Zariya — Deployment Guide (v2)
+# Dastaar — Deployment Guide (v2)
 
 Copy-paste each command block, then run the verify step under it before
 moving on. Covers: Supabase backend, admin panel (`zariya-admin-final.html`,

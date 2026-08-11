@@ -12,7 +12,7 @@ export default function BookingsWhatsAppBanner({ whatsappNumber }) {
       </View>
       <TouchableOpacity
         style={styles.btn}
-        onPress={() => Linking.openURL(`https://wa.me/${whatsappNumber}?text=Zariya+app+mein+madad+chahiye`)}
+        onPress={() => Linking.openURL(`https://wa.me/${whatsappNumber}?text=Dastaar+app+mein+madad+chahiye`)}
       >
         <Text style={styles.btnText}>Contact Us</Text>
       </TouchableOpacity>

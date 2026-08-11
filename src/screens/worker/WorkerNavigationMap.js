@@ -22,7 +22,12 @@ const ROUTE_REFRESH_INTERVAL_MS = 15000; // matches the polling cadence used els
 export default function WorkerNavigationMap({ route, navigation }) {
   const { customerName, destLat, destLng, address } = route.params || {};
   const hasDestination = typeof destLat === 'number' && typeof destLng === 'number';
-  const { reportLoaded } = useScreenTracking('WorkerNavigationMap', { booking_id: address });
+  // route.params here is customerName/destLat/destLng/address only —
+  // WorkerHomeScreen never passes a bookingId to this screen — so there is
+  // no real booking id to report. Previously this sent the customer's raw
+  // street address mislabeled as `booking_id`, which was both a wrong
+  // value and a privacy leak into analytics.
+  const { reportLoaded } = useScreenTracking('WorkerNavigationMap');
 
   const [myLocation, setMyLocation] = useState(null);
   // BUG FIX (verified-bugs pass): updateRoute below was only recreated when

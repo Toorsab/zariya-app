@@ -1,24 +1,28 @@
 import React from 'react';
-import { View, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { Text, Card, Icon } from '../ui';
 import { colors, spacing, radii } from '../../theme/tokens';
 
 // WORK — bio, skills, courses & training, experience. No dedicated screen
-// exists for this content anywhere else in the app, so it stays a real
-// section on Profile (per the redesign spec's "unless an existing feature
-// specifically requires a Profile entry" carve-out) rather than being cut.
-// Editing happens exclusively through ProfileEditModal, opened from the
-// "Edit profile" action in the header — this card has no edit button of
-// its own, so there's a single entry point for editable info.
-export default function ProfileInfoCard({ bio, skills, courses, experience }) {
+// exists for skills/courses editing, so that stays behind ProfileEditModal
+// via the header's "Edit profile" entry point — but bio now has its own
+// focused screen (WorkerBioScreen), reached by tapping this section, since
+// a full-height text box crammed into the same modal as phone/skills/
+// courses made bio hard to actually write in.
+export default function ProfileInfoCard({ bio, skills, courses, experience, onPressBio }) {
   return (
     <Card variant="dark" style={styles.card}>
       <Text style={styles.cardLabel}>WORK</Text>
 
-      <Text style={styles.sectionLabel}>Bio</Text>
-      <Text style={styles.bioText}>
-        {bio || 'Add a bio... tell customers about your work.'}
-      </Text>
+      <TouchableOpacity style={styles.bioRow} onPress={onPressBio} activeOpacity={0.7}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.sectionLabel}>Bio</Text>
+          <Text style={styles.bioText} numberOfLines={3}>
+            {bio || 'Add a bio... tell customers about your work.'}
+          </Text>
+        </View>
+        <Icon name="chevron-right" size="sm" color="muted" />
+      </TouchableOpacity>
 
       {!!experience && (
         <View style={styles.experienceRow}>
@@ -56,7 +60,7 @@ export default function ProfileInfoCard({ bio, skills, courses, experience }) {
       )}
 
       {skills.length === 0 && courses.length === 0 && !bio && (
-        <Text style={styles.emptyHint}>Edit your profile — add a bio, skills, and courses</Text>
+        <Text style={styles.emptyHint}>Tap Bio to add one, or Edit profile for skills & courses</Text>
       )}
     </Card>
   );
@@ -66,6 +70,7 @@ const styles = StyleSheet.create({
   card: { marginHorizontal: spacing.lg, marginTop: spacing.md },
   cardLabel: { fontSize: 11, fontWeight: '700', color: colors.text.muted, letterSpacing: 1, textTransform: 'uppercase', marginBottom: spacing.md },
   sectionLabel: { fontSize: 11, fontWeight: '700', color: colors.text.muted, letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: spacing.sm },
+  bioRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   bioText: { fontSize: 13, color: colors.text.invertedSecondary, lineHeight: 21 },
   experienceRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.md },
   experienceText: { fontSize: 13, color: colors.text.invertedSecondary },

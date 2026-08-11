@@ -1,4 +1,4 @@
-# Zariya — Screen-by-Screen Redesign Report
+# Dastaar — Screen-by-Screen Redesign Report
 
 This is phase 2: applying the design system (established in phase 1,
 `documents/DESIGN_SYSTEM_AUDIT.md`) across the actual app, screen by

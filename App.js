@@ -128,6 +128,7 @@ import RatingScreen from './src/screens/customer/RatingScreen';
 import WorkerHomeScreen from './src/screens/worker/WorkerHomeScreen';
 import WorkerHistoryScreen from './src/screens/worker/WorkerHistoryScreen';
 import WorkerProfileScreen from './src/screens/worker/WorkerProfileScreen';
+import WorkerBioScreen from './src/screens/worker/WorkerBioScreen';
 import VerificationScreen from './src/screens/worker/VerificationScreen';
 import WorkerNavigationMap from './src/screens/worker/WorkerNavigationMap';
 import ChatScreen from './src/screens/chat/ChatScreen';
@@ -156,6 +157,7 @@ const SafeRatingScreen = withErrorBoundary(RatingScreen);
 const SafeWorkerHomeScreen = withErrorBoundary(WorkerHomeScreen);
 const SafeWorkerHistoryScreen = withErrorBoundary(WorkerHistoryScreen);
 const SafeWorkerProfileScreen = withErrorBoundary(WorkerProfileScreen);
+const SafeWorkerBioScreen = withErrorBoundary(WorkerBioScreen);
 const SafeVerificationScreen = withErrorBoundary(VerificationScreen);
 const SafeWorkerNavigationMap = withErrorBoundary(WorkerNavigationMap);
 const SafeChatScreen = withErrorBoundary(ChatScreen);
@@ -254,6 +256,7 @@ function WorkerStack() {
       }}>
       <Stack.Screen name="WorkerTabs" component={WorkerTabs} options={{ headerShown: false }} />
       <Stack.Screen name="Verification" component={SafeVerificationScreen} options={{ title: 'Verification' }} />
+      <Stack.Screen name="WorkerBio" component={SafeWorkerBioScreen} options={{ title: 'Bio' }} />
       <Stack.Screen name="Chat" component={SafeChatScreen} options={{ title: 'Chat' }} />
       <Stack.Screen name="WorkerNavigationMap" component={SafeWorkerNavigationMap} options={{ title: 'Navigation' }} />
     </Stack.Navigator>

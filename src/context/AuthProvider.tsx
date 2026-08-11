@@ -59,7 +59,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         setUser(null);
         setLoading(false);
         supabase.auth.signOut().catch((e) => logSupabaseError({ message: e?.message }, 'fetchProfile: error-recovery signOut'));
-        Alert.alert('Zariya', 'Profile load nahi ho saka. Dobara login karein.');
+        Alert.alert('Dastaar', 'Profile load nahi ho saka. Dobara login karein.');
         return;
       }
 

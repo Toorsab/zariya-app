@@ -98,7 +98,7 @@ export default function CustomerSidebar() {
           <TouchableOpacity style={styles.profileRow} onPress={() => goTo('Profile')}>
             <AvatarCmp name={profile?.name} size={52} style={{ borderWidth: 2, borderColor: colors.brand.default }} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.profileName} numberOfLines={1}>{profile?.name || 'Zariya User'}</Text>
+              <Text style={styles.profileName} numberOfLines={1}>{profile?.name || 'Dastaar User'}</Text>
               {profile?.city ? (
                 <View style={styles.cityRow}>
                   <IconCmp name="map-pin" size="xs" color="muted" />

@@ -1,4 +1,4 @@
-# Zariya — UI/UX Audit & Design System Report
+# Dastaar — UI/UX Audit & Design System Report
 
 Scope of this pass: **audit + establish/extend the shared design system + migrate
 the reusable component layer to it.** Per the brief, individual screens were

@@ -28,7 +28,7 @@ try {
 
 module.exports = {
   expo: {
-    name: 'Zariya',
+    name: 'Dastaar',
     slug: 'zariya',
     scheme: 'zariya',
     version: '1.0.0',
@@ -48,7 +48,7 @@ module.exports = {
         // kills the app the moment it tries to request mic access, and
         // App Store review rejects the build outright.
         NSMicrophoneUsageDescription:
-          'Zariya ko aapka microphone istemal karne ki ijazat chahiye taake aap voice message bhej sakein ya call kar sakein.',
+          'Dastaar ko aapka microphone istemal karne ki ijazat chahiye taake aap voice message bhej sakein ya call kar sakein.',
       },
     },
     android: {
@@ -80,16 +80,16 @@ module.exports = {
         'expo-image-picker',
         {
           photosPermission:
-            'Zariya ko aapki photo library tak rasai chahiye taake aap tasveer lagayein.',
+            'Dastaar ko aapki photo library tak rasai chahiye taake aap tasveer lagayein.',
           cameraPermission:
-            'Zariya ko aapka camera istemal karne ki ijazat chahiye taake aap selfie le sakein.',
+            'Dastaar ko aapka camera istemal karne ki ijazat chahiye taake aap selfie le sakein.',
         },
       ],
       [
         'expo-location',
         {
           locationAlwaysAndWhenInUsePermission:
-            'Zariya ko aapki location chahiye taake aas paas ke workers dhundh sakein.',
+            'Dastaar ko aapki location chahiye taake aas paas ke workers dhundh sakein.',
         },
       ],
       [

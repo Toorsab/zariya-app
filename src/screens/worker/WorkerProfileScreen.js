@@ -73,7 +73,6 @@ export default function WorkerProfileScreen({ navigation, route }) {
   // Local draft state inside modal — committed to DB only on Save
   const [draftPhone, setDraftPhone] = useState('');
   const [phoneError, setPhoneError] = useState('');
-  const [draftBio, setDraftBio]       = useState('');
   const [draftSkills, setDraftSkills] = useState([]);
   const [draftNewSkill, setDraftNewSkill] = useState('');
   const [draftCourses, setDraftCourses]   = useState([]);
@@ -144,12 +143,21 @@ export default function WorkerProfileScreen({ navigation, route }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route?.params?.openPhoneEdit]);
 
+  // WorkerBioScreen navigates back here with the freshly-saved value so
+  // this screen doesn't need its own round-trip fetch just for one field.
+  useEffect(() => {
+    if (route?.params?.updatedBio !== undefined) {
+      setBio(route.params.updatedBio);
+      navigation.setParams({ updatedBio: undefined });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route?.params?.updatedBio]);
+
 
   // ── Open profile edit modal with current values ──────────────────────────
   const openProfileModal = () => {
     setDraftPhone(profile?.phone || '');
     setPhoneError('');
-    setDraftBio(bio);
     setDraftSkills([...skills]);
     setDraftCourses([...courses]);
     setDraftNewSkill('');
@@ -199,7 +207,6 @@ export default function WorkerProfileScreen({ navigation, route }) {
         .from('profiles')
         .update({
           phone: trimmedPhone || null,
-          bio: draftBio,
           skills: draftSkills,
           courses: draftCourses,
         })
@@ -207,7 +214,6 @@ export default function WorkerProfileScreen({ navigation, route }) {
       if (error) throw error;
 
       // Commit to local state
-      setBio(draftBio);
       setSkills(draftSkills);
       setCourses(draftCourses);
       setShowProfileModal(false);
@@ -370,6 +376,7 @@ export default function WorkerProfileScreen({ navigation, route }) {
             skills={skills}
             courses={courses}
             experience={experience}
+            onPressBio={() => navigation.navigate('WorkerBio', { bio })}
           />
         )}
 
@@ -385,21 +392,28 @@ export default function WorkerProfileScreen({ navigation, route }) {
           />
         </View>
 
-        <SecurityCard
-          showPasswordSection={showPasswordSection}
-          onTogglePasswordSection={() => setShowPasswordSection(v => !v)}
-          oldPass={oldPass}
-          setOldPass={setOldPass}
-          newPass={newPass}
-          setNewPass={setNewPass}
-          newPass2={newPass2}
-          setNewPass2={setNewPass2}
-          showPass={showPass}
-          setShowPass={setShowPass}
-          loading={loading}
-          onChangePassword={changePassword}
-          onCancelPassword={() => { setShowPasswordSection(false); setOldPass(''); setNewPass(''); setNewPass2(''); }}
-        />
+        {/* Password change only applies to accounts that actually have a
+            password — i.e. the phone+password signup path. Google-OAuth
+            workers (auth_provider === 'google') never set one, so showing
+            this card to them is both confusing and would 500 on submit
+            (signInWithPassword re-auth has nothing to match against). */}
+        {profile?.auth_provider === 'phone' && (
+          <SecurityCard
+            showPasswordSection={showPasswordSection}
+            onTogglePasswordSection={() => setShowPasswordSection(v => !v)}
+            oldPass={oldPass}
+            setOldPass={setOldPass}
+            newPass={newPass}
+            setNewPass={setNewPass}
+            newPass2={newPass2}
+            setNewPass2={setNewPass2}
+            showPass={showPass}
+            setShowPass={setShowPass}
+            loading={loading}
+            onChangePassword={changePassword}
+            onCancelPassword={() => { setShowPasswordSection(false); setOldPass(''); setNewPass(''); setNewPass2(''); }}
+          />
+        )}
 
         <SupportCard whatsappNumber={whatsappNumber} />
 
@@ -420,8 +434,6 @@ export default function WorkerProfileScreen({ navigation, route }) {
           draftPhone={draftPhone}
           setDraftPhone={setDraftPhone}
           phoneError={phoneError}
-          draftBio={draftBio}
-          setDraftBio={setDraftBio}
           draftSkills={draftSkills}
           draftNewSkill={draftNewSkill}
           setDraftNewSkill={setDraftNewSkill}

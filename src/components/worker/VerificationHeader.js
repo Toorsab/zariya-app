@@ -11,7 +11,14 @@ export const STEPS = [
   { id: 5, title: 'Submit', icon: 'check', desc: 'Send request' },
 ];
 
-export default function VerificationHeader({ step, onBack }) {
+export default function VerificationHeader({ step, onBack, skipPhoneStep }) {
+  // Phone+password signups already verified their number at signup (see
+  // VerificationScreen.js's phoneAlreadyVerified) and never see step 2, so
+  // the progress indicator drops it too rather than showing a step they'll
+  // never visit.
+  const visibleSteps = skipPhoneStep ? STEPS.filter(s => s.id !== 2) : STEPS;
+  const displayIndex = visibleSteps.findIndex(s => s.id === step) + 1;
+
   return (
     <>
       <View style={styles.header}>
@@ -20,20 +27,20 @@ export default function VerificationHeader({ step, onBack }) {
           <Text style={styles.backLink}> Back</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Verification</Text>
-        <Text style={styles.headerSub}>Step {step} of {STEPS.length}</Text>
+        <Text style={styles.headerSub}>Step {displayIndex} of {visibleSteps.length}</Text>
       </View>
 
       <View style={styles.progressRow}>
-        {STEPS.map((s, i) => (
+        {visibleSteps.map((s, i) => (
           <View key={s.id} style={styles.progressItem}>
             <View style={[styles.progressCircle, step >= s.id && styles.progressCircleActive]}>
               {step > s.id ? (
                 <Icon name="check" size="xs" color={colors.surface.darkBg} />
               ) : (
-                <Text style={[styles.progressNum, step >= s.id && styles.progressNumActive]}>{s.id}</Text>
+                <Text style={[styles.progressNum, step >= s.id && styles.progressNumActive]}>{i + 1}</Text>
               )}
             </View>
-            {i < STEPS.length - 1 && (
+            {i < visibleSteps.length - 1 && (
               <View style={[styles.progressLine, step > s.id && styles.progressLineActive]} />
             )}
           </View>

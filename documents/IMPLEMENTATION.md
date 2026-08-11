@@ -1,4 +1,4 @@
-# Zariya — Implementation Plan
+# Dastaar — Implementation Plan
 
 > Reference file for Claude Code. Work phase-by-phase, one phase per branch/session.
 > Check off tasks as completed. Do not start a phase until the previous phase's

@@ -13,16 +13,29 @@ import { retryAsync } from '../../utils/retry';
 import VerificationHeader from '../../components/worker/VerificationHeader';
 import VerificationResultCard from '../../components/worker/VerificationResultCard';
 import CnicStep from '../../components/worker/verificationSteps/CnicStep';
-import { PhoneStep, ExperienceStep } from '../../components/worker/verificationSteps/PhoneAndExperienceSteps';
+import { ExperienceStep } from '../../components/worker/verificationSteps/PhoneAndExperienceSteps';
+import PhoneVerifyStep from '../../components/worker/verificationSteps/PhoneVerifyStep';
 import SelfieStep from '../../components/worker/verificationSteps/SelfieStep';
 import ConfirmStep from '../../components/worker/verificationSteps/ConfirmStep';
+import { isValidLocalPhone, toE164 } from '../../utils/phone';
 
 export default function VerificationScreen({ navigation }) {
   const { profile, fetchProfile } = useAuth();
   const { reportLoaded } = useScreenTracking('Verification');
+
+  // Phone signups already prove ownership of their number via OTP at
+  // signup (see PhoneOtpScreen) — re-collecting and re-verifying it here
+  // is redundant. Only Google-OAuth workers (no phone on the account yet)
+  // go through the phone step, and when they do it's a real OTP check,
+  // not just a free-text "confirm your number" field.
+  const phoneAlreadyVerified = profile?.auth_provider === 'phone' && !!profile?.phone;
+
   const [step, setStep] = useState(1);
   const [cnic, setCnic] = useState('');
   const [phone, setPhone] = useState(profile?.phone || '');
+  const [phoneOtpSent, setPhoneOtpSent] = useState(false);
+  const [phoneOtpCode, setPhoneOtpCode] = useState('');
+  const [phoneOtpLoading, setPhoneOtpLoading] = useState(false);
   const [experience, setExperience] = useState('');
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -208,6 +221,50 @@ export default function VerificationScreen({ navigation }) {
     setSelfieUrl(null);
   };
 
+  // ── Phone OTP (OAuth workers only — see phoneAlreadyVerified above) ────
+  // Uses Supabase's phone_change flow (updateUser + verifyOtp type
+  // 'phone_change') rather than signInWithOtp: the worker already has an
+  // authenticated session from Google sign-in, so this attaches and
+  // verifies a phone number onto that existing user rather than starting
+  // a separate, competing sign-in.
+  const sendPhoneVerifyOtp = async () => {
+    if (!isValidLocalPhone(phone)) {
+      Alert.alert('Error', 'Sahi phone number darj karein.');
+      return;
+    }
+    setPhoneOtpLoading(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ phone: toE164(phone) });
+      if (error) throw error;
+      setPhoneOtpSent(true);
+      setPhoneOtpCode('');
+    } catch (e) {
+      logSupabaseError({ message: e?.message }, 'Phone verify OTP send karte waqt');
+      Alert.alert('Error', e.message || 'Code bhej nahi saka. Dobara koshish karein.');
+    } finally {
+      setPhoneOtpLoading(false);
+    }
+  };
+
+  // Auto-fires once 6 digits are entered — no separate "Confirm" tap
+  // needed, see PhoneVerifyStep.
+  const verifyPhoneOtpCode = async (code) => {
+    setPhoneOtpLoading(true);
+    try {
+      const { error } = await supabase.auth.verifyOtp({ phone: toE164(phone), token: code, type: 'phone_change' });
+      if (error) throw error;
+      if (!isMountedRef.current) return;
+      setStep(3);
+    } catch (e) {
+      if (!isMountedRef.current) return;
+      logSupabaseError({ message: e?.message }, 'Phone OTP verify karte waqt');
+      Alert.alert('Galat Code', 'Yeh code sahi nahi hai. Dobara koshish karein.');
+      setPhoneOtpCode('');
+    } finally {
+      if (isMountedRef.current) setPhoneOtpLoading(false);
+    }
+  };
+
   const submitVerification = async () => {
     setLoading(true);
     try {
@@ -244,7 +301,7 @@ export default function VerificationScreen({ navigation }) {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 40 }}>
         <OfflineBanner />
-        <VerificationHeader step={step} onBack={() => navigation.goBack()} />
+        <VerificationHeader step={step} skipPhoneStep={phoneAlreadyVerified} onBack={() => navigation.goBack()} />
 
         <View style={styles.body}>
           {step === 1 && (
@@ -259,12 +316,25 @@ export default function VerificationScreen({ navigation }) {
               cnicBackUploading={cnicBackUploading}
               onPickCnicPhoto={pickCnicPhoto}
               canProceed={canProceedStep1}
-              onNext={() => canProceedStep1 && setStep(2)}
+              onNext={() => canProceedStep1 && setStep(phoneAlreadyVerified ? 3 : 2)}
             />
           )}
 
-          {step === 2 && (
-            <PhoneStep phone={phone} onChangePhone={setPhone} onNext={() => phone.length >= 10 && setStep(3)} />
+          {step === 2 && !phoneAlreadyVerified && (
+            <PhoneVerifyStep
+              phone={phone}
+              onChangePhone={setPhone}
+              otpSent={phoneOtpSent}
+              otpCode={phoneOtpCode}
+              onChangeOtpCode={(code) => {
+                setPhoneOtpCode(code);
+                if (code.length === 6) verifyPhoneOtpCode(code);
+              }}
+              otpLoading={phoneOtpLoading}
+              onSendOtp={sendPhoneVerifyOtp}
+              onResendOtp={sendPhoneVerifyOtp}
+              onChangeNumber={() => { setPhoneOtpSent(false); setPhoneOtpCode(''); }}
+            />
           )}
 
           {step === 3 && (

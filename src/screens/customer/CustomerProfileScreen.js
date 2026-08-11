@@ -166,60 +166,67 @@ export default function CustomerProfileScreen({ route }) {
       </View>
 
       {/* ── ACCOUNT ─────────────────────────────────────────────────────── */}
-      <Card variant="dark" style={styles.card}>
-        <Text variant="label" style={styles.cardLabel}>ACCOUNT</Text>
+      {/* Password change only applies to phone+password signups. OAuth
+          (Google) customers have auth_provider !== 'phone' and never set a
+          password, so the whole ACCOUNT card (today it holds nothing but
+          Security) is skipped for them rather than showing a form that
+          can't work. */}
+      {profile?.auth_provider === 'phone' && (
+        <Card variant="dark" style={styles.card}>
+          <Text variant="label" style={styles.cardLabel}>ACCOUNT</Text>
 
-        <ListItem
-          dark
-          icon="lock"
-          label="Security"
-          value={showPassSection ? undefined : 'Password'}
-          right={<Icon name={showPassSection ? 'chevron-up' : 'chevron-down'} size="sm" color="muted" />}
-          onPress={() => {
-            if (showPassSection) { setOldPass(''); setNewPass(''); setNewPass2(''); }
-            setShowPassSection(v => !v);
-          }}
-        />
+          <ListItem
+            dark
+            icon="lock"
+            label="Security"
+            value={showPassSection ? undefined : 'Password'}
+            right={<Icon name={showPassSection ? 'chevron-up' : 'chevron-down'} size="sm" color="muted" />}
+            onPress={() => {
+              if (showPassSection) { setOldPass(''); setNewPass(''); setNewPass2(''); }
+              setShowPassSection(v => !v);
+            }}
+          />
 
-        {showPassSection && (
-          <View style={styles.inlineForm}>
-            <TextInput
-              style={styles.fieldInput}
-              placeholder="Old Password"
-              value={oldPass}
-              onChangeText={setOldPass}
-              secureTextEntry
-              placeholderTextColor={colors.text.muted}
-            />
-            <TextInput
-              style={styles.fieldInput}
-              placeholder="New Password (min 8 characters)"
-              value={newPass}
-              onChangeText={setNewPass}
-              secureTextEntry
-              placeholderTextColor={colors.text.muted}
-            />
-            <TextInput
-              style={styles.fieldInput}
-              placeholder="Confirm New Password"
-              value={newPass2}
-              onChangeText={setNewPass2}
-              secureTextEntry
-              placeholderTextColor={colors.text.muted}
-            />
-            <TouchableOpacity style={[styles.saveBtn, { backgroundColor: colors.semantic.success }]} onPress={changePassword} disabled={passLoading}>
-              {passLoading
-                ? <ActivityIndicator color={colors.text.inverse} size="small" />
-                : <Text style={[styles.saveBtnText, { color: colors.text.inverse }]}>Update Password</Text>}
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => { setShowPassSection(false); setOldPass(''); setNewPass(''); setNewPass2(''); }}
-              style={styles.cancelLink}>
-              <Text variant="caption" style={{ color: colors.text.muted }}>Cancel</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-      </Card>
+          {showPassSection && (
+            <View style={styles.inlineForm}>
+              <TextInput
+                style={styles.fieldInput}
+                placeholder="Old Password"
+                value={oldPass}
+                onChangeText={setOldPass}
+                secureTextEntry
+                placeholderTextColor={colors.text.muted}
+              />
+              <TextInput
+                style={styles.fieldInput}
+                placeholder="New Password (min 8 characters)"
+                value={newPass}
+                onChangeText={setNewPass}
+                secureTextEntry
+                placeholderTextColor={colors.text.muted}
+              />
+              <TextInput
+                style={styles.fieldInput}
+                placeholder="Confirm New Password"
+                value={newPass2}
+                onChangeText={setNewPass2}
+                secureTextEntry
+                placeholderTextColor={colors.text.muted}
+              />
+              <TouchableOpacity style={[styles.saveBtn, { backgroundColor: colors.semantic.success }]} onPress={changePassword} disabled={passLoading}>
+                {passLoading
+                  ? <ActivityIndicator color={colors.text.inverse} size="small" />
+                  : <Text style={[styles.saveBtnText, { color: colors.text.inverse }]}>Update Password</Text>}
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => { setShowPassSection(false); setOldPass(''); setNewPass(''); setNewPass2(''); }}
+                style={styles.cancelLink}>
+                <Text variant="caption" style={{ color: colors.text.muted }}>Cancel</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </Card>
+      )}
 
       {/* ── SUPPORT ─────────────────────────────────────────────────────── */}
       <Card variant="dark" style={styles.card}>
@@ -228,7 +235,7 @@ export default function CustomerProfileScreen({ route }) {
           dark
           icon="message-circle"
           label="Help & Support"
-          onPress={() => Linking.openURL(`https://wa.me/${whatsappNumber}?text=Zariya+app+mein+madad+chahiye`)}
+          onPress={() => Linking.openURL(`https://wa.me/${whatsappNumber}?text=Dastaar+app+mein+madad+chahiye`)}
         />
         <Divider inset />
         <ListItem

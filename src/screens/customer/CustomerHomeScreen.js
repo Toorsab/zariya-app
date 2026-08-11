@@ -31,7 +31,7 @@ import { track } from '../../utils/profiling';
 import { ACTIVE_BOOKING_STATUSES } from '../../lib/bookingStatuses';
 
 // Fallback map center when GPS isn't available yet / permission denied.
-// Zariya serves Karachi & Lahore — pick based on the customer's saved city,
+// Dastaar serves Karachi & Lahore — pick based on the customer's saved city,
 // default to Karachi otherwise.
 // Mapbox coordinate order is [longitude, latitude] (GeoJSON convention) —
 // opposite of the {latitude, longitude} object shape used elsewhere in this
@@ -274,10 +274,8 @@ function CustomerHomeScreen({ navigation }) {
       const myCoords = liveCoordsRef.current;
       if (!activeBooking?.worker_id || !myCoords) return;
       const { data, error } = await supabase
-        .from('profiles')
-        .select('last_lat, last_lng')
-        .eq('id', activeBooking.worker_id)
-        .single();
+        .rpc('get_worker_location', { p_worker_id: activeBooking.worker_id })
+        .maybeSingle();
       if (error || !data?.last_lat || !data?.last_lng) return;
 
       const nextWorkerLocation = { latitude: data.last_lat, longitude: data.last_lng };
