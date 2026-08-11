@@ -60,10 +60,6 @@ export default function CustomerProfileScreen({ route }) {
       .catch(e => logSupabaseError({ message: e?.message }, 'Platform settings load karte waqt'));
   }, []);
 
-  useEffect(() => {
-    if (profile?.auto_assign_enabled !== undefined) setAutoAssign(profile.auto_assign_enabled);
-  }, [profile?.auto_assign_enabled]);
-
   // Landed here from PhoneReminderSheet (CustomerHomeScreen) — open the
   // edit modal straight away instead of making them find + tap "Edit
   // profile" themselves.
