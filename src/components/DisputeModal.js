@@ -11,12 +11,12 @@ import Icon from './ui/Icon';
 import { colors, spacing, radii } from '../theme/tokens';
 
 const REASONS = [
-  'Kaam theek se nahi hua',
-  'Worker nahi aaya',
-  'Customer nahi mila',
-  'Price ka jhagra',
-  'Behavior ka masla',
-  'Kuch aur',
+  'Work was not done properly',
+  'Worker did not show up',
+  'Customer not found',
+  'Price dispute',
+  'Behavior issue',
+  'Other',
 ];
 
 export default function DisputeModal({ visible, onClose, booking, userId, userRole }) {
@@ -40,7 +40,7 @@ export default function DisputeModal({ visible, onClose, booking, userId, userRo
   const pickPhoto = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert('Permission', 'Tasveer lagane ke liye photo library ki ijazat zaroori hai.');
+      Alert.alert('Permission', 'Photo library access is required to attach a photo.');
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -54,7 +54,7 @@ export default function DisputeModal({ visible, onClose, booking, userId, userRo
   const removePhoto = () => setPhotoUri(null);
 
   const submitDispute = async () => {
-    if (!reason) { Alert.alert('Error', 'Pehle reason select karein'); return; }
+    if (!reason) { Alert.alert('Error', 'Please select a reason first'); return; }
     setLoading(true);
 
     let photo_url = null;
@@ -78,7 +78,7 @@ export default function DisputeModal({ visible, onClose, booking, userId, userRo
       } catch (e) {
         setUploadingPhoto(false);
         setLoading(false);
-        handleSupabaseError({ message: e?.message || 'Tasveer upload nahi ho saki.' }, 'Dispute photo upload karte waqt');
+        handleSupabaseError({ message: e?.message || 'Could not upload photo.' }, 'Dispute photo upload karte waqt');
         return;
       }
       setUploadingPhoto(false);
@@ -113,21 +113,21 @@ export default function DisputeModal({ visible, onClose, booking, userId, userRo
               <View style={styles.successIconWrap}>
                 <Icon name="check" size="lg" color="inverse" />
               </View>
-              <Text style={styles.successTitle}>Dispute Submit Ho Gaya</Text>
+              <Text style={styles.successTitle}>Dispute Submitted</Text>
               <Text style={styles.successDesc}>
-                Hamari team review karegi aur jald hi aap se rabta karegi.
+                Our team will review it and get in touch with you soon.
               </Text>
               <TouchableOpacity style={styles.closeBtn} onPress={handleClose}>
-                <Text style={styles.closeBtnText}>Theek Hai</Text>
+                <Text style={styles.closeBtnText}>OK</Text>
               </TouchableOpacity>
             </View>
           ) : (
             <>
               <View style={styles.titleRow}>
                 <Icon name="alert-triangle" size="sm" color="danger" />
-                <Text style={styles.title}> Dispute Raise Karein</Text>
+                <Text style={styles.title}> Raise a Dispute</Text>
               </View>
-              <Text style={styles.subtitle}>Kya masla hai? Hum jald madad karein gay</Text>
+              <Text style={styles.subtitle}>What's the issue? We'll help you soon</Text>
 
               <ScrollView style={{ maxHeight: 280 }} showsVerticalScrollIndicator={false}>
                 <Text style={styles.label}>Reason</Text>
@@ -141,10 +141,10 @@ export default function DisputeModal({ visible, onClose, booking, userId, userRo
                   </TouchableOpacity>
                 ))}
 
-                <Text style={styles.label}>Tafseel Likhein (optional)</Text>
+                <Text style={styles.label}>Add Details (optional)</Text>
                 <TextInput
                   style={styles.input}
-                  placeholder="Mazeed detail likhein..."
+                  placeholder="Add more details..."
                   value={description}
                   onChangeText={setDescription}
                   multiline
@@ -165,7 +165,7 @@ export default function DisputeModal({ visible, onClose, booking, userId, userRo
                 ) : (
                   <TouchableOpacity style={styles.photoAttachBtn} onPress={pickPhoto}>
                     <Icon name="camera" size="sm" color="secondary" />
-                    <Text style={styles.photoAttachBtnText}> Tasveer Lagayein (Optional)</Text>
+                    <Text style={styles.photoAttachBtnText}> Attach Photo (Optional)</Text>
                   </TouchableOpacity>
                 )}
               </ScrollView>
@@ -173,7 +173,7 @@ export default function DisputeModal({ visible, onClose, booking, userId, userRo
               <TouchableOpacity style={styles.submitBtn} onPress={submitDispute} disabled={loading}>
                 {loading
                   ? <ActivityIndicator color={colors.text.inverse} />
-                  : <Text style={styles.submitBtnText}>Dispute Submit Karein</Text>
+                  : <Text style={styles.submitBtnText}>Submit Dispute</Text>
                 }
               </TouchableOpacity>
               <TouchableOpacity onPress={handleClose} style={{ alignItems: 'center', padding: 10 }}>

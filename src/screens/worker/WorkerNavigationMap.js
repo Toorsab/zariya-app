@@ -162,8 +162,8 @@ export default function WorkerNavigationMap({ route, navigation }) {
         <Card variant="dark" style={styles.card}>
           {!hasDestination ? (
             <Text variant="body" style={{ color: colors.text.muted, lineHeight: 20 }}>
-              Is booking ke liye exact coordinates save nahi hain (customer ne address manually likha tha) —
-              address neeche dekh kar khud navigate karein: {address || '—'}
+              Exact coordinates aren't saved for this booking (the customer entered the address manually) —
+              please navigate using the address below: {address || '—'}
             </Text>
           ) : (
             <>
@@ -196,7 +196,7 @@ export default function WorkerNavigationMap({ route, navigation }) {
                 </View>
               ) : (
                 <Text variant="caption" style={{ color: colors.text.muted, marginTop: spacing.md }}>
-                  Route load nahi ho saka — thodi dair mein dobara try hoga.
+                  Could not load route — will retry shortly.
                 </Text>
               )}
             </>

@@ -60,6 +60,10 @@ export default function CustomerProfileScreen({ route }) {
       .catch(e => logSupabaseError({ message: e?.message }, 'Platform settings load karte waqt'));
   }, []);
 
+  useEffect(() => {
+    if (profile?.auto_assign_enabled !== undefined) setAutoAssign(profile.auto_assign_enabled);
+  }, [profile?.auto_assign_enabled]);
+
   // Landed here from PhoneReminderSheet (CustomerHomeScreen) — open the
   // edit modal straight away instead of making them find + tap "Edit
   // profile" themselves.
@@ -84,7 +88,7 @@ export default function CustomerProfileScreen({ route }) {
     const trimmedPhone = draftPhone.trim();
     let hasError = false;
     if (!trimmedName) {
-      setNameError('Naam khali nahi ho sakta');
+      setNameError('Name cannot be empty');
       hasError = true;
     } else setNameError('');
     // Phone is OPTIONAL — only validate format if the user actually typed
@@ -92,7 +96,7 @@ export default function CustomerProfileScreen({ route }) {
     // and must be able to save name-only edits without being forced to
     // supply a phone number.
     if (trimmedPhone && !/^03\d{9}$/.test(trimmedPhone)) {
-      setPhoneError('Phone 03 se shuru aur 11 digits ka ho');
+      setPhoneError('Phone must start with 03 and be 11 digits');
       hasError = true;
     } else setPhoneError('');
     if (hasError) return;
@@ -104,13 +108,13 @@ export default function CustomerProfileScreen({ route }) {
     if (error) { handleSupabaseError(error, 'Profile update karte waqt'); return; }
     await fetchProfile(profile.id);
     setShowProfileModal(false);
-    showToast('Profile update ho gayi!', 'success');
+    showToast('Profile updated!', 'success');
   };
 
   const changePassword = async () => {
     if (!oldPass || !newPass || !newPass2) { Alert.alert('Error', 'Sab fields bharen'); return; }
-    if (newPass.length < 8) { Alert.alert('Error', 'Naya password kam az kam 8 characters'); return; }
-    if (newPass !== newPass2) { Alert.alert('Error', 'Naye passwords match nahi'); return; }
+    if (newPass.length < 8) { Alert.alert('Error', 'New password must be at least 8 characters'); return; }
+    if (newPass !== newPass2) { Alert.alert('Error', 'New passwords do not match'); return; }
     setPassLoading(true);
     try {
       // SECURITY FIX: verify the old password actually matches before allowing
@@ -121,7 +125,7 @@ export default function CustomerProfileScreen({ route }) {
         password: oldPass,
       });
       if (reauthError) {
-        Alert.alert('Error', 'Purana password ghalat hai');
+        Alert.alert('Error', 'Old password is incorrect');
         setPassLoading(false);
         return;
       }
@@ -130,7 +134,7 @@ export default function CustomerProfileScreen({ route }) {
       if (error) throw error;
       setShowPassSection(false);
       setOldPass(''); setNewPass(''); setNewPass2('');
-      showToast('Password update ho gaya!', 'success');
+      showToast('Password updated!', 'success');
     } catch (e) {
       Alert.alert('Error', getUserFriendlyMessage(e));
     } finally {
@@ -185,7 +189,7 @@ export default function CustomerProfileScreen({ route }) {
           <View style={styles.inlineForm}>
             <TextInput
               style={styles.fieldInput}
-              placeholder="Purana Password"
+              placeholder="Old Password"
               value={oldPass}
               onChangeText={setOldPass}
               secureTextEntry
@@ -193,7 +197,7 @@ export default function CustomerProfileScreen({ route }) {
             />
             <TextInput
               style={styles.fieldInput}
-              placeholder="Naya Password (min 8 characters)"
+              placeholder="New Password (min 8 characters)"
               value={newPass}
               onChangeText={setNewPass}
               secureTextEntry
@@ -201,7 +205,7 @@ export default function CustomerProfileScreen({ route }) {
             />
             <TextInput
               style={styles.fieldInput}
-              placeholder="Naya Password Dobara"
+              placeholder="Confirm New Password"
               value={newPass2}
               onChangeText={setNewPass2}
               secureTextEntry
@@ -210,7 +214,7 @@ export default function CustomerProfileScreen({ route }) {
             <TouchableOpacity style={[styles.saveBtn, { backgroundColor: colors.semantic.success }]} onPress={changePassword} disabled={passLoading}>
               {passLoading
                 ? <ActivityIndicator color={colors.text.inverse} size="small" />
-                : <Text style={[styles.saveBtnText, { color: colors.text.inverse }]}>Password Update Karein</Text>}
+                : <Text style={[styles.saveBtnText, { color: colors.text.inverse }]}>Update Password</Text>}
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => { setShowPassSection(false); setOldPass(''); setNewPass(''); setNewPass2(''); }}

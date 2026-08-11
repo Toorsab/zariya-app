@@ -9,9 +9,9 @@ export default function BookingHeader({ displayStep, totalSteps, onBack, worker,
       <View style={styles.header}>
         <TouchableOpacity onPress={onBack} style={styles.backBtnWrap} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Icon name="chevron-left" size="sm" color="default" />
-          <Text style={styles.backBtn}> Wapas</Text>
+          <Text style={styles.backBtn}> Back</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Booking Karein</Text>
+        <Text style={styles.headerTitle}>Book Service</Text>
         <Text style={styles.stepText}>Step {displayStep}/{totalSteps}</Text>
       </View>
 
@@ -32,9 +32,9 @@ export default function BookingHeader({ displayStep, totalSteps, onBack, worker,
               <Icon name={iconName} size="md" color="primary" />
             </View>
             <View>
-              <Text style={styles.wName}>Best Worker Dhoonda Jayega</Text>
+              <Text style={styles.wName}>Best Worker Will Be Found</Text>
               <Text style={[styles.wService, { color: accent }]}>
-                System qareeb tareen available worker offer karega
+                The system will offer the job to the nearest available worker
               </Text>
             </View>
           </>

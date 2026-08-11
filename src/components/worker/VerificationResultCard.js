@@ -11,22 +11,22 @@ export default function VerificationResultCard({ variant, onBack }) {
           <View style={styles.iconWrap}>
             <Icon name="clock" size="xl" color="inverse" />
           </View>
-          <Text style={styles.title}>Request Bhej Di Gayi!</Text>
+          <Text style={styles.title}>Request Sent!</Text>
           <Text style={styles.desc}>
-            Aapki verification request admin ke paas gayi hai.{'\n'}
-            24-48 ghante mein review hogi.{'\n\n'}
-            Verify hone ke baad aap bookings accept kar paenge.
+            Your verification request has been sent to admin.{'\n'}
+            It will be reviewed within 24-48 hours.{'\n\n'}
+            You'll be able to accept bookings once verified.
           </Text>
           <View style={styles.statusRow}>
             <Text style={styles.statusLabel}>Status</Text>
             <View style={styles.pendingBadge}>
               <Icon name="clock" size="xs" color="default" />
-              <Text style={styles.pendingText}> Review Mein Hai</Text>
+              <Text style={styles.pendingText}> Under Review</Text>
             </View>
           </View>
           <TouchableOpacity style={styles.backBtn} onPress={onBack}>
             <Icon name="chevron-left" size="sm" color="secondary" />
-            <Text style={styles.backBtnText}> Profile Par Jao</Text>
+            <Text style={styles.backBtnText}> Go to Profile</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -40,11 +40,11 @@ export default function VerificationResultCard({ variant, onBack }) {
         <View style={[styles.iconWrap, { backgroundColor: colors.semantic.success }]}>
           <Icon name="check" size="xl" color="inverse" />
         </View>
-        <Text style={styles.title}>Aap Verified Hain!</Text>
-        <Text style={styles.desc}>Aapka account verify ho chuka hai. Ab aap kaam accept kar sakte hain.</Text>
+        <Text style={styles.title}>You Are Verified!</Text>
+        <Text style={styles.desc}>Your account has been verified. You can now accept jobs.</Text>
         <TouchableOpacity style={[styles.backBtn, styles.backBtnSuccess]} onPress={onBack}>
           <Icon name="chevron-left" size="sm" color="inverse" />
-          <Text style={[styles.backBtnText, styles.backBtnTextSuccess]}> Wapas Jaen</Text>
+          <Text style={[styles.backBtnText, styles.backBtnTextSuccess]}> Go Back</Text>
         </TouchableOpacity>
       </View>
     </View>

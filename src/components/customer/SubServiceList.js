@@ -17,7 +17,7 @@ export default function SubServiceList({ subServices, loading, error, selectedSu
     return (
       <ErrorState
         fullScreen={false}
-        message="Yeh services load nahi ho sakin"
+        message="Could not load these services"
         onRetry={onRetry}
       />
     );
@@ -28,8 +28,8 @@ export default function SubServiceList({ subServices, loading, error, selectedSu
       <EmptyState
         fullScreen={false}
         icon="clipboard"
-        title="Koi service nahi mili"
-        desc="Admin se contact karein"
+        title="No services found"
+        desc="Please contact admin"
       />
     );
   }

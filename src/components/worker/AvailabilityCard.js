@@ -9,9 +9,9 @@ export default function AvailabilityCard({ available, onToggle }) {
       <View style={styles.left}>
         <View style={[styles.dot, { backgroundColor: available ? colors.semantic.success : colors.text.muted }]} />
         <View>
-          <Text variant="bodyStrong">{available ? 'Online Hoon' : 'Offline Hoon'}</Text>
+          <Text variant="bodyStrong">{available ? 'You\'re Online' : 'You\'re Offline'}</Text>
           <Text variant="caption" color="secondary">
-            {available ? 'Kaam mil raha hai' : 'Abhi kaam nahi chahiye'}
+            {available ? 'Receiving job offers' : 'Not accepting jobs right now'}
           </Text>
         </View>
       </View>

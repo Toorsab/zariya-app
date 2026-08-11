@@ -9,7 +9,7 @@ export default function EarningsCards({ loading, earnings }) {
     <View style={styles.section}>
       <View style={styles.titleRow}>
         <Icon name="trending-up" size="xs" color="muted" />
-        <Text variant="caption" style={styles.title}> Aapki Kamai</Text>
+        <Text variant="caption" style={styles.title}> Your Earnings</Text>
       </View>
       {loading ? (
         <View style={styles.row}>
@@ -22,15 +22,15 @@ export default function EarningsCards({ loading, earnings }) {
       ) : (
         <View style={styles.row}>
           <View style={styles.card}>
-            <Text variant="caption" style={styles.cardLabel}>Aaj</Text>
+            <Text variant="caption" style={styles.cardLabel}>Today</Text>
             <Text style={styles.cardAmount}>Rs. {earnings.today.toLocaleString()}</Text>
           </View>
           <View style={[styles.card, styles.cardHighlight]}>
-            <Text variant="caption" style={[styles.cardLabel, { color: colors.text.inverse }]}>Is Hafte</Text>
+            <Text variant="caption" style={[styles.cardLabel, { color: colors.text.inverse }]}>This Week</Text>
             <Text style={[styles.cardAmount, { color: colors.text.inverse }]}>Rs. {earnings.week.toLocaleString()}</Text>
           </View>
           <View style={styles.card}>
-            <Text variant="caption" style={styles.cardLabel}>Is Mahine</Text>
+            <Text variant="caption" style={styles.cardLabel}>This Month</Text>
             <Text style={styles.cardAmount}>Rs. {earnings.month.toLocaleString()}</Text>
           </View>
         </View>

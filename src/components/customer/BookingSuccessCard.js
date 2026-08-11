@@ -4,10 +4,10 @@ import { Text, Icon } from '../ui';
 import { colors, spacing, radii, motion } from '../../theme/tokens';
 
 const TIMELINE_STEPS = [
-  { label: 'Request Bheji', done: true, icon: 'check' },
-  { label: 'Worker Accept Kare', done: false, icon: 'clock' },
-  { label: 'Worker Aa Raha Hai', done: false, icon: 'navigation' },
-  { label: 'Kaam Mukammal', done: false, icon: 'flag' },
+  { label: 'Request Sent', done: true, icon: 'check' },
+  { label: 'Worker Accepts', done: false, icon: 'clock' },
+  { label: 'Worker On the Way', done: false, icon: 'navigation' },
+  { label: 'Job Complete', done: false, icon: 'flag' },
 ];
 
 export default function BookingSuccessCard({
@@ -40,16 +40,16 @@ export default function BookingSuccessCard({
         <View style={styles.successIconWrap}>
           <Icon name="check" size="xl" color="inverse" />
         </View>
-        <Text style={styles.title}>Booking Ho Gayi!</Text>
+        <Text style={styles.title}>Booking Confirmed!</Text>
         <Text style={styles.desc}>
           {worker
-            ? `${worker.name} ko aapki request bhej di gayi hai.\nWoh jald hi confirm karenge.`
-            : 'Aapki request qareeb tareen available workers ko bheji ja rahi hai.\nJald hi koi confirm karega.'}
+            ? `Your request has been sent to ${worker.name}.\nThey will confirm shortly.`
+            : 'Your request has been sent to the nearest available workers.\nSomeone will confirm shortly.'}
         </Text>
         <View style={styles.info}>
           <View style={styles.row}>
             <Text style={styles.label}>Worker</Text>
-            <Text style={styles.value}>{worker?.name || 'Match ho raha hai...'}</Text>
+            <Text style={styles.value}>{worker?.name || 'Matching...'}</Text>
           </View>
           <View style={styles.divider} />
           <View style={styles.row}>
@@ -64,7 +64,7 @@ export default function BookingSuccessCard({
           <View style={styles.divider} />
           <View style={styles.row}>
             <Text style={styles.label}>Timing</Text>
-            <Text style={styles.value}>Abhi — Worker Aa Raha Hai</Text>
+            <Text style={styles.value}>Now — Worker On the Way</Text>
           </View>
           <View style={styles.divider} />
           <View style={styles.row}>
@@ -83,11 +83,11 @@ export default function BookingSuccessCard({
           ))}
         </View>
         <TouchableOpacity style={[styles.doneBtn, { backgroundColor: accent }]} onPress={onViewBookings}>
-          <Text style={styles.doneBtnText}>Bookings Mein Dekho</Text>
+          <Text style={styles.doneBtnText}>View in Bookings</Text>
           <Icon name="arrow-right" size="sm" color="inverse" />
         </TouchableOpacity>
         <TouchableOpacity style={styles.homeBtn} onPress={onGoHome}>
-          <Text style={styles.homeBtnText}>Home Par Jao</Text>
+          <Text style={styles.homeBtnText}>Go to Home</Text>
         </TouchableOpacity>
       </View>
       </Animated.View>

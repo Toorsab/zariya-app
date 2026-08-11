@@ -17,15 +17,15 @@ export default function ServiceSelectStep({
 }) {
   return (
     <View style={styles.stepContent}>
-      <Text style={styles.title}>Kya Kaam Hai?</Text>
-      <Text style={styles.sub}>Ek ya zyada kaam select karein — price pehle se pata hoga</Text>
+      <Text style={styles.title}>What's the Job?</Text>
+      <Text style={styles.sub}>Select one or more jobs — you'll know the price upfront</Text>
 
       {loadingServices ? (
         <LoadingState fullScreen={false} color={accent} />
       ) : loadError ? (
-        <ErrorState fullScreen={false} message="Services load nahi ho sakin" onRetry={onRetry} />
+        <ErrorState fullScreen={false} message="Could not load services" onRetry={onRetry} />
       ) : subServices.length === 0 ? (
-        <EmptyState fullScreen={false} icon="tool" title="Abhi koi service available nahi" />
+        <EmptyState fullScreen={false} icon="tool" title="No services available right now" />
       ) : (
         subServices.map(s => {
           const isChecked = selectedServices.some(sel => sel.id === s.id);
@@ -62,7 +62,7 @@ export default function ServiceSelectStep({
 
       {selectedServices.length > 0 && (
         <View style={styles.runningTotal}>
-          <Text style={styles.runningTotalLabel}>{selectedServices.length} kaam select kiye</Text>
+          <Text style={styles.runningTotalLabel}>{selectedServices.length} jobs selected</Text>
           <Text style={[styles.runningTotalPrice, { color: accent }]}>Rs. {totalPrice}</Text>
         </View>
       )}
@@ -71,7 +71,7 @@ export default function ServiceSelectStep({
         style={[styles.nextBtn, { backgroundColor: accent }, selectedServices.length === 0 && styles.btnDisabled]}
         onPress={onNext}
         disabled={selectedServices.length === 0}>
-        <Text style={styles.nextBtnText}>Aage Barhen</Text>
+        <Text style={styles.nextBtnText}>Continue</Text>
         <Icon name="arrow-right" size="sm" color="inverse" />
       </TouchableOpacity>
     </View>

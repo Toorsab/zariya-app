@@ -15,7 +15,7 @@ export default function ServiceGrid({ services, loading, error, selectedService,
   if (error) {
     return (
       <View style={styles.grid}>
-        <ErrorState fullScreen={false} message="Services load nahi ho sakin" onRetry={onRetry} />
+        <ErrorState fullScreen={false} message="Could not load services" onRetry={onRetry} />
       </View>
     );
   }
@@ -23,7 +23,7 @@ export default function ServiceGrid({ services, loading, error, selectedService,
   if (services.length === 0) {
     return (
       <View style={styles.grid}>
-        <EmptyState fullScreen={false} icon="tool" title="Abhi koi service available nahi" />
+        <EmptyState fullScreen={false} icon="tool" title="No services available right now" />
       </View>
     );
   }

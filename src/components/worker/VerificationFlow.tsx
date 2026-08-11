@@ -105,7 +105,7 @@ export default function VerificationFlow({
   const pickCnicPhoto = useCallback(async (side: 'front' | 'back') => {
     Alert.alert(
       side === 'front' ? 'CNIC Front' : 'CNIC Back',
-      'Photo kaise lein?',
+      'How would you like to take the photo?',
       [
         { text: '📷 Camera', onPress: () => captureCnicPhoto(side, 'camera') },
         { text: '🖼️ Gallery', onPress: () => captureCnicPhoto(side, 'gallery') },
@@ -122,11 +122,11 @@ export default function VerificationFlow({
     let result;
     if (source === 'camera') {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
-      if (!perm.granted) { Alert.alert('Camera Permission', 'Photo lene ke liye camera ki ijazat zaroori hai.'); return; }
+      if (!perm.granted) { Alert.alert('Camera Permission', 'Camera access is required to take a photo.'); return; }
       result = await ImagePicker.launchCameraAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsEditing: true, aspect: [4, 3], quality: 0.7 });
     } else {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) { Alert.alert('Gallery Permission', 'Photo chunne ke liye gallery ki ijazat zaroori hai.'); return; }
+      if (!perm.granted) { Alert.alert('Gallery Permission', 'Gallery access is required to choose a photo.'); return; }
       result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsEditing: true, aspect: [4, 3], quality: 0.7 });
     }
     if (result.canceled || !result.assets?.length) return;
@@ -148,7 +148,7 @@ export default function VerificationFlow({
     } catch (e: unknown) {
       if (!isMountedRef.current) return;
       logSupabaseError({ message: (e as Error)?.message }, `CNIC ${side} upload`);
-      Alert.alert('Error', 'Photo upload nahi ho saki, dobara koshish karein.');
+      Alert.alert('Error', 'Photo could not be uploaded. Please try again.');
       setUri(null);
     } finally {
       if (isMountedRef.current) setUploading(false);
@@ -158,7 +158,7 @@ export default function VerificationFlow({
   // Selfie capture
   const takeSelfie = useCallback(async () => {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) { Alert.alert('Camera Permission', 'Selfie lene ke liye camera ki ijazat zaroori hai.'); return; }
+    if (!perm.granted) { Alert.alert('Camera Permission', 'Camera access is required to take a selfie.'); return; }
     const result = await ImagePicker.launchCameraAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsEditing: true, aspect: [1, 1], quality: 0.7 });
     if (result.canceled || !result.assets?.length) return;
     if (!isMountedRef.current) return;
@@ -179,7 +179,7 @@ export default function VerificationFlow({
     } catch (e: unknown) {
       if (!isMountedRef.current) return;
       logSupabaseError({ message: (e as Error)?.message }, 'Selfie upload');
-      Alert.alert('Error', 'Selfie upload nahi ho saki, dobara koshish karein.');
+      Alert.alert('Error', 'Selfie could not be uploaded. Please try again.');
       setSelfieUri(null);
     } finally {
       if (isMountedRef.current) setSelfieUploading(false);
@@ -241,7 +241,7 @@ export default function VerificationFlow({
     } catch (e: unknown) {
       if (!isMountedRef.current) return;
       logSupabaseError({ message: (e as Error)?.message }, 'Verification submit');
-      Alert.alert('Error', (e as Error)?.message || 'Verification submit nahi ho saki, dobara koshish karein.');
+      Alert.alert('Error', (e as Error)?.message || 'Verification could not be submitted. Please try again.');
     } finally {
       if (isMountedRef.current) setLoading(false);
     }
@@ -270,7 +270,7 @@ export default function VerificationFlow({
     } catch (e: unknown) {
       if (!isMountedRef.current) return;
       logSupabaseError({ message: (e as Error)?.message }, 'Verification skip');
-      Alert.alert('Error', (e as Error)?.message || 'Skip nahi ho saka, dobara koshish karein.');
+      Alert.alert('Error', (e as Error)?.message || 'Could not skip. Please try again.');
     } finally {
       if (isMountedRef.current) setLoading(false);
     }
@@ -332,10 +332,10 @@ export default function VerificationFlow({
     return (
       <View style={styles.centered}>
         <Icon name="clock" size={64} color="warning" style={styles.successIcon} />
-        <Text style={styles.successTitle}>Verification Submit Ho Gayi</Text>
-        <Text style={styles.successDesc}>Admin 24-48 ghante mein review karega. Tab tak aap app use kar sakte hain.</Text>
+        <Text style={styles.successTitle}>Verification Submitted</Text>
+        <Text style={styles.successDesc}>Admin will review it within 24-48 hours. You can keep using the app until then.</Text>
         <Button variant="outline" onPress={onBack ?? (() => {})} style={{ marginTop: spacing.lg, width: 200 }}>
-          Wapas Jayein
+          Go Back
         </Button>
       </View>
     );
@@ -345,8 +345,8 @@ export default function VerificationFlow({
     return (
       <View style={styles.centered}>
         <Icon name="check-circle" size={64} color="success" style={styles.successIcon} />
-        <Text style={styles.successTitle}>Aap Verified Hain</Text>
-        <Text style={styles.successDesc}>Aapka account approve ho chuka hai. Ab aap bookings accept kar sakte hain.</Text>
+        <Text style={styles.successTitle}>You Are Verified</Text>
+        <Text style={styles.successDesc}>Your account has been approved. You can now accept bookings.</Text>
       </View>
     );
   }
@@ -358,14 +358,14 @@ export default function VerificationFlow({
         {mode === 'onboarding' ? (
           <View style={styles.header}>
             <Text style={styles.stepIndicator}>Step 7 of 7</Text>
-            <Text style={styles.headerTitle}>Verification Complete Karein</Text>
-            <Text style={styles.headerSub}>CNIC, selfie aur details verify karein</Text>
+            <Text style={styles.headerTitle}>Complete Verification</Text>
+            <Text style={styles.headerSub}>Verify your CNIC, selfie, and details</Text>
           </View>
         ) : (
           <View style={styles.header}>
             <Text style={styles.stepIndicator}>Worker Verification</Text>
-            <Text style={styles.headerTitle}>Apni Pehchan Confirm Karein</Text>
-            <Text style={styles.headerSub}>CNIC, selfie aur tajruba ki details share karein</Text>
+            <Text style={styles.headerTitle}>Confirm Your Identity</Text>
+            <Text style={styles.headerSub}>Share your CNIC, selfie, and experience details</Text>
           </View>
         )}
 
@@ -380,13 +380,13 @@ export default function VerificationFlow({
 
         {mode === 'onboarding' && (
           <TouchableOpacity style={styles.skipBtn} onPress={handleSkip} disabled={loading}>
-            <Text style={styles.skipText}>Abhi Skip Karein →</Text>
+            <Text style={styles.skipText}>Skip For Now →</Text>
           </TouchableOpacity>
         )}
 
         {mode === 'reverify' && onBack && (
           <TouchableOpacity style={styles.backLink} onPress={onBack} disabled={loading}>
-            <Text style={styles.backText}>← Wapas</Text>
+            <Text style={styles.backText}>← Back</Text>
           </TouchableOpacity>
         )}
       </ScrollView>

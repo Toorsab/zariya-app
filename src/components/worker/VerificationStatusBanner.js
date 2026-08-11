@@ -19,12 +19,12 @@ export default function VerificationStatusBanner({ status, isVerified, onReapply
       <View style={[styles.banner, styles.notStarted]}>
         <Icon name="credit-card" size="md" color="default" />
         <View style={{ flex: 1 }}>
-          <Text variant="label" style={styles.title}>CNIC Verify Karein</Text>
+          <Text variant="label" style={styles.title}>Verify Your CNIC</Text>
           <Text variant="caption" color="secondary" style={styles.body}>
-            Jab tak CNIC verify nahi hoti, aapko koi job request nahi ayegi. Abhi shuru karein — 5 minute lagte hain.
+            You won't receive job requests until your CNIC is verified. Get started now — it only takes 5 minutes.
           </Text>
           <Button variant="primary" size="sm" onPress={onReapply} style={{ marginTop: spacing.md }}>
-            Verification Shuru Karein
+            Start Verification
           </Button>
         </View>
       </View>
@@ -36,12 +36,12 @@ export default function VerificationStatusBanner({ status, isVerified, onReapply
       <View style={[styles.banner, styles.rejected]}>
         <Icon name="x-circle" size="md" color="danger" />
         <View style={{ flex: 1 }}>
-          <Text variant="label" style={styles.title}>Verification Reject Ho Gayi</Text>
+          <Text variant="label" style={styles.title}>Verification Rejected</Text>
           <Text variant="caption" color="secondary" style={styles.body}>
-            Aapki verification reject kar di gayi hai. Dobara apply karein — CNIC photos clear honi chahiyein.
+            Your verification was rejected. Please reapply — make sure your CNIC photos are clear.
           </Text>
           <Button variant="danger" size="sm" onPress={onReapply} style={{ marginTop: spacing.md }}>
-            Dobara Apply Karein
+            Reapply
           </Button>
         </View>
       </View>
@@ -55,7 +55,7 @@ export default function VerificationStatusBanner({ status, isVerified, onReapply
         <View style={{ flex: 1 }}>
           <Text variant="label" style={styles.title}>Verification Pending</Text>
           <Text variant="caption" color="secondary" style={styles.body}>
-            Admin review kar raha hai. Thori dair mein update milegi.
+            Admin is reviewing your request. You'll get an update shortly.
           </Text>
         </View>
       </View>

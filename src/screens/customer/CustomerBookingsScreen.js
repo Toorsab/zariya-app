@@ -98,7 +98,7 @@ function CustomerBookingsScreen({ navigation }) {
     setRefreshing(false);
     // UX FIX: primary data fetch — inline retry instead of Alert.
     if (logSupabaseError(error, 'Bookings load karte waqt')) {
-      setError('Bookings load nahi ho sakin. Internet check karein.');
+      setError('Could not load bookings. Please check your internet.');
       return;
     }
     setError(null);
@@ -313,7 +313,7 @@ function CustomerBookingsScreen({ navigation }) {
   }, [expandedId, services, reviewsEnabled, unreadCounts, navigation]);
 
   if (loading) {
-    return <LoadingState message="Bookings load ho rahi hain..." />;
+    return <LoadingState message="Loading bookings..." />;
   }
 
   const hasProblem = bookings.some(b => b.status === 'cancelled' || b.status === 'disputed');
@@ -326,7 +326,7 @@ function CustomerBookingsScreen({ navigation }) {
       {error ? (
         <ErrorState message={error} onRetry={() => { setError(null); fetchBookings(); }} />
       ) : bookings.length === 0 ? (
-        <EmptyState icon="clipboard" title="Koi booking nahi abhi" desc="Home se koi service book karein" />
+        <EmptyState icon="clipboard" title="No bookings yet" desc="Book a service from Home to get started" />
       ) : (
         <FlatList
           data={bookings}
@@ -345,7 +345,7 @@ function CustomerBookingsScreen({ navigation }) {
                 ? (
                   <ErrorState
                     fullScreen={false}
-                    message="Aur bookings load nahi ho sakin"
+                    message="Could not load more bookings"
                     onRetry={() => { setLoadMoreError(false); fetchMoreBookings(); }}
                   />
                 )

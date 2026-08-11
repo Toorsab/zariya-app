@@ -35,15 +35,15 @@ export default function WorkerCityPrompt({ cities = [], onSelect, saving = false
       <View style={styles.headerRow}>
         <Icon name="map-pin" size="sm" color="default" />
         <View style={{ flex: 1, marginLeft: spacing.sm }}>
-          <Text variant="bodyStrong">Apna shehar chunein</Text>
+          <Text variant="bodyStrong">Select your city</Text>
           <Text variant="caption" color="secondary">
-            Jis shehar mein aap service dete hain, woh select karein
+            Select the city where you provide service
           </Text>
         </View>
       </View>
       <Dropdown
         options={cities}
-        placeholder="Shehar chunein"
+        placeholder="Select city"
         onChange={handleSelect}
         loading={saving || pending}
       />

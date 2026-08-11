@@ -183,7 +183,7 @@ export default function WorkerHistoryScreen() {
     setRefreshing(false);
     // UX FIX: primary data fetch — inline retry instead of Alert.
     if (logSupabaseError(error, 'History load karte waqt')) {
-      setError('History load nahi ho saki. Internet check karein.');
+      setError('Could not load history. Please check your internet.');
       return;
     }
     setError(null);
@@ -247,14 +247,14 @@ export default function WorkerHistoryScreen() {
   );
 
   if (loading) {
-    return <LoadingState message="History load ho rahi hai..." />;
+    return <LoadingState message="Loading history..." />;
   }
 
   return (
     <View style={styles.container}>
       <OfflineBanner />
       <View style={styles.header}>
-        <Text variant="h2" style={{ color: colors.text.inverse }}>Kaam History</Text>
+        <Text variant="h2" style={{ color: colors.text.inverse }}>Job History</Text>
       </View>
 
       {/* ── Tab bar ─────────────────────────── */}
@@ -291,7 +291,7 @@ export default function WorkerHistoryScreen() {
           <Text style={[styles.statNum, { color: colors.semantic.success, fontSize: 14 }]}>
             Rs. {stats.totalEarnings.toLocaleString()}
           </Text>
-          <Text variant="caption" color="muted" style={styles.statLabel}>Aapki Kamai</Text>
+          <Text variant="caption" color="muted" style={styles.statLabel}>Your Earnings</Text>
         </View>
         {/* Platform share — muted so it's clearly informational */}
         <View style={[styles.statCard, styles.statCardMuted]}>
@@ -306,7 +306,7 @@ export default function WorkerHistoryScreen() {
       {error ? (
         <ErrorState message={error} onRetry={() => { setError(null); fetchJobs(); }} />
       ) : jobs.length === 0 ? (
-        <EmptyState icon="clipboard" title="Is waqt koi history nahi" />
+        <EmptyState icon="clipboard" title="No history right now" />
       ) : (
         <FlatList
           data={jobs}

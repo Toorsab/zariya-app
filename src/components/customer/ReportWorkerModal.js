@@ -4,11 +4,11 @@ import { Text, Icon } from '../ui';
 import { colors, spacing, radii } from '../../theme/tokens';
 
 const REPORT_REASONS = [
-  'Badtameezi ki',
-  'Fraud ya dhoka',
-  'Kaam theek nahi tha',
+  'Was rude / misbehaved',
+  'Fraud or scam',
+  'Work was not done properly',
   'Fake profile',
-  'Kuch aur',
+  'Other',
 ];
 
 export default function ReportWorkerModal({
@@ -29,16 +29,16 @@ export default function ReportWorkerModal({
               <View style={styles.successIconWrap}>
                 <Icon name="check" size="lg" color="inverse" />
               </View>
-              <Text style={styles.successTitle}>Report submit ho gayi.</Text>
-              <Text style={styles.successDesc}>Admin review karega.</Text>
+              <Text style={styles.successTitle}>Report submitted.</Text>
+              <Text style={styles.successDesc}>Admin will review it.</Text>
               <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
-                <Text style={styles.closeBtnText}>Theek Hai</Text>
+                <Text style={styles.closeBtnText}>OK</Text>
               </TouchableOpacity>
             </View>
           ) : (
             <>
-              <Text style={styles.title}>Worker Report Karein</Text>
-              <Text style={styles.subtitle}>Yeh report admin ko bheja jaega</Text>
+              <Text style={styles.title}>Report Worker</Text>
+              <Text style={styles.subtitle}>This report will be sent to admin</Text>
 
               {REPORT_REASONS.map(r => (
                 <TouchableOpacity
@@ -56,7 +56,7 @@ export default function ReportWorkerModal({
                 onPress={onSubmit}
                 disabled={!reason || submitting}
               >
-                {submitting ? <ActivityIndicator color={colors.text.inverse} /> : <Text style={styles.submitBtnText}>Report Submit Karein</Text>}
+                {submitting ? <ActivityIndicator color={colors.text.inverse} /> : <Text style={styles.submitBtnText}>Submit Report</Text>}
               </TouchableOpacity>
               <TouchableOpacity onPress={onClose} style={{ alignItems: 'center', padding: spacing.md }}>
                 <Text style={styles.cancelText}>Cancel</Text>

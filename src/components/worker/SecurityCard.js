@@ -42,7 +42,7 @@ export default function SecurityCard({
               Same field customer's CustomerProfileScreen already has. */}
           <TextInput
             style={styles.fieldInput}
-            placeholder="Purana Password"
+            placeholder="Old Password"
             value={oldPass}
             onChangeText={setOldPass}
             secureTextEntry
@@ -51,7 +51,7 @@ export default function SecurityCard({
           <View style={styles.passWrap}>
             <TextInput
               style={styles.passInput}
-              placeholder="Naya Password"
+              placeholder="New Password"
               value={newPass}
               onChangeText={setNewPass}
               secureTextEntry={!showPass}
@@ -70,7 +70,7 @@ export default function SecurityCard({
             placeholderTextColor={colors.text.muted}
           />
           <TouchableOpacity style={[styles.saveBtn, { backgroundColor: colors.semantic.success }]} onPress={onChangePassword} disabled={loading}>
-            {loading ? <ActivityIndicator color={colors.text.inverse} size="small" /> : <Text style={styles.saveBtnText}>Password Update Karein</Text>}
+            {loading ? <ActivityIndicator color={colors.text.inverse} size="small" /> : <Text style={styles.saveBtnText}>Update Password</Text>}
           </TouchableOpacity>
           <TouchableOpacity onPress={onCancelPassword} style={styles.cancelLink}>
             <Text style={styles.cancelLinkText}>Cancel</Text>

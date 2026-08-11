@@ -22,7 +22,7 @@ export default function CnicStep({
     <View>
       <Icon name="credit-card" size={48} color="default" style={styles.icon} />
       <Text style={styles.title}>CNIC Number</Text>
-      <Text style={styles.desc}>Apna valid CNIC number daalen</Text>
+      <Text style={styles.desc}>Enter your valid CNIC number</Text>
       <TextInput
         style={styles.input}
         placeholder="XXXXX-XXXXXXX-X"
@@ -34,8 +34,8 @@ export default function CnicStep({
         autoFocus
       />
 
-      <Text style={styles.label}>CNIC ki Photos Lagayen</Text>
-      <Text style={styles.guideCaption}>CNIC ko frame ke andar rakhein</Text>
+      <Text style={styles.label}>Add CNIC Photos</Text>
+      <Text style={styles.guideCaption}>Keep the CNIC within the frame</Text>
       <View style={styles.photoRow}>
         <View style={styles.photoCol}>
           <TouchableOpacity style={styles.photoBtn} onPress={() => onPickCnicPhoto('front')} disabled={cnicFrontUploading}>
@@ -50,11 +50,11 @@ export default function CnicStep({
               </>
             )}
           </TouchableOpacity>
-          {cnicFrontUrl && <Text style={styles.photoDone}>✓ Upload ho gaya</Text>}
+          {cnicFrontUrl && <Text style={styles.photoDone}>✓ Uploaded</Text>}
           {cnicFrontUrl && !cnicFrontUploading && (
             <TouchableOpacity style={styles.retakeRow} onPress={() => onPickCnicPhoto('front')}>
               <Icon name="refresh-cw" size="xs" color="default" />
-              <Text style={styles.retakeText}>Dobara Lein</Text>
+              <Text style={styles.retakeText}>Retake</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -72,11 +72,11 @@ export default function CnicStep({
               </>
             )}
           </TouchableOpacity>
-          {cnicBackUrl && <Text style={styles.photoDone}>✓ Upload ho gaya</Text>}
+          {cnicBackUrl && <Text style={styles.photoDone}>✓ Uploaded</Text>}
           {cnicBackUrl && !cnicBackUploading && (
             <TouchableOpacity style={styles.retakeRow} onPress={() => onPickCnicPhoto('back')}>
               <Icon name="refresh-cw" size="xs" color="default" />
-              <Text style={styles.retakeText}>Dobara Lein</Text>
+              <Text style={styles.retakeText}>Retake</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -85,13 +85,13 @@ export default function CnicStep({
       <View style={styles.infoBox}>
         <View style={styles.infoRow}>
           <Icon name="info" size="sm" color="info" />
-          <Text style={styles.infoText}>CNIC sirf verification ke liye use hoga — customers ko nahi dikhega</Text>
+          <Text style={styles.infoText}>Your CNIC is only used for verification — customers will never see it</Text>
         </View>
       </View>
 
       <View style={styles.videoLabelRow}>
         <Icon name="video" size="sm" color="secondary" />
-        <Text style={styles.label}>Verification Process Dekhein</Text>
+        <Text style={styles.label}>Watch Verification Process</Text>
       </View>
       <View style={styles.videoWrap}>
         <Video
@@ -102,9 +102,9 @@ export default function CnicStep({
           isLooping={false}
         />
       </View>
-      <Text style={styles.videoCaption}>Yeh video dekhein taake verification process samajh aaye</Text>
+      <Text style={styles.videoCaption}>Watch this video to understand the verification process</Text>
 
-      <Button disabled={!canProceed} onPress={onNext}>Aage Barhen →</Button>
+      <Button disabled={!canProceed} onPress={onNext}>Continue →</Button>
     </View>
   );
 }

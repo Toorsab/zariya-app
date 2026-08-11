@@ -15,7 +15,7 @@ import { colors, spacing, radii } from '../../theme/tokens';
 // this is the shared inline replacement: a message + a Retry button that
 // re-runs the same fetch the screen already had, nothing more.
 export default function ErrorState({
-  message = 'Kuch masla ho gaya',
+  message = 'Something went wrong',
   icon = 'alert-triangle',
   onRetry,
   fullScreen = true,
@@ -26,7 +26,7 @@ export default function ErrorState({
       <Text variant="body" color="secondary" style={styles.message}>{message}</Text>
       {!!onRetry && (
         <Button variant="secondary" fullWidth={false} size="sm" onPress={onRetry} style={styles.retryBtn}>
-          Dobara Koshish Karein
+          Try Again
         </Button>
       )}
     </View>

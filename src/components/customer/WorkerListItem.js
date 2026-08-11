@@ -45,7 +45,7 @@ function WorkerListItem({ item, isTopRated, accentColor, onSelect, onViewProfile
                   </Text>
                 </View>
               ) : (
-                <Text variant="caption" color="muted">Naya worker</Text>
+                <Text variant="caption" color="muted">New worker</Text>
               )}
               <View style={styles.availBadge}>
                 <View style={styles.availDot} />

@@ -18,7 +18,7 @@ export default function BookingConfirmBar({
   return (
     <View style={styles.wrap}>
       <View style={styles.summary}>
-        <Text variant="caption" color="secondary">{count} kaam select kiye</Text>
+        <Text variant="caption" color="secondary">{count} jobs selected</Text>
         <Text variant="bodyStrong" style={{ color: accentColor }}>Total: Rs. {totalPrice}</Text>
       </View>
 
@@ -33,7 +33,7 @@ export default function BookingConfirmBar({
           <View style={styles.btnInner}>
             <Icon name="zap" size="lg" color="inverse" />
             <View>
-              <Text style={{ color: colors.text.inverse, fontWeight: '800', fontSize: 14 }}>Abhi Chahiye</Text>
+              <Text style={{ color: colors.text.inverse, fontWeight: '800', fontSize: 14 }}>Get It Now</Text>
               <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 11 }}>Nearest worker auto-assign</Text>
             </View>
           </View>
@@ -41,8 +41,8 @@ export default function BookingConfirmBar({
           <View style={styles.btnInner}>
             <Icon name="users" size="lg" color="inverse" />
             <View>
-              <Text style={{ color: colors.text.inverse, fontWeight: '800', fontSize: 14 }}>Worker Choose Karo</Text>
-              <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 11 }}>List se khud select karein</Text>
+              <Text style={{ color: colors.text.inverse, fontWeight: '800', fontSize: 14 }}>Choose Worker</Text>
+              <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 11 }}>Select yourself from the list</Text>
             </View>
           </View>
         )}

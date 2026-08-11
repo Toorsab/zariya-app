@@ -28,10 +28,10 @@ export default function RatingScreen({ route, navigation }) {
 
   const { icon } = getServiceMeta(services, serviceType);
 
-  const LABELS = ['', 'Bahut Bura 😞', 'Theek Nahi 😕', 'Theek Tha 😐', 'Acha Tha 😊', 'Zabardast! 🌟'];
+  const LABELS = ['', 'Very Bad 😞', 'Not Great 😕', 'It Was Okay 😐', 'It Was Good 😊', 'Excellent! 🌟'];
 
   const submitRating = async () => {
-    if (rating === 0) { Alert.alert('Rating', 'Pehle stars select karein'); return; }
+    if (rating === 0) { Alert.alert('Rating', 'Please select stars first'); return; }
     setLoading(true);
     try {
       // BUG FIX (verified-bugs pass): this update had no guard at all —
@@ -50,7 +50,7 @@ export default function RatingScreen({ route, navigation }) {
         .select('id');
       if (error) throw error;
       if (!data || data.length === 0) {
-        Alert.alert('Error', 'Yeh booking already rate ho chuki hai ya abhi complete nahi hui.');
+        Alert.alert('Error', 'This booking has already been rated or is not complete yet.');
         return;
       }
       setSubmitted(true);
@@ -78,10 +78,10 @@ export default function RatingScreen({ route, navigation }) {
       <View style={[styles.container, { alignItems: 'center', justifyContent: 'center', padding: spacing.xxl }]}>
         <Icon name="alert-triangle" size="xl" color="muted" style={{ marginBottom: spacing.md }} />
         <Text variant="h2" style={{ color: colors.text.inverse, marginBottom: spacing.sm, textAlign: 'center' }}>
-          Booking Nahi Mili
+          Booking Not Found
         </Text>
         <Button onPress={() => navigation.navigate('Bookings')} style={{ marginTop: spacing.lg }}>
-          Bookings Par Jao
+          Go to Bookings
         </Button>
       </View>
     );
@@ -94,16 +94,16 @@ export default function RatingScreen({ route, navigation }) {
           <View style={styles.successIconWrap}>
             <Icon name="check" size="xl" color="inverse" />
           </View>
-          <Text variant="h1" style={{ textAlign: 'center', marginBottom: spacing.sm, fontSize: 26 }}>Shukriya!</Text>
+          <Text variant="h1" style={{ textAlign: 'center', marginBottom: spacing.sm, fontSize: 26 }}>Thank You!</Text>
           <Text variant="body" color="secondary" style={styles.successDesc}>
-            Aapki rating se doosre customers ko madad milegi aur worker ko behtar kaam milega.
+            Your rating helps other customers and helps the worker get better jobs.
           </Text>
           <View style={styles.starsRow}>
             {[1,2,3,4,5].map(s => (
               <Icon key={s} name="star" size={26} color={s <= rating ? 'default' : 'muted'} />
             ))}
           </View>
-          <Button onPress={goHome}>Bookings Par Jao</Button>
+          <Button onPress={goHome}>Go to Bookings</Button>
         </Card>
       </View>
     );
@@ -116,8 +116,8 @@ export default function RatingScreen({ route, navigation }) {
       <Card style={styles.card}>
         <View style={styles.cardHeader}>
           <Text style={styles.emoji}>{icon}</Text>
-          <Text variant="h1" style={{ fontSize: 24, marginBottom: spacing.xs }}>Kaam Kaisa Raha?</Text>
-          <Text variant="body" color="secondary">{workerName} ne kaam kiya</Text>
+          <Text variant="h1" style={{ fontSize: 24, marginBottom: spacing.xs }}>How Was the Work?</Text>
+          <Text variant="body" color="secondary">{workerName} completed the job</Text>
         </View>
 
         <View style={styles.starsWrap}>
@@ -136,7 +136,7 @@ export default function RatingScreen({ route, navigation }) {
 
         <TextInput
           style={styles.commentInput}
-          placeholder="Kuch aur kehna chahte hain? (optional)"
+          placeholder="Anything else you'd like to say? (optional)"
           value={comment}
           onChangeText={setComment}
           multiline
@@ -151,11 +151,11 @@ export default function RatingScreen({ route, navigation }) {
           loading={loading}
           style={styles.submitBtn}
         >
-          Rating Submit Karein
+          Submit Rating
         </Button>
 
         <TouchableOpacity style={styles.skipBtn} onPress={skipRating}>
-          <Text variant="body" color="muted">Baad Mein Karein</Text>
+          <Text variant="body" color="muted">Do It Later</Text>
         </TouchableOpacity>
       </Card>
       </View>

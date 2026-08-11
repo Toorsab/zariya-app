@@ -29,7 +29,7 @@ function HistoryJobCard({ item, onDispute }) {
           {isCompleted && item.worker_earning > 0 && (
             <>
               <Text variant="caption" style={[styles.line, { color: colors.semantic.success, fontWeight: '700' }]}>
-                Rs. {item.worker_earning} mila
+                Rs. {item.worker_earning} earned
               </Text>
               {item.commission_amount > 0 && (
                 <Text variant="caption" color="muted" style={styles.line}>
@@ -69,7 +69,7 @@ function HistoryJobCard({ item, onDispute }) {
           onPress={() => onDispute(item)}
           style={styles.disputeBtn}
         >
-          Masla Hai? Dispute Raise Karein
+          Have an Issue? Raise a Dispute
         </Button>
       )}
     </Card>

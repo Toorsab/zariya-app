@@ -64,11 +64,11 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
       // user gets a retry instead of a permanently-empty scroll area.
       // (initialWorker still keeps the header above populated either way.)
       if (profErr && !profileData) {
-        setError('Worker ki tafseel load nahi ho saki. Internet check karein.');
+        setError('Could not load worker details. Please check your internet.');
       }
     } catch (e) {
       logSupabaseError({ message: e?.message }, 'Worker profile load karte waqt');
-      setError('Worker ki tafseel load nahi ho saki. Internet check karein.');
+      setError('Could not load worker details. Please check your internet.');
     } finally {
       setLoading(false);
     }
@@ -76,7 +76,7 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
 
   useEffect(() => {
     if (!initialWorker?.id) {
-      Alert.alert('Error', 'Worker ki tafseel nahi mili.');
+      Alert.alert('Error', 'Worker details not found.');
       navigation.goBack();
       return;
     }
@@ -91,7 +91,7 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
 
   const bookWorker = () => {
     if (!worker?.is_available) {
-      Alert.alert('Offline', 'Yeh worker abhi offline hai.');
+      Alert.alert('Offline', 'This worker is currently offline.');
       return;
     }
     navigation.navigate('Booking', { worker, preSelectedSubServices: selectedSubServices, startAtStep });
@@ -124,7 +124,7 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
         {loading ? (
-          <LoadingState fullScreen={false} message="Tafseel load ho rahi hai..." />
+          <LoadingState fullScreen={false} message="Loading details..." />
         ) : error ? (
           <ErrorState fullScreen={false} message={error} onRetry={() => { setLoading(true); loadFullProfile(); }} />
         ) : (
@@ -159,16 +159,16 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
                 <View style={styles.infoRow}>
                   <View style={styles.inlineRow}>
                     <Icon name="message-circle" size="xs" color="secondary" />
-                    <Text variant="caption" color="secondary"> Rabta</Text>
+                    <Text variant="caption" color="secondary"> Contact</Text>
                   </View>
-                  <Text variant="bodyStrong">Booking ke baad chat / call</Text>
+                  <Text variant="bodyStrong">Chat / call after booking</Text>
                 </View>
                 {worker?.city && <>
                   <View style={styles.divider} />
                   <View style={styles.infoRow}>
                     <View style={styles.inlineRow}>
                       <Icon name="map-pin" size="xs" color="secondary" />
-                      <Text variant="caption" color="secondary"> Shehar</Text>
+                      <Text variant="caption" color="secondary"> City</Text>
                     </View>
                     <Text variant="bodyStrong">{worker.city}</Text>
                   </View>
@@ -204,7 +204,7 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
             <View style={styles.section}>
               <Text variant="label" style={styles.sectionLabel}>Reviews ({reviews.length})</Text>
               {reviews.length === 0 ? (
-                <EmptyState fullScreen={false} icon="star" title="Abhi koi review nahi" />
+                <EmptyState fullScreen={false} icon="star" title="No reviews yet" />
               ) : (
                 reviews.map((r, i) => (
                   <Card key={i} style={styles.reviewCard}>
@@ -214,7 +214,7 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
                       ))}
                     </View>
                     <Text variant="body" color="secondary" style={{ lineHeight: 19, marginBottom: 5 }}>
-                      {r.rating_comment?.trim() || 'Koi comment nahi'}
+                      {r.rating_comment?.trim() || 'No comment'}
                     </Text>
                     <Text variant="caption" color="muted">{formatDate(r.rated_at)}</Text>
                   </Card>
@@ -240,7 +240,7 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
           ) : (
             <View style={styles.bookBtnInner}>
               <View style={styles.offlineDot} />
-              <Text style={{ color: colors.text.inverse, fontWeight: '800', fontSize: 16 }}> Offline Hai</Text>
+              <Text style={{ color: colors.text.inverse, fontWeight: '800', fontSize: 16 }}> Offline</Text>
             </View>
           )}
         </TouchableOpacity>

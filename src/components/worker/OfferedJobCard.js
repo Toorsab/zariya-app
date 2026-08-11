@@ -16,7 +16,7 @@ function OfferedJobCard({ offer, responding, onAccept, onReject, highlighted }) 
       <View style={styles.row}>
         <Text variant="bodyStrong">{booking.customer?.name || 'Customer'}</Text>
         <View style={styles.offerBadge}>
-          <Text style={{ color: colors.text.inverse, fontSize: 11, fontWeight: '700' }}>Naya Offer</Text>
+          <Text style={{ color: colors.text.inverse, fontSize: 11, fontWeight: '700' }}>New Offer</Text>
         </View>
       </View>
       <Text variant="caption" color="secondary" style={{ marginTop: 2 }}>
@@ -50,7 +50,7 @@ function OfferedJobCard({ offer, responding, onAccept, onReject, highlighted }) 
           disabled={responding}
           onPress={() => onAccept(offer)}
         >
-          Accept Karein
+          Accept
         </Button>
       </View>
     </Card>

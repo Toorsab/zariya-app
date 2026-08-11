@@ -3,14 +3,14 @@ import { View, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { Text, Button, Icon } from '../../ui';
 import { colors, spacing, radii } from '../../../theme/tokens';
 
-const EXPERIENCE_OPTIONS = ['1 saal se kam', '1-3 saal', '3-5 saal', '5-10 saal', '10+ saal'];
+const EXPERIENCE_OPTIONS = ['Less than 1 year', '1-3 years', '3-5 years', '5-10 years', '10+ years'];
 
 export function PhoneStep({ phone, onChangePhone, onNext }) {
   return (
     <View>
       <Icon name="phone" size={48} color="default" style={styles.icon} />
       <Text style={styles.title}>Phone Number</Text>
-      <Text style={styles.desc}>Confirm karein ke phone number sahi hai</Text>
+      <Text style={styles.desc}>Confirm that your phone number is correct</Text>
       <TextInput
         style={styles.input}
         placeholder="03XX-XXXXXXX"
@@ -19,7 +19,7 @@ export function PhoneStep({ phone, onChangePhone, onNext }) {
         keyboardType="phone-pad"
         placeholderTextColor={colors.text.muted}
       />
-      <Button disabled={phone.length < 10} onPress={onNext}>Aage Barhen →</Button>
+      <Button disabled={phone.length < 10} onPress={onNext}>Continue →</Button>
     </View>
   );
 }
@@ -28,8 +28,8 @@ export function ExperienceStep({ experience, onSelectExperience, onNext }) {
   return (
     <View>
       <Icon name="tool" size={48} color="default" style={styles.icon} />
-      <Text style={styles.title}>Tajruba Batain</Text>
-      <Text style={styles.desc}>Kitne saal se yeh kaam kar rahe hain?</Text>
+      <Text style={styles.title}>Tell Us Your Experience</Text>
+      <Text style={styles.desc}>How many years have you been doing this work?</Text>
       <View style={styles.expGrid}>
         {EXPERIENCE_OPTIONS.map(e => (
           <TouchableOpacity
@@ -41,7 +41,7 @@ export function ExperienceStep({ experience, onSelectExperience, onNext }) {
           </TouchableOpacity>
         ))}
       </View>
-      <Button disabled={!experience} onPress={onNext}>Aage Barhen →</Button>
+      <Button disabled={!experience} onPress={onNext}>Continue →</Button>
     </View>
   );
 }

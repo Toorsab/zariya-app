@@ -54,7 +54,7 @@ export default function WorkerSelectionScreen({ route, navigation }) {
     setLoading(false);
     // UX FIX: inline retry instead of Alert for this list fetch.
     if (logSupabaseError(error, 'Workers list load karte waqt')) {
-      setError('Workers load nahi ho sakay. Internet check karein.');
+      setError('Could not load workers. Please check your internet.');
       reportLoaded({ result: 'error' });
       return;
     }
@@ -119,12 +119,12 @@ export default function WorkerSelectionScreen({ route, navigation }) {
 
   return (
     <View style={styles.container}>
-      <ScreenHeader title="Worker Select Karein" onBack={() => navigation.goBack()} />
+      <ScreenHeader title="Select Worker" onBack={() => navigation.goBack()} />
       <OfflineBanner />
 
       <Card style={styles.summaryCard}>
         <Text variant="bodyStrong" style={styles.summaryTitle}>
-          <Icon name={meta.iconName} size="sm" color="secondary" /> {selectedSubServices.length} Kaam Select Kiye
+          <Icon name={meta.iconName} size="sm" color="secondary" /> {selectedSubServices.length} Jobs Selected
         </Text>
         <Text variant="caption" color="secondary" numberOfLines={2} style={styles.summaryNames}>
           {selectedSubServices.map(s => s.name).join(' + ')}
@@ -133,7 +133,7 @@ export default function WorkerSelectionScreen({ route, navigation }) {
       </Card>
 
       {loading ? (
-        <LoadingState fullScreen={false} color={meta.accent} message="Workers dhoonde ja rahe hain..." />
+        <LoadingState fullScreen={false} color={meta.accent} message="Finding workers..." />
       ) : error ? (
         <ErrorState fullScreen={false} message={error} onRetry={fetchWorkers} />
       ) : (
@@ -154,9 +154,9 @@ export default function WorkerSelectionScreen({ route, navigation }) {
             <EmptyState
               fullScreen={false}
               icon="frown"
-              title="Abhi koi worker nahi"
-              desc="Thodi dair baad dobara check karein"
-              actionLabel="Wapas Jayein"
+              title="No workers available right now"
+              desc="Please check again in a little while"
+              actionLabel="Go Back"
               onAction={() => navigation.goBack()}
             />
           }

@@ -143,7 +143,7 @@ export default function ChatScreen({ route, navigation }) {
     if (!isMountedRef.current) return;
     if (fetchErr) {
       setLoading(false);
-      setError('Messages load nahi ho sakay. Internet check karein.');
+      setError('Could not load messages. Please check your internet.');
       reportLoaded({ result: 'error' });
       return;
     }
@@ -221,7 +221,7 @@ export default function ChatScreen({ route, navigation }) {
     try {
       const { status } = await Audio.requestPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Mic Permission', 'Voice message bhejne ke liye microphone ki ijazat zaroori hai.');
+        Alert.alert('Mic Permission', 'Microphone access is required to send voice messages.');
         return;
       }
       await Audio.setAudioModeAsync({ allowsRecordingIOS: true, playsInSilentModeIOS: true });
@@ -248,7 +248,7 @@ export default function ChatScreen({ route, navigation }) {
       recordingRef.current = null;
       setIsRecording(false);
       clearRecordingTimer();
-      Alert.alert('Error', 'Recording shuru nahi ho saki. Dobara koshish karein.');
+      Alert.alert('Error', 'Could not start recording. Please try again.');
     }
   };
 
@@ -272,14 +272,14 @@ export default function ChatScreen({ route, navigation }) {
       if (!isMountedRef.current) return;
       setSending(false);
       if (error) {
-        Alert.alert('Error', 'Voice message bhejna fail ho gaya. Dobara koshish karein.');
+        Alert.alert('Error', 'Failed to send voice message. Please try again.');
         return;
       }
       addMessage(data);
     } catch (err) {
       if (!isMountedRef.current) return;
       setSending(false);
-      Alert.alert('Error', 'Voice message save nahi ho saka.');
+      Alert.alert('Error', 'Could not save voice message.');
     }
   };
 
@@ -319,7 +319,7 @@ export default function ChatScreen({ route, navigation }) {
       const { url, error: urlError } = await getVoiceMessageUrl(message.voice_url);
       if (!isMountedRef.current) return;
       if (urlError || !url) {
-        Alert.alert('Error', 'Voice message load nahi ho saki.');
+        Alert.alert('Error', 'Could not load voice message.');
         return;
       }
       await Audio.setAudioModeAsync({ allowsRecordingIOS: false, playsInSilentModeIOS: true });
@@ -344,7 +344,7 @@ export default function ChatScreen({ route, navigation }) {
       });
     } catch (err) {
       if (!isMountedRef.current) return;
-      Alert.alert('Error', 'Voice message chalayi nahi ja saki.');
+      Alert.alert('Error', 'Could not play voice message.');
     }
   }, [playingId]);
 
@@ -407,15 +407,15 @@ export default function ChatScreen({ route, navigation }) {
         keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}>
 
         {loading ? (
-          <LoadingState fullScreen={false} message="Messages load ho rahe hain..." />
+          <LoadingState fullScreen={false} message="Loading messages..." />
         ) : error ? (
           <ErrorState fullScreen={false} message={error} onRetry={loadMessages} />
         ) : messages.length === 0 ? (
           <EmptyState
             fullScreen={false}
             icon="message-circle"
-            title="Abhi koi message nahi."
-            desc="Neeche likh kar baat shuru karein."
+            title="No messages yet."
+            desc="Start the conversation below."
           />
         ) : (
           <FlatList
@@ -446,7 +446,7 @@ export default function ChatScreen({ route, navigation }) {
             <View style={styles.inputBar}>
               <TextInput
                 style={styles.input}
-                placeholder="Message likhein..."
+                placeholder="Type a message..."
                 placeholderTextColor={colors.text.secondary}
                 value={input}
                 onChangeText={handleInputChange}
@@ -475,7 +475,7 @@ export default function ChatScreen({ route, navigation }) {
         ) : (
           <View style={styles.closedBar}>
             <Text style={styles.closedText}>
-              Yeh booking active nahi — chat band hai.
+              This booking is not active — chat is closed.
             </Text>
           </View>
         )}

@@ -28,7 +28,7 @@ export default function CustomerProfileEditModal({
         <View style={styles.overlay}>
           <View style={styles.sheet}>
             <View style={styles.header}>
-              <Text style={styles.title}>Profile Edit Karein</Text>
+              <Text style={styles.title}>Edit Profile</Text>
               <TouchableOpacity onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                 <Icon name="x" size="md" color="muted" />
               </TouchableOpacity>
@@ -61,7 +61,7 @@ export default function CustomerProfileEditModal({
                 {saving ? <ActivityIndicator color={colors.text.inverse} /> : (
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <Icon name="check" size="sm" color={colors.surface.darkBg} />
-                    <Text style={styles.saveBtnText}> Save Karein</Text>
+                    <Text style={styles.saveBtnText}> Save</Text>
                   </View>
                 )}
               </TouchableOpacity>

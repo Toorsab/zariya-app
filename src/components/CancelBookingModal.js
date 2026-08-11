@@ -9,10 +9,10 @@ import { colors, spacing, radii } from '../theme/tokens';
 import { CANCELLABLE_STATUSES } from '../lib/bookingStatuses';
 
 const CANCEL_REASONS = [
-  'Worker nahi aaya',
-  'Ghalat price tha',
-  'Meri zaroorat nahi rahi',
-  'Kuch aur',
+  'Worker did not show up',
+  'Price was wrong',
+  'No longer needed',
+  'Other',
 ];
 
 export default function CancelBookingModal({ visible, onClose, booking, onCancelled }) {
@@ -39,7 +39,7 @@ export default function CancelBookingModal({ visible, onClose, booking, onCancel
     if (handleSupabaseError(error, 'Booking cancel karte waqt')) return;
     if (!updated || updated.length === 0) {
       handleSupabaseError(
-        { message: 'Booking ab cancel nahi ho sakti — status pehle hi change ho chuka hai.' },
+        { message: 'This booking can no longer be cancelled — its status has already changed.' },
         'Cancel race condition'
       );
       onClose();
@@ -54,8 +54,8 @@ export default function CancelBookingModal({ visible, onClose, booking, onCancel
     <Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose}>
       <View style={styles.overlay}>
         <View style={styles.card}>
-          <Text style={styles.title}>Booking Cancel Karna Chahte Hain?</Text>
-          <Text style={styles.subtitle}>Wajah batayein</Text>
+          <Text style={styles.title}>Cancel This Booking?</Text>
+          <Text style={styles.subtitle}>Please tell us why</Text>
 
           {CANCEL_REASONS.map(r => (
             <TouchableOpacity
@@ -77,7 +77,7 @@ export default function CancelBookingModal({ visible, onClose, booking, onCancel
             }
           </TouchableOpacity>
           <TouchableOpacity onPress={handleClose} style={{ alignItems: 'center', padding: 10 }}>
-            <Text style={styles.dismissText}>Wapas Jao</Text>
+            <Text style={styles.dismissText}>Go Back</Text>
           </TouchableOpacity>
         </View>
       </View>

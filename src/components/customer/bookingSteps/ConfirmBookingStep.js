@@ -8,7 +8,7 @@ const ROWS_TOP = [
   { icon: 'tool', label: 'Services' },
   { icon: 'zap', label: 'Timing' },
   { icon: 'map-pin', label: 'Address' },
-  { icon: 'phone', label: 'Rabta' },
+  { icon: 'phone', label: 'Contact' },
 ];
 
 export default function ConfirmBookingStep({
@@ -23,16 +23,16 @@ export default function ConfirmBookingStep({
   onConfirm,
 }) {
   const values = [
-    worker?.name || 'System best worker dhoondega',
+    worker?.name || 'System will find the best worker',
     combinedName,
-    'Abhi — Worker Aa Raha Hai',
+    'Now — Worker On the Way',
     address,
-    'Booking ke baad chat / call',
+    'Chat / call after booking',
   ];
   return (
     <View style={styles.stepContent}>
-      <Text style={styles.title}>Confirm Karein</Text>
-      <Text style={styles.sub}>Sab theek hai? Booking confirm karein</Text>
+      <Text style={styles.title}>Confirm</Text>
+      <Text style={styles.sub}>Everything look good? Confirm the booking</Text>
       <View style={styles.card}>
         {ROWS_TOP.map((r, i) => (
           <React.Fragment key={r.label}>
@@ -59,7 +59,7 @@ export default function ConfirmBookingStep({
         <View style={styles.warningCard}>
           <Icon name="alert-triangle" size="sm" color={colors.semantic.warningDark} style={{ marginRight: spacing.sm }} />
           <Text style={styles.warningText}>
-            Is booking ki minimum value Rs. {minJobValue} hai — yeh booking block ho sakti hai.
+            The minimum value for this booking is Rs. {minJobValue} — this booking may be blocked.
           </Text>
         </View>
       )}
@@ -67,7 +67,7 @@ export default function ConfirmBookingStep({
       <View style={styles.noteCard}>
         <Icon name="info" size="sm" color={colors.semantic.info} style={{ marginRight: spacing.sm }} />
         <Text style={styles.noteText}>
-          Yeh price estimate hai. Agar kaam zyada complex nikla toh worker se baat karein.
+          This price is an estimate. If the job turns out more complex, please discuss it with the worker.
         </Text>
       </View>
       <TouchableOpacity style={[styles.nextBtn, { backgroundColor: accent }]} onPress={onConfirm} disabled={loading}>
@@ -76,7 +76,7 @@ export default function ConfirmBookingStep({
           : (
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Icon name="check-circle" size="sm" color="inverse" />
-              <Text style={styles.nextBtnText}> Booking Confirm Karein</Text>
+              <Text style={styles.nextBtnText}> Confirm Booking</Text>
             </View>
           )
         }

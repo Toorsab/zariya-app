@@ -17,7 +17,7 @@ export default function BrandSplash() {
           <Text style={styles.wordmark}>Zariya</Text>
           <View style={styles.node} />
         </View>
-        <Text style={styles.tagline}>Ghar ka kaam, aik tap door</Text>
+        <Text style={styles.tagline}>Home services, one tap away</Text>
       </View>
       <View style={styles.loaderWrap}>
         <ActivityIndicator color={colors.brand.default} size="small" />

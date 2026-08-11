@@ -49,20 +49,20 @@ export default class ErrorBoundary extends React.Component {
       return (
         <View style={styles.container}>
           <Icon name="alert-triangle" size="xl" color="muted" style={styles.icon} />
-          <Text style={styles.title}>Kuch Masla Ho Gaya</Text>
+          <Text style={styles.title}>Something Went Wrong</Text>
           <Text style={styles.desc}>
             {this.props.screenLevel
-              ? 'Is screen par ek unexpected error aaya. Dobara try karein ya wapas jayein.'
-              : 'App mein ek unexpected error aaya. Dobara try karein.'}
+              ? 'An unexpected error occurred on this screen. Please try again or go back.'
+              : 'An unexpected error occurred in the app. Please try again.'}
           </Text>
           <TouchableOpacity style={styles.btn} onPress={this.handleReset}>
-            <Text style={styles.btnText}>Dobara Try Karein</Text>
+            <Text style={styles.btnText}>Try Again</Text>
           </TouchableOpacity>
           {this.props.screenLevel && (
             <TouchableOpacity style={styles.secondaryBtn} onPress={this.handleGoBack}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Icon name="chevron-left" size="sm" color="secondary" />
-                <Text style={styles.secondaryBtnText}> Wapas Jayein</Text>
+                <Text style={styles.secondaryBtnText}> Go Back</Text>
               </View>
             </TouchableOpacity>
           )}

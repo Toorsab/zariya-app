@@ -312,7 +312,7 @@ export default function BookingScreen({ route, navigation }: any) {
       if (error) throw error;
       completedRef.current = true;
       setBookingDone(true);
-      showToast('Booking confirm ho gayi!', 'success');
+      showToast('Booking confirmed!', 'success');
       trackEvent('booking_completed', {
         flow: flowType,
         price,
@@ -347,9 +347,9 @@ export default function BookingScreen({ route, navigation }: any) {
     return (
       <View style={styles.noWorkerContainer}>
         <Icon name="alert-triangle" size="lg" color="muted" style={{ marginBottom: spacing.sm }} />
-        <Text style={styles.noWorkerText}>Worker ki maloomat nahi mili</Text>
+        <Text style={styles.noWorkerText}>Worker information not found</Text>
         <Button onPress={() => navigation.goBack()} fullWidth={false} style={{ paddingHorizontal: spacing.xxl }}>
-          Wapas Jaen
+          Go Back
         </Button>
       </View>
     );

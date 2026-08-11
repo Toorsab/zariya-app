@@ -8,13 +8,13 @@ export default function BookingsWhatsAppBanner({ whatsappNumber }) {
     <View style={styles.banner}>
       <View style={styles.textRow}>
         <Icon name="message-circle" size="sm" color="inverse" />
-        <Text style={styles.text}> Koi masla hua? WhatsApp pe baat karein</Text>
+        <Text style={styles.text}> Having an issue? Chat with us on WhatsApp</Text>
       </View>
       <TouchableOpacity
         style={styles.btn}
         onPress={() => Linking.openURL(`https://wa.me/${whatsappNumber}?text=Zariya+app+mein+madad+chahiye`)}
       >
-        <Text style={styles.btnText}>Rabta Karein</Text>
+        <Text style={styles.btnText}>Contact Us</Text>
       </TouchableOpacity>
     </View>
   );

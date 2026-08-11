@@ -17,13 +17,13 @@ export default function ProfileInfoCard({ bio, skills, courses, experience }) {
 
       <Text style={styles.sectionLabel}>Bio</Text>
       <Text style={styles.bioText}>
-        {bio || 'Bio likhein... customers ko apne kaam ke baare mein batayen.'}
+        {bio || 'Add a bio... tell customers about your work.'}
       </Text>
 
       {!!experience && (
         <View style={styles.experienceRow}>
           <Icon name="calendar" size="sm" color="muted" />
-          <Text style={styles.experienceText}> {experience} tajruba</Text>
+          <Text style={styles.experienceText}> {experience} experience</Text>
         </View>
       )}
 
@@ -56,7 +56,7 @@ export default function ProfileInfoCard({ bio, skills, courses, experience }) {
       )}
 
       {skills.length === 0 && courses.length === 0 && !bio && (
-        <Text style={styles.emptyHint}>Profile edit karo — bio, skills aur courses add karein</Text>
+        <Text style={styles.emptyHint}>Edit your profile — add a bio, skills, and courses</Text>
       )}
     </Card>
   );

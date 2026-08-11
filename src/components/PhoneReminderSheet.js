@@ -93,9 +93,9 @@ export default function PhoneReminderSheet({ visible, onPress, onDismiss, bottom
         <TouchableOpacity style={styles.body} onPress={onPress} activeOpacity={0.85}>
           <Icon name="phone" size="md" color="default" />
           <View style={{ flex: 1 }}>
-            <Text variant="label" style={styles.title}>Phone Number Add Karein</Text>
+            <Text variant="label" style={styles.title}>Add Phone Number</Text>
             <Text variant="caption" color="secondary" style={styles.subtitle}>
-              Contact aur support ke liye — optional hai, kabhi bhi kar sakte hain.
+              For contact and support — optional, you can do this anytime.
             </Text>
           </View>
           <Icon name="chevron-right" size="sm" color="muted" />

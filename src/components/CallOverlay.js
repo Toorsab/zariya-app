@@ -27,7 +27,7 @@ export default function CallOverlay({
           <View style={styles.statusRow}>
             {phase === 'incoming' && <Icon name="phone-incoming" size="xs" color="muted" />}
             <Text style={styles.statusLine}>
-              {phase === 'outgoing' && 'Call ho rahi hai...'}
+              {phase === 'outgoing' && 'Calling...'}
               {phase === 'incoming' && ' Incoming call'}
               {phase === 'active' && durationText}
             </Text>

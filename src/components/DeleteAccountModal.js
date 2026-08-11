@@ -26,7 +26,7 @@ export default function DeleteAccountModal({ visible, onClose, onConfirm }) {
       // switches to AuthStack on its own, unmounting this modal.
     } catch (e) {
       setLoading(false);
-      setError(e?.message || 'Account delete nahi ho saka. Dobara koshish karein.');
+      setError(e?.message || 'Could not delete account. Please try again.');
     }
   };
 
@@ -37,10 +37,10 @@ export default function DeleteAccountModal({ visible, onClose, onConfirm }) {
           <View style={styles.iconWrap}>
             <Icon name="alert-triangle" size="xl" color="danger" />
           </View>
-          <Text style={styles.title}>Account Delete Karein?</Text>
+          <Text style={styles.title}>Delete Account?</Text>
           <Text style={styles.desc}>
-            Yeh action permanent hai. Aap ka login access hamesha ke liye khatam ho jayega
-            aur aap ki personal maloomat (naam, phone, tasveerein) remove ho jayengi.
+            This action is permanent. Your login access will be gone forever,
+            and your personal information (name, phone, photos) will be removed.
           </Text>
 
           {error && (

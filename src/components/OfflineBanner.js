@@ -14,7 +14,7 @@ export default function OfflineBanner() {
   return (
     <View style={styles.banner}>
       <Icon name="wifi-off" size="xs" color="inverse" />
-      <Text style={styles.text}>Internet nahi hai — kuch features kaam nahi karein ge</Text>
+      <Text style={styles.text}>No internet — some features won't work</Text>
     </View>
   );
 }

@@ -10,16 +10,16 @@ import { isChatActive } from '../../lib/chat';
 // lib/services.js) so it renders consistently instead of the raw emoji
 // from the `services` DB table.
 export const STATUS_CONFIG = {
-  pending:     { label: 'Request Bheji Gayi', color: colors.brand.default, bg: colors.brand.light, icon: 'clock' },
-  accepted:    { label: 'Accept Ho Gayi',      color: colors.semantic.info, bg: colors.semantic.infoLight, icon: 'check-circle' },
-  on_the_way:  { label: 'Worker Aa Raha Hai',  color: colors.semantic.warning, bg: colors.semantic.warningLight, icon: 'navigation' },
-  arrived:     { label: 'Worker Pahunch Gaya', color: colors.semantic.purple, bg: colors.semantic.purpleLight, icon: 'map-pin' },
-  in_progress: { label: 'Kaam Ho Raha Hai',    color: colors.semantic.info, bg: colors.semantic.infoLight, icon: 'tool' },
-  completed:   { label: 'Mukammal',            color: colors.semantic.success, bg: colors.semantic.successLight, icon: 'check' },
-  cancelled:   { label: 'Cancel Ho Gaya',      color: colors.semantic.danger, bg: colors.semantic.dangerLight, icon: 'x' },
+  pending:     { label: 'Request Sent',       color: colors.brand.default, bg: colors.brand.light, icon: 'clock' },
+  accepted:    { label: 'Accepted',           color: colors.semantic.info, bg: colors.semantic.infoLight, icon: 'check-circle' },
+  on_the_way:  { label: 'Worker On the Way',  color: colors.semantic.warning, bg: colors.semantic.warningLight, icon: 'navigation' },
+  arrived:     { label: 'Worker Arrived',     color: colors.semantic.purple, bg: colors.semantic.purpleLight, icon: 'map-pin' },
+  in_progress: { label: 'In Progress',        color: colors.semantic.info, bg: colors.semantic.infoLight, icon: 'tool' },
+  completed:   { label: 'Completed',          color: colors.semantic.success, bg: colors.semantic.successLight, icon: 'check' },
+  cancelled:   { label: 'Cancelled',          color: colors.semantic.danger, bg: colors.semantic.dangerLight, icon: 'x' },
   // WORKER MATCHING REDESIGN: terminal state when the batch cron exhausts
   // every candidate worker and none accepted.
-  unmatched:   { label: 'Koi Worker Nahi Mila', color: colors.semantic.danger, bg: colors.semantic.dangerLight, icon: 'alert-circle' },
+  unmatched:   { label: 'No Worker Found',    color: colors.semantic.danger, bg: colors.semantic.dangerLight, icon: 'alert-circle' },
 };
 
 export const STATUS_STEPS = ['pending', 'accepted', 'on_the_way', 'arrived', 'in_progress', 'completed'];
@@ -105,7 +105,7 @@ function BookingCard({
 
           {serviceLabel ? (
             <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>Kaam:</Text>
+              <Text style={styles.detailLabel}>Job:</Text>
               <Text style={styles.detailValue}>{serviceLabel}</Text>
             </View>
           ) : null}
@@ -121,7 +121,7 @@ function BookingCard({
               <Avatar name={item.worker.name} size="sm" />
               <View style={{ flex: 1 }}>
                 <Text style={styles.workerName}>{item.worker.name}</Text>
-                <Text style={styles.workerContactHint}>Chat / Call se rabta karein</Text>
+                <Text style={styles.workerContactHint}>Contact via Chat / Call</Text>
               </View>
             </View>
           )}
@@ -145,7 +145,7 @@ function BookingCard({
           {isChatActive(item.status) && item.worker_id && (
             <TouchableOpacity style={styles.chatBtn} onPress={onChatPress}>
               <Icon name="message-circle" size="sm" color="inverse" />
-              <Text style={styles.chatBtnText}> Chat Karein</Text>
+              <Text style={styles.chatBtnText}> Chat</Text>
               {unreadCount > 0 && (
                 <View style={styles.unreadBadge}>
                   <Text style={styles.unreadBadgeText}>{unreadCount}</Text>
@@ -157,14 +157,14 @@ function BookingCard({
           {(item.status === 'pending' || item.status === 'accepted') && (
             <TouchableOpacity style={styles.cancelBtn} onPress={onCancelPress}>
               <Icon name="x" size="sm" color="danger" />
-              <Text style={styles.cancelBtnText}> Cancel Karein</Text>
+              <Text style={styles.cancelBtnText}> Cancel</Text>
             </TouchableOpacity>
           )}
 
           {needsRating && (
             <TouchableOpacity style={styles.rateBtn} onPress={onRatePress}>
               <Icon name="star" size="sm" color="default" />
-              <Text style={styles.rateBtnText}> Rating Dein</Text>
+              <Text style={styles.rateBtnText}> Give Rating</Text>
             </TouchableOpacity>
           )}
 
@@ -175,7 +175,7 @@ function BookingCard({
                   <Icon key={i} name="star" size="xs" color={i < item.rating ? 'default' : 'muted'} />
                 ))}
               </View>
-              <Text style={styles.ratedText}> Aapne {item.rating}/5 diya</Text>
+              <Text style={styles.ratedText}> You rated {item.rating}/5</Text>
             </View>
           )}
 
@@ -188,14 +188,14 @@ function BookingCard({
           {item.status !== 'cancelled' && !!item.worker_id && (
             <TouchableOpacity style={styles.disputeBtn} onPress={onDisputePress}>
               <Icon name="alert-triangle" size="xs" color="danger" />
-              <Text style={styles.disputeBtnText}> Masla Hai? Dispute Raise Karein</Text>
+              <Text style={styles.disputeBtnText}> Have an Issue? Raise a Dispute</Text>
             </TouchableOpacity>
           )}
 
           {item.status === 'completed' && !isReported && (
             <TouchableOpacity style={styles.reportBtn} onPress={onReportPress}>
               <Icon name="flag" size="xs" color="muted" />
-              <Text style={styles.reportBtnText}> Report Karein</Text>
+              <Text style={styles.reportBtnText}> Report</Text>
             </TouchableOpacity>
           )}
         </View>

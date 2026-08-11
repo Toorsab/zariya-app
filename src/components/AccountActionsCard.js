@@ -9,9 +9,9 @@ export default function AccountActionsCard({ onSignOut, onDeleteAccount, style }
   return (
     <Card variant="dark" style={[styles.card, style]}>
       <Text variant="label" style={styles.label}>ACCOUNT ACTIONS</Text>
-      <ListItem icon="log-out" label="Logout Karein" onPress={onSignOut} destructive />
+      <ListItem icon="log-out" label="Log Out" onPress={onSignOut} destructive />
       <Divider inset />
-      <ListItem icon="trash-2" label="Account Delete Karein" onPress={onDeleteAccount} destructive />
+      <ListItem icon="trash-2" label="Delete Account" onPress={onDeleteAccount} destructive />
     </Card>
   );
 }

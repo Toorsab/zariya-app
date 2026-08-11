@@ -29,10 +29,10 @@ import { track } from '../../utils/profiling';
 import { WORKER_TRACKING_STATUSES } from '../../lib/bookingStatuses';
 
 const NEXT_STATUS = {
-  accepted:    { next: 'on_the_way',  label: 'Nikal Para Hoon', icon: 'navigation',  color: colors.semantic.warning, bg: colors.semantic.warningLight },
-  on_the_way:  { next: 'arrived',     label: 'Pahunch Gaya',    icon: 'map-pin',     color: colors.semantic.purple, bg: colors.semantic.purpleLight },
-  arrived:     { next: 'in_progress', label: 'Kaam Shuru',      icon: 'tool',        color: colors.semantic.info, bg: colors.semantic.infoLight },
-  in_progress: { next: 'completed',   label: 'Kaam Mukammal',   icon: 'check-circle',color: colors.semantic.success, bg: colors.semantic.successLight },
+  accepted:    { next: 'on_the_way',  label: 'On My Way',       icon: 'navigation',  color: colors.semantic.warning, bg: colors.semantic.warningLight },
+  on_the_way:  { next: 'arrived',     label: 'Arrived',         icon: 'map-pin',     color: colors.semantic.purple, bg: colors.semantic.purpleLight },
+  arrived:     { next: 'in_progress', label: 'Start Job',       icon: 'tool',        color: colors.semantic.info, bg: colors.semantic.infoLight },
+  in_progress: { next: 'completed',   label: 'Job Complete',    icon: 'check-circle',color: colors.semantic.success, bg: colors.semantic.successLight },
 };
 
 function WorkerHomeScreen({ navigation, route }) {
@@ -85,7 +85,7 @@ function WorkerHomeScreen({ navigation, route }) {
       await updateProfileStep(profile.id, { city });
     } catch (e) {
       logSupabaseError(e, 'WorkerHomeScreen.setCity');
-      Alert.alert('Masla ho gaya', 'Shehar save nahi ho saka. Dobara koshish karein.');
+      Alert.alert('Something Went Wrong', 'Could not save city. Please try again.');
     } finally {
       setSavingCity(false);
     }
@@ -135,7 +135,7 @@ function WorkerHomeScreen({ navigation, route }) {
     // an inline retry state instead of an Alert (which blocked the whole
     // screen behind a popup and gave no way to retry without a full reload).
     if (logSupabaseError(error, 'Bookings load karte waqt')) {
-      setError('Requests load nahi ho sakin. Internet check karein.');
+      setError('Could not load requests. Please check your internet.');
       reportLoaded({ result: 'error' });
       return;
     }
@@ -203,7 +203,7 @@ function WorkerHomeScreen({ navigation, route }) {
         const { data, error } = await supabase.rpc('accept_booking_offer', { p_booking_id: offer.booking_id });
         if (handleSupabaseError(error, 'Job accept karte waqt')) return;
         if (!data?.won) {
-          Alert.alert('Job Mil Gayi', 'Yeh job kisi aur worker ko mil gayi.');
+          Alert.alert('Job Taken', 'This job was already taken by another worker.');
         } else {
           fetchBookings();
         }
@@ -457,7 +457,7 @@ function WorkerHomeScreen({ navigation, route }) {
       ) : error ? (
         <ErrorState fullScreen={false} message={error} onRetry={() => { setError(null); fetchBookings(); }} />
       ) : bookings.length === 0 ? (
-        <EmptyState fullScreen={false} icon="inbox" title="Koi job nahi abhi" desc="Online raho — offer aayegi" />
+        <EmptyState fullScreen={false} icon="inbox" title="No jobs right now" desc="Stay online — offers will come" />
       ) : (
         <FlatList
           data={bookings}

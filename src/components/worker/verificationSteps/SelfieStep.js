@@ -15,9 +15,9 @@ export default function SelfieStep({
   return (
     <View>
       <Icon name="camera" size={48} color="default" style={styles.icon} />
-      <Text style={styles.title}>Selfie Lein</Text>
+      <Text style={styles.title}>Take a Selfie</Text>
       <Text style={styles.desc}>
-        CNIC haath mein pakad ke apni selfie lein — yeh anti-fraud ke liye zaroori hai
+        Take a selfie holding your CNIC — this is required for anti-fraud verification
       </Text>
 
       {selfieUri ? (
@@ -26,29 +26,29 @@ export default function SelfieStep({
           {selfieUploading && (
             <View style={styles.uploadingRow}>
               <ActivityIndicator color={colors.brand.default} size="small" />
-              <Text style={styles.uploadingText}>Upload ho raha hai...</Text>
+              <Text style={styles.uploadingText}>Uploading...</Text>
             </View>
           )}
           <TouchableOpacity style={styles.retakeBtn} onPress={onRetake} disabled={selfieUploading}>
             <Icon name="refresh-cw" size="sm" color="secondary" />
-            <Text style={styles.retakeBtnText}>Dobara Lein</Text>
+            <Text style={styles.retakeBtnText}>Retake</Text>
           </TouchableOpacity>
         </View>
       ) : (
         <TouchableOpacity style={styles.placeholder} onPress={onTakeSelfie}>
           <Icon name="camera" size="xl" color="secondary" style={styles.placeholderIcon} />
-          <Text style={styles.placeholderText}>Selfie Lein</Text>
+          <Text style={styles.placeholderText}>Take Selfie</Text>
         </TouchableOpacity>
       )}
 
       <View style={styles.infoBox}>
         <View style={styles.infoRow}>
           <Icon name="info" size="sm" color="info" />
-          <Text style={styles.infoText}>Yeh selfie sirf verification ke liye use hogi — customers ko nahi dikhegi</Text>
+          <Text style={styles.infoText}>This selfie is only used for verification — customers will never see it</Text>
         </View>
       </View>
 
-      <Button disabled={!selfieUrl || selfieUploading} onPress={onNext}>Aage Barhen →</Button>
+      <Button disabled={!selfieUrl || selfieUploading} onPress={onNext}>Continue →</Button>
     </View>
   );
 }

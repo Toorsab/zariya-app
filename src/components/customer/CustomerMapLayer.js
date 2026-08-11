@@ -78,8 +78,8 @@ export default function CustomerMapLayer({
         <View style={styles.emptyOverlay}>
           <EmptyState
             icon="map-pin"
-            title="Service Select Karein"
-            desc="Neche service choose karein taake nearby workers dikhain"
+            title="Select a Service"
+            desc="Choose a service below to see nearby workers"
             fullScreen={false}
           />
         </View>

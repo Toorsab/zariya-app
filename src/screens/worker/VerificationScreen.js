@@ -63,7 +63,7 @@ export default function VerificationScreen({ navigation }) {
   const pickCnicPhoto = (side) => {
     Alert.alert(
       side === 'front' ? 'CNIC Front' : 'CNIC Back',
-      'Photo kaise lein?',
+      'How would you like to take the photo?',
       [
         { text: '📷 Camera', onPress: () => captureCnicPhoto(side, 'camera') },
         { text: '🖼️ Gallery', onPress: () => captureCnicPhoto(side, 'gallery') },
@@ -81,7 +81,7 @@ export default function VerificationScreen({ navigation }) {
     if (source === 'camera') {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) {
-        Alert.alert('Camera Permission', 'Photo lene ke liye camera ki ijazat zaroori hai.');
+        Alert.alert('Camera Permission', 'Camera access is required to take a photo.');
         return;
       }
       result = await ImagePicker.launchCameraAsync({
@@ -92,7 +92,7 @@ export default function VerificationScreen({ navigation }) {
     } else {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
-        Alert.alert('Gallery Permission', 'Photo chunne ke liye gallery ki ijazat zaroori hai.');
+        Alert.alert('Gallery Permission', 'Gallery access is required to choose a photo.');
         return;
       }
       result = await ImagePicker.launchImageLibraryAsync({
@@ -112,7 +112,7 @@ export default function VerificationScreen({ navigation }) {
       const compressed = await compressWithPreset(uri, 'cnic');
       if (compressed.size > 0 && compressed.size > MAX_UPLOAD_BYTES) {
         if (!isMountedRef.current) return;
-        Alert.alert('Tasveer bohat bari hai', 'Yeh tasveer compress karne ke baad bhi bohat bari hai. Kripya doosri tasveer try karein.');
+        Alert.alert('Image Too Large', 'This image is still too large even after compression. Please try a different image.');
         setUri(null);
         return;
       }
@@ -142,7 +142,7 @@ export default function VerificationScreen({ navigation }) {
     } catch (e) {
       if (!isMountedRef.current) return;
       logSupabaseError({ message: e?.message }, `CNIC ${side} upload karte waqt`);
-      Alert.alert('Error', 'Photo upload nahi ho saki, dobara koshish karein.');
+      Alert.alert('Error', 'Photo could not be uploaded. Please try again.');
       setUri(null);
     } finally {
       if (isMountedRef.current) setUploading(false);
@@ -152,7 +152,7 @@ export default function VerificationScreen({ navigation }) {
   const takeSelfie = async () => {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert('Camera Permission', 'Selfie lene ke liye camera ki ijazat zaroori hai.');
+      Alert.alert('Camera Permission', 'Camera access is required to take a selfie.');
       return;
     }
     const result = await ImagePicker.launchCameraAsync({
@@ -171,7 +171,7 @@ export default function VerificationScreen({ navigation }) {
       const compressed = await compressWithPreset(uri, 'selfie');
       if (compressed.size > 0 && compressed.size > MAX_UPLOAD_BYTES) {
         if (!isMountedRef.current) return;
-        Alert.alert('Tasveer bohat bari hai', 'Yeh tasveer compress karne ke baad bhi bohat bari hai. Kripya doosri tasveer try karein.');
+        Alert.alert('Image Too Large', 'This image is still too large even after compression. Please try a different image.');
         setSelfieUri(null);
         return;
       }
@@ -196,7 +196,7 @@ export default function VerificationScreen({ navigation }) {
     } catch (e) {
       if (!isMountedRef.current) return;
       logSupabaseError({ message: e?.message }, 'Selfie upload karte waqt');
-      Alert.alert('Error', 'Selfie upload nahi ho saki, dobara koshish karein.');
+      Alert.alert('Error', 'Selfie could not be uploaded. Please try again.');
       setSelfieUri(null);
     } finally {
       if (isMountedRef.current) setSelfieUploading(false);
@@ -226,7 +226,7 @@ export default function VerificationScreen({ navigation }) {
     } catch (e) {
       if (!isMountedRef.current) return;
       logSupabaseError({ message: e?.message }, 'Verification submit karte waqt');
-      Alert.alert('Error', e.message || 'Verification submit nahi ho saki, dobara koshish karein.');
+      Alert.alert('Error', e.message || 'Verification could not be submitted. Please try again.');
     } finally {
       if (isMountedRef.current) setLoading(false);
     }

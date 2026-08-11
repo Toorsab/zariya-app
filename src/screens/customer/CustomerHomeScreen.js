@@ -80,7 +80,7 @@ function CustomerHomeScreen({ navigation }) {
       await updateProfileStep(profile.id, { city });
     } catch (e) {
       logSupabaseError(e, 'CustomerHomeScreen.setCity');
-      Alert.alert('Masla ho gaya', 'Shehar save nahi ho saka. Dobara koshish karein.');
+      Alert.alert('Something Went Wrong', 'Could not save city. Please try again.');
     } finally {
       setSavingCity(false);
     }
@@ -528,7 +528,7 @@ function CustomerHomeScreen({ navigation }) {
           <CustomerHomeHeader name={profile?.name} onAvatarPress={openSidebar} />
 
           {!initialBookingCheckDone ? (
-            <LoadingState fullScreen={false} message="Booking check ho rahi hai..." />
+            <LoadingState fullScreen={false} message="Checking booking status..." />
           ) : activeBooking ? (
             <ActiveBookingTrackingCard
               activeBooking={activeBooking}
@@ -562,8 +562,8 @@ function CustomerHomeScreen({ navigation }) {
                     <Text variant="label">Auto-Assign Worker</Text>
                     <Text variant="caption" color="secondary">
                       {autoAssign
-                        ? 'Confirm karte hi system worker assign kar dega'
-                        : 'Confirm karne ke baad aap khud worker choose karein ge'}
+                        ? 'The system will assign a worker as soon as you confirm'
+                        : 'You will choose the worker yourself after confirming'}
                     </Text>
                   </View>
                   <Switch
@@ -580,10 +580,10 @@ function CustomerHomeScreen({ navigation }) {
                 <View style={styles.section}>
                   <View style={styles.sectionHeader}>
                     <Text style={{ color: colors.text.inverse, fontSize: 16, fontWeight: '800' }}>
-                      <Icon name={selectedSvcMeta.iconName} size="sm" color="inverse" /> Kaam Select Karein
+                      <Icon name={selectedSvcMeta.iconName} size="sm" color="inverse" /> Select Work
                     </Text>
                     <Text style={{ color: colors.text.muted, fontSize: 11, fontWeight: '600' }}>
-                      Multiple select kar sakte hain
+                      You can select multiple
                     </Text>
                   </View>
 
@@ -603,7 +603,7 @@ function CustomerHomeScreen({ navigation }) {
               {!selectedService && (
                 <View style={styles.hintCard}>
                   <Icon name="arrow-up" size="md" color="muted" style={{ marginBottom: spacing.xs }} />
-                  <Text style={{ color: colors.text.muted, fontSize: 14 }}>Upar service select karein</Text>
+                  <Text style={{ color: colors.text.muted, fontSize: 14 }}>Select a service above</Text>
                 </View>
               )}
 

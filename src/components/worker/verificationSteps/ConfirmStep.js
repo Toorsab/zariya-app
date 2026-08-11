@@ -7,7 +7,7 @@ const ROWS = [
   { key: 'cnic', icon: 'credit-card', label: 'CNIC' },
   { key: 'phone', icon: 'phone', label: 'Phone' },
   { key: 'serviceType', icon: 'tool', label: 'Trade' },
-  { key: 'experience', icon: 'calendar', label: 'Tajruba' },
+  { key: 'experience', icon: 'calendar', label: 'Experience' },
   { key: 'selfie', icon: 'camera', label: 'Selfie' },
 ];
 
@@ -17,14 +17,14 @@ export default function ConfirmStep({ cnic, phone, serviceType, experience, self
     phone,
     serviceType: serviceType?.replace('_', ' '),
     experience,
-    selfie: selfieUrl ? 'Liya Gaya' : '—',
+    selfie: selfieUrl ? 'Taken' : '—',
   };
 
   return (
     <View>
       <Icon name="check-circle" size={48} color="success" style={styles.icon} />
-      <Text style={styles.title}>Confirm Karein</Text>
-      <Text style={styles.desc}>Sab details check karein aur submit karein</Text>
+      <Text style={styles.title}>Confirm</Text>
+      <Text style={styles.desc}>Check all details and submit</Text>
       <View style={styles.card}>
         {ROWS.map((row, i) => (
           <React.Fragment key={row.key}>
@@ -40,10 +40,10 @@ export default function ConfirmStep({ cnic, phone, serviceType, experience, self
         ))}
       </View>
       <View style={styles.infoBox}>
-        <Text style={styles.infoText}>Admin 24-48 ghante mein review karega. Tab tak aap app use kar sakte hain lekin bookings accept nahi hogi.</Text>
+        <Text style={styles.infoText}>Admin will review it within 24-48 hours. You can use the app until then, but you won't be able to accept bookings.</Text>
       </View>
       <Button variant="successSolid" onPress={onSubmit} disabled={loading} loading={loading}>
-        Verification Submit Karein
+        Submit Verification
       </Button>
     </View>
   );

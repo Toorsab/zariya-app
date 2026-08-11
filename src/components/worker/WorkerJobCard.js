@@ -36,7 +36,7 @@ function WorkerJobCard({
             {isChatActive(item.status) ? (
               <View style={styles.inlineRow}>
                 <Icon name="message-circle" size="xs" color="secondary" />
-                <Text variant="caption" color="secondary" style={styles.inlineText}>Chat / Call se rabta</Text>
+                <Text variant="caption" color="secondary" style={styles.inlineText}>Contact via Chat / Call</Text>
               </View>
             ) : null}
           </View>
@@ -63,7 +63,7 @@ function WorkerJobCard({
       </Text>
 
       <View style={styles.earningsRow}>
-        <Text variant="caption" color="secondary">Aapki Kamai</Text>
+        <Text variant="caption" color="secondary">Your Earnings</Text>
         <Text variant="bodyStrong" style={{ color: colors.semantic.success }}>
           {item.worker_earning ? `Rs. ${item.worker_earning}` : 'Rs. 800 – 1,500'}
         </Text>
@@ -78,7 +78,7 @@ function WorkerJobCard({
       {isChatActive(item.status) && item.customer_id && (
         <TouchableOpacity style={styles.chatBtn} onPress={onChatPress}>
           <Icon name="message-circle" size="sm" color="default" />
-          <Text style={styles.chatBtnText}>Customer Se Chat</Text>
+          <Text style={styles.chatBtnText}>Chat with Customer</Text>
           {unreadCount > 0 && (
             <View style={styles.unreadBadge}>
               <Text style={styles.unreadBadgeText}>{unreadCount}</Text>
@@ -90,12 +90,12 @@ function WorkerJobCard({
       {isChatActive(item.status) && (
         <TouchableOpacity style={styles.mapBtn} onPress={onMapPress}>
           <Icon name="map" size="sm" color="inverse" />
-          <Text style={styles.mapBtnText}>Route Dekhein</Text>
+          <Text style={styles.mapBtnText}>View Route</Text>
         </TouchableOpacity>
       )}
 
       <Button variant="danger" size="sm" onPress={onDispute} style={styles.disputeBtn}>
-        Masla Hai? Dispute Raise Karein
+        Have an Issue? Raise a Dispute
       </Button>
     </Card>
   );

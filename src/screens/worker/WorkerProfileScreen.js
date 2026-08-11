@@ -92,7 +92,7 @@ export default function WorkerProfileScreen({ navigation, route }) {
     // skills/courses stayed blank forever with no way to try again short of
     // leaving the screen. Now surfaced inline (see ErrorState below) instead.
     if (logSupabaseError(error, 'Profile data load karte waqt')) {
-      setProfileDataError('Profile ki tafseel load nahi ho saki.');
+      setProfileDataError('Could not load profile details.');
       return;
     }
     setProfileDataError(null);
@@ -189,7 +189,7 @@ export default function WorkerProfileScreen({ navigation, route }) {
     // bio/skills/courses edits would be blocked just because phone is
     // empty (always true right after Google signup).
     if (trimmedPhone && !/^03\d{9}$/.test(trimmedPhone)) {
-      setPhoneError('Phone 03 se shuru aur 11 digits ka ho');
+      setPhoneError('Phone must start with 03 and be 11 digits');
       return;
     }
     setPhoneError('');
@@ -233,7 +233,7 @@ export default function WorkerProfileScreen({ navigation, route }) {
   const changePassword = async () => {
     if (!oldPass || !newPass || !newPass2) { Alert.alert('Error', 'Sab fields bharen'); return; }
     if (newPass.length < 8) { Alert.alert('Error', 'Password min 8 characters'); return; }
-    if (newPass !== newPass2) { Alert.alert('Error', 'Passwords match nahi'); return; }
+    if (newPass !== newPass2) { Alert.alert('Error', 'Passwords do not match'); return; }
     setLoading(true);
     try {
       let reauthError = null;
@@ -248,19 +248,19 @@ export default function WorkerProfileScreen({ navigation, route }) {
           password: oldPass,
         }));
       } else {
-        Alert.alert('Error', 'Account verify nahi ho saka — phone ya email profile mein maujood nahi.');
+        Alert.alert('Error', 'Could not verify account — phone or email not found on profile.');
         setLoading(false);
         return;
       }
       if (reauthError) {
-        Alert.alert('Error', 'Purana password ghalat hai');
+        Alert.alert('Error', 'Old password is incorrect');
         setLoading(false);
         return;
       }
 
       const { error } = await supabase.auth.updateUser({ password: newPass });
       if (error) throw error;
-      showToast('Password update ho gaya!', 'success');
+      showToast('Password updated!', 'success');
       setOldPass(''); setNewPass(''); setNewPass2('');
       setShowPasswordSection(false);
     } catch (e) {
@@ -272,7 +272,7 @@ export default function WorkerProfileScreen({ navigation, route }) {
 
   // ── Profile Photo ─────────────────────────────────────────────────────────
   const changeProfilePhoto = () => {
-    Alert.alert('Profile Photo', 'Photo kaise lagayen?', [
+    Alert.alert('Profile Photo', 'How would you like to add a photo?', [
       { text: '📷 Camera', onPress: () => pickAndUploadProfilePhoto('camera') },
       { text: '🖼️ Gallery', onPress: () => pickAndUploadProfilePhoto('gallery') },
       { text: 'Cancel', style: 'cancel' },
@@ -283,11 +283,11 @@ export default function WorkerProfileScreen({ navigation, route }) {
     let result;
     if (source === 'camera') {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permission.granted) { Alert.alert('Camera Permission', 'Camera ki ijazat zaroori hai.'); return; }
+      if (!permission.granted) { Alert.alert('Camera Permission', 'Camera access is required.'); return; }
       result = await ImagePicker.launchCameraAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsEditing: true, aspect: [1, 1], quality: 0.7 });
     } else {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) { Alert.alert('Gallery Permission', 'Gallery ki ijazat zaroori hai.'); return; }
+      if (!permission.granted) { Alert.alert('Gallery Permission', 'Gallery access is required.'); return; }
       result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsEditing: true, aspect: [1, 1], quality: 0.7 });
     }
     if (result.canceled || !result.assets?.length) return;
@@ -297,7 +297,7 @@ export default function WorkerProfileScreen({ navigation, route }) {
       // Compress before upload
       const compressed = await compressWithPreset(uri, 'profilePhoto');
       if (compressed.size > 0 && compressed.size > MAX_UPLOAD_BYTES) {
-        Alert.alert('Tasveer bohat bari hai', 'Yeh tasveer compress karne ke baad bhi bohat bari hai. Kripya doosri tasveer try karein.');
+        Alert.alert('Image Too Large', 'This image is still too large even after compression. Please try a different image.');
         return;
       }
       const response = await fetch(compressed.uri);

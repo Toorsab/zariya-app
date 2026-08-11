@@ -9,10 +9,10 @@ import { CANCELLABLE_STATUSES } from '../lib/bookingStatuses';
 import Icon from './ui/Icon';
 
 const DECLINE_REASONS = [
-  'Mujhse door hai',
-  'Main busy hoon',
-  'Yeh kaam mujhe nahi aata',
-  'Koi aur wajah',
+  'Too far from me',
+  'I am busy',
+  'I don\'t do this kind of work',
+  'Other reason',
 ];
 
 export default function DeclineReasonModal({ visible, onClose, booking, onDeclined }) {
@@ -49,7 +49,7 @@ export default function DeclineReasonModal({ visible, onClose, booking, onDeclin
     if (handleSupabaseError(error, 'Booking decline karte waqt')) return;
     if (!updated || updated.length === 0) {
       handleSupabaseError(
-        { message: 'Booking ab decline nahi ho sakti — status pehle hi change ho chuka hai.' },
+        { message: 'This booking can no longer be declined — its status has already changed.' },
         'Decline race condition'
       );
       onClose();
@@ -64,8 +64,8 @@ export default function DeclineReasonModal({ visible, onClose, booking, onDeclin
     <Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose}>
       <View style={styles.overlay}>
         <View style={styles.card}>
-          <Text style={styles.title}>Kaam Inkaar Karna Chahte Hain?</Text>
-          <Text style={styles.subtitle}>Wajah batayein</Text>
+          <Text style={styles.title}>Decline This Job?</Text>
+          <Text style={styles.subtitle}>Please tell us why</Text>
 
           {DECLINE_REASONS.map(r => (
             <TouchableOpacity
@@ -83,11 +83,11 @@ export default function DeclineReasonModal({ visible, onClose, booking, onDeclin
             disabled={!selectedReason || loading}>
             {loading
               ? <ActivityIndicator color={colors.text.inverse} />
-              : <Text style={styles.confirmBtnText}>Confirm Karein</Text>
+              : <Text style={styles.confirmBtnText}>Confirm</Text>
             }
           </TouchableOpacity>
           <TouchableOpacity onPress={handleClose} style={{ alignItems: 'center', padding: 10 }}>
-            <Text style={styles.dismissText}>Wapas Jao</Text>
+            <Text style={styles.dismissText}>Go Back</Text>
           </TouchableOpacity>
         </View>
       </View>

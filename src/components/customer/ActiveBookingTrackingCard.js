@@ -4,11 +4,11 @@ import { Text, Card, Icon, Avatar } from '../ui';
 import { colors, spacing, radii } from '../../theme/tokens';
 
 const STATUS_META = {
-  pending:     { label: 'Worker dhoonda ja raha hai...', icon: 'search' },
-  accepted:    { label: 'Worker ne accept kar liya',     icon: 'check-circle' },
-  on_the_way:  { label: 'Worker aa raha hai',            icon: 'navigation' },
-  arrived:     { label: 'Worker pahunch gaya hai',       icon: 'map-pin' },
-  in_progress: { label: 'Kaam shuru ho gaya hai',        icon: 'tool' },
+  pending:     { label: 'Finding a worker...', icon: 'search' },
+  accepted:    { label: 'Worker accepted',     icon: 'check-circle' },
+  on_the_way:  { label: 'Worker is on the way',icon: 'navigation' },
+  arrived:     { label: 'Worker has arrived',  icon: 'map-pin' },
+  in_progress: { label: 'Job in progress',     icon: 'tool' },
 };
 
 export default function ActiveBookingTrackingCard({
@@ -18,7 +18,7 @@ export default function ActiveBookingTrackingCard({
   onChatPress,
   onBookingsPress,
 }) {
-  const meta = STATUS_META[activeBooking.status] || { label: 'Booking active hai', icon: 'clock' };
+  const meta = STATUS_META[activeBooking.status] || { label: 'Booking active', icon: 'clock' };
   return (
     <Card style={styles.card} variant="flat">
       <View style={styles.statusRow}>
@@ -51,7 +51,7 @@ export default function ActiveBookingTrackingCard({
 
       {activeBooking.status === 'pending' && (
         <Text variant="caption" style={{ color: colors.text.muted, marginBottom: spacing.md }}>
-          Worker jaise hi accept karega, location yahan dikhna shuru ho jayegi.
+          As soon as a worker accepts, their location will show up here.
         </Text>
       )}
 
@@ -61,7 +61,7 @@ export default function ActiveBookingTrackingCard({
           <Text style={{ color: colors.text.inverse, fontWeight: '700', fontSize: 13 }}> Chat</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.bookingsBtn} onPress={onBookingsPress}>
-          <Text style={{ color: colors.brand.default, fontWeight: '700', fontSize: 13 }}>Booking Dekhein</Text>
+          <Text style={{ color: colors.brand.default, fontWeight: '700', fontSize: 13 }}>View Booking</Text>
         </TouchableOpacity>
       </View>
     </Card>

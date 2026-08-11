@@ -35,7 +35,7 @@ export default function ProfileEditModal({
         <View style={styles.overlay}>
           <View style={styles.sheet}>
             <View style={styles.header}>
-              <Text style={styles.title}>Profile Edit Karein</Text>
+              <Text style={styles.title}>Edit Profile</Text>
               <TouchableOpacity onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                 <Icon name="x" size="md" color="muted" />
               </TouchableOpacity>
@@ -57,7 +57,7 @@ export default function ProfileEditModal({
               <Text style={styles.sectionLabel}>Bio</Text>
               <TextInput
                 style={[styles.fieldInput, { minHeight: 80, textAlignVertical: 'top' }]}
-                placeholder="Apna tajruba, kaam ka andaz, kya khaas baat hai..."
+                placeholder="Your experience, work style, anything special..."
                 value={draftBio}
                 onChangeText={setDraftBio}
                 multiline
@@ -73,11 +73,11 @@ export default function ProfileEditModal({
                   </TouchableOpacity>
                 ))}
               </View>
-              {draftSkills.length > 0 && <Text style={styles.hintTiny}>Skill tap karein hatane ke liye</Text>}
+              {draftSkills.length > 0 && <Text style={styles.hintTiny}>Tap a skill to remove it</Text>}
               <View style={styles.addRow}>
                 <TextInput
                   style={[styles.fieldInput, { flex: 1, marginBottom: 0, marginRight: spacing.sm }]}
-                  placeholder="Skill likhein (e.g. Solar Panel)"
+                  placeholder="Type a skill (e.g. Solar Panel)"
                   value={draftNewSkill}
                   onChangeText={setDraftNewSkill}
                   placeholderTextColor={colors.text.muted}
@@ -104,7 +104,7 @@ export default function ProfileEditModal({
               ))}
               <TextInput
                 style={styles.fieldInput}
-                placeholder="Course ka naam"
+                placeholder="Course name"
                 value={draftNewCourse}
                 onChangeText={setDraftNewCourse}
                 placeholderTextColor={colors.text.muted}
@@ -126,7 +126,7 @@ export default function ProfileEditModal({
                 {saving ? <ActivityIndicator color={colors.text.inverse} /> : (
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     <Icon name="check" size="sm" color={colors.surface.darkBg} />
-                    <Text style={styles.saveBtnText}> Save Karein</Text>
+                    <Text style={styles.saveBtnText}> Save</Text>
                   </View>
                 )}
               </TouchableOpacity>
