@@ -4,7 +4,7 @@ import { Text, Icon } from '../../ui';
 import { colors, spacing, radii } from '../../../theme/tokens';
 
 export default function AddressStep({
-  icon,
+  iconName,
   combinedName,
   selectedServices,
   totalPrice,
@@ -22,7 +22,7 @@ export default function AddressStep({
 
       <View style={styles.summaryCard}>
         <Text style={styles.summaryTitle}>Selected Services:</Text>
-        <Text style={styles.summaryNames}>{icon} {combinedName}</Text>
+        <Text style={styles.summaryNames}><Icon name={iconName} size="xs" color="secondary" /> {combinedName}</Text>
         <View style={styles.summaryRowFlex}>
           <Text style={styles.summaryRow}>{selectedServices.length} kaam</Text>
           <Text style={[styles.summaryPrice, { color: accent }]}>Rs. {totalPrice}</Text>

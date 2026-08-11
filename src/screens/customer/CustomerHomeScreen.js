@@ -589,7 +589,7 @@ function CustomerHomeScreen({ navigation }) {
                 <View style={styles.section}>
                   <View style={styles.sectionHeader}>
                     <Text style={{ color: colors.text.inverse, fontSize: 16, fontWeight: '800' }}>
-                      {selectedSvcMeta.icon} Kaam Select Karein
+                      <Icon name={selectedSvcMeta.iconName} size="sm" color="inverse" /> Kaam Select Karein
                     </Text>
                     <Text style={{ color: colors.text.muted, fontSize: 11, fontWeight: '600' }}>
                       Multiple select kar sakte hain

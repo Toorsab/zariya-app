@@ -1,9 +1,9 @@
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
-import { Text } from '../ui';
+import { Text, Icon } from '../ui';
 import { colors, spacing, radii } from '../../theme/tokens';
 
-export default function WorkerHeader({ name, serviceIcon, serviceType, onLogout }) {
+export default function WorkerHeader({ name, serviceIconName, serviceType, onLogout }) {
   return (
     <View style={styles.header}>
       <View style={styles.left}>
@@ -13,7 +13,7 @@ export default function WorkerHeader({ name, serviceIcon, serviceType, onLogout 
         <View>
           <Text style={{ color: colors.text.inverse, fontSize: 16, fontWeight: '700' }}>{name}</Text>
           <Text style={{ color: colors.brand.default, fontSize: 12, marginTop: 1 }}>
-            {serviceIcon} {serviceType?.replace(/_/g, ' ')}
+            <Icon name={serviceIconName} size="xs" color="default" /> {serviceType?.replace(/_/g, ' ')}
           </Text>
         </View>
       </View>

@@ -7,6 +7,7 @@ import { useAuth } from '../../context';
 import { getUserFriendlyMessage } from '../../utils/errors';
 import { Text, Input, Button } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
+import GoogleIcon from '../../components/auth/GoogleIcon';
 import PasswordField from '../../components/auth/PasswordField';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii, motion } from '../../theme/tokens';
@@ -128,7 +129,7 @@ export default function PhoneEntryScreen({ navigation, route }) {
               <ActivityIndicator color={colors.text.primary} size="small" />
             ) : (
               <>
-                <Text style={styles.googleIcon}>G</Text>
+                <GoogleIcon size={20} />
                 <Text variant="bodyStrong">{t('auth.googleLogin')}</Text>
               </>
             )}
@@ -201,12 +202,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xl,
     shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.12, shadowRadius: 6, elevation: 2,
-  },
-  googleIcon: {
-    width: 24, height: 24, borderRadius: 12,
-    backgroundColor: colors.semantic.info, color: colors.text.inverse,
-    fontSize: 14, fontWeight: '800',
-    textAlign: 'center', lineHeight: 24,
   },
 
   // Divider

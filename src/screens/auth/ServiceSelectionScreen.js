@@ -3,7 +3,7 @@ import {
   View, StyleSheet, Alert, TouchableOpacity,
   KeyboardAvoidingView, Platform, ScrollView
 } from 'react-native';
-import { fetchServices } from '../../lib/services';
+import { fetchServices, getServiceIconName } from '../../lib/services';
 import { Text, Card, Button, LoadingState, ErrorState } from '../../components/ui';
 import OptionCard from '../../components/auth/OptionCard';
 import AuthLogo from '../../components/auth/AuthLogo';
@@ -85,7 +85,7 @@ export default function ServiceSelectionScreen({ route, navigation }) {
                 <OptionCard
                   key={s.service_type}
                   layout="row"
-                  icon={s.icon}
+                  icon={getServiceIconName(s.service_type)}
                   label={s.display_name}
                   selected={serviceType === s.service_type}
                   onPress={() => setServiceType(s.service_type)}

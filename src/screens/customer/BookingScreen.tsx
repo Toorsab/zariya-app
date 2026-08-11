@@ -83,7 +83,7 @@ export default function BookingScreen({ route, navigation }: any) {
   const [minJobValue, setMinJobValue] = useState(0);
   const [services, setServices] = useState<any[]>([]);
 
-  const { icon, color: bg, accent } = getServiceMeta(services, effectiveServiceType ?? '');
+  const { iconName, color: bg, accent } = getServiceMeta(services, effectiveServiceType ?? '');
 
   const totalPrice = selectedServices.reduce((sum, s) => sum + (s.price || 0), 0);
   const combinedName = selectedServices.map(s => s.name).join(' + ');
@@ -316,7 +316,7 @@ export default function BookingScreen({ route, navigation }: any) {
             else navigation.goBack();
           }}
           worker={worker}
-          icon={icon}
+          iconName={iconName}
           bg={bg}
           accent={accent}
         />
@@ -341,7 +341,7 @@ export default function BookingScreen({ route, navigation }: any) {
           {/* STEP 2 — Address */}
           {step === 2 && (
             <AddressStep
-              icon={icon}
+              iconName={iconName}
               combinedName={combinedName}
               selectedServices={selectedServices}
               totalPrice={totalPrice}

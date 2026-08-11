@@ -3,7 +3,7 @@ import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { Text, Icon, Avatar } from '../ui';
 import { colors, spacing } from '../../theme/tokens';
 
-export default function BookingHeader({ displayStep, totalSteps, onBack, worker, icon, bg, accent }) {
+export default function BookingHeader({ displayStep, totalSteps, onBack, worker, iconName, bg, accent }) {
   return (
     <>
       <View style={styles.header}>
@@ -22,14 +22,14 @@ export default function BookingHeader({ displayStep, totalSteps, onBack, worker,
             <View>
               <Text style={styles.wName}>{worker.name}</Text>
               <Text style={[styles.wService, { color: accent }]}>
-                {icon} {worker.service_type?.replace('_', ' ')}
+                <Icon name={iconName} size="xs" color={accent} /> {worker.service_type?.replace('_', ' ')}
               </Text>
             </View>
           </>
         ) : (
           <>
             <View style={[styles.wAvatar, { borderColor: accent }]}>
-              <Text style={styles.wAvatarText}>{icon}</Text>
+              <Icon name={iconName} size="md" color="primary" />
             </View>
             <View>
               <Text style={styles.wName}>Best Worker Dhoonda Jayega</Text>

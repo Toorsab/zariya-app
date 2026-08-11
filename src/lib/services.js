@@ -68,6 +68,36 @@ export function invalidateServicesCache() {
   _cacheTime = 0;
 }
 
+// ─────────────────────────────────────────────────────────
+// service_type → Feather icon name
+// ─────────────────────────────────────────────────────────
+// The `icon` column in the `services` table stores an emoji (⚡ 🔧 ❄️ …)
+// meant for admin-side display. Rendering that emoji directly in the app
+// (as raw Text, or worse, passed as the `name` prop into the Feather-based
+// <Icon> component) is what caused the inconsistent, screen-to-screen
+// "some icons look different / render broken" look — emoji glyphs aren't
+// Feather icon names, so <Icon name="⚡" /> has no matching glyph, and raw
+// emoji Text doesn't match the stroke-based Feather style used everywhere
+// else (e.g. the worker navbar). This map gives every screen a single,
+// consistent Feather icon per service type instead.
+const SERVICE_ICON_NAMES = {
+  electrician: 'zap',
+  plumber: 'tool',
+  ac_technician: 'wind',
+};
+const DEFAULT_SERVICE_ICON_NAME = 'grid';
+
+/**
+ * Look up the Feather icon name for a service_type, for use with the
+ * shared <Icon> component. Always returns a valid Feather name.
+ *
+ * @param {string} serviceType e.g. 'electrician'
+ * @returns {string}
+ */
+export function getServiceIconName(serviceType) {
+  return SERVICE_ICON_NAMES[serviceType] || DEFAULT_SERVICE_ICON_NAME;
+}
+
 /**
  * Look up display metadata for a given service_type key.
  * Always returns a safe fallback so callers don't need to null-check.
@@ -80,19 +110,21 @@ export function getServiceMeta(services, serviceType) {
   const found = (services || []).find(s => s.service_type === serviceType);
   if (found) {
     return {
-      key:    found.service_type,
-      label:  found.display_name,
-      icon:   found.icon,
-      color:  found.color_hex,
-      accent: found.accent_hex,
+      key:      found.service_type,
+      label:    found.display_name,
+      icon:     found.icon,
+      iconName: getServiceIconName(found.service_type),
+      color:    found.color_hex,
+      accent:   found.accent_hex,
     };
   }
   // Safe fallback for unknown / future service types
   return {
-    key:    serviceType || 'unknown',
-    label:  serviceType ? serviceType.replace(/_/g, ' ') : 'Service',
-    icon:   '🔧',
-    color:  colors.surface.background,
-    accent: colors.brand.default,
+    key:      serviceType || 'unknown',
+    label:    serviceType ? serviceType.replace(/_/g, ' ') : 'Service',
+    icon:     '🔧',
+    iconName: DEFAULT_SERVICE_ICON_NAME,
+    color:    colors.surface.background,
+    accent:   colors.brand.default,
   };
 }

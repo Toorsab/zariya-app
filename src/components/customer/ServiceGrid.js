@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
-import { Text, LoadingState, ErrorState, EmptyState, Skeleton } from '../ui';
+import { Text, LoadingState, ErrorState, EmptyState, Skeleton, Icon } from '../ui';
 import { colors, spacing, radii } from '../../theme/tokens';
 
 export default function ServiceGrid({ services, loading, error, selectedService, getServiceMeta, onSelect, onRetry }) {
@@ -46,7 +46,7 @@ export default function ServiceGrid({ services, loading, error, selectedService,
             onPress={() => onSelect(s.service_type)}
           >
             <View style={[styles.iconWrap, { backgroundColor: meta.color }]}>
-              <Text style={{ fontSize: 22 }}>{meta.icon}</Text>
+              <Icon name={meta.iconName} size="md" color={isSelected ? meta.accent : 'primary'} />
             </View>
             <Text variant="label" style={{ marginTop: spacing.sm }}>{meta.label}</Text>
             {isSelected && (

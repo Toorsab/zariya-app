@@ -5,7 +5,12 @@ import { colors, spacing, radii } from '../../theme/tokens';
 
 export default function SubServiceList({ subServices, loading, error, selectedSubServices, accentColor, tintColor, onToggle, onRetry }) {
   if (loading) {
-    return <Skeleton variant="listItem" count={3} color={accentColor} />;
+    // Always neutral gray, regardless of which service is selected — a
+    // per-service tinted skeleton (accentColor) made the loading state
+    // look like a different, less-polished screen depending on which
+    // service the customer picked. Keep loading states visually
+    // consistent across the whole app.
+    return <Skeleton variant="listItem" count={3} />;
   }
 
   if (error) {

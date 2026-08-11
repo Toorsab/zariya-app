@@ -5,7 +5,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { logSupabaseError } from '../../utils/errors';
 import { fetchServices, getServiceMeta } from '../../lib/services';
-import { Text, Card, LoadingState, ErrorState, EmptyState } from '../../components/ui';
+import { Text, Card, LoadingState, ErrorState, EmptyState, Icon } from '../../components/ui';
 import ScreenHeader from '../../components/ScreenHeader';
 import OfflineBanner from '../../components/OfflineBanner';
 import WorkerListItem from '../../components/customer/WorkerListItem';
@@ -124,7 +124,7 @@ export default function WorkerSelectionScreen({ route, navigation }) {
 
       <Card style={styles.summaryCard}>
         <Text variant="bodyStrong" style={styles.summaryTitle}>
-          {meta.icon} {selectedSubServices.length} Kaam Select Kiye
+          <Icon name={meta.iconName} size="sm" color="secondary" /> {selectedSubServices.length} Kaam Select Kiye
         </Text>
         <Text variant="caption" color="secondary" numberOfLines={2} style={styles.summaryNames}>
           {selectedSubServices.map(s => s.name).join(' + ')}

@@ -4,10 +4,11 @@ import { Text, Icon, Avatar } from '../ui';
 import { colors, spacing, radii, elevation } from '../../theme/tokens';
 import { isChatActive } from '../../lib/chat';
 
-// Status icon/color config — data-driven service icons (svcMeta.icon,
-// still an emoji from the `services` DB table shared with the web app +
-// admin panel) are intentionally left alone; these STATUS_CONFIG icons are
-// interface-only and defined in this codebase, so they're Feather names.
+// Status icon/color config — these STATUS_CONFIG icons are interface-only
+// and defined in this codebase, so they're Feather names. The service icon
+// itself (svcMeta.iconName) is now also mapped to a Feather name (see
+// lib/services.js) so it renders consistently instead of the raw emoji
+// from the `services` DB table.
 export const STATUS_CONFIG = {
   pending:     { label: 'Request Bheji Gayi', color: colors.brand.default, bg: colors.brand.light, icon: 'clock' },
   accepted:    { label: 'Accept Ho Gayi',      color: colors.semantic.info, bg: colors.semantic.infoLight, icon: 'check-circle' },
@@ -61,7 +62,7 @@ function BookingCard({
       <TouchableOpacity style={styles.collapsed} onPress={onToggle} activeOpacity={0.7}>
         <View style={styles.collapsedLeft}>
           <View style={[styles.svcIconWrap, { backgroundColor: svcMeta.color || colors.brand.light }]}>
-            <Text style={styles.svcIcon}>{svcMeta.icon}</Text>
+            <Icon name={svcMeta.iconName} size="sm" color="primary" />
           </View>
           <View style={styles.collapsedMeta}>
             <Text style={styles.collapsedServiceName} numberOfLines={1}>

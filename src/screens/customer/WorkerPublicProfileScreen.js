@@ -112,7 +112,7 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
         <Text variant="h2" style={styles.workerName}>{worker?.name}</Text>
         <View style={[styles.tradeBadge, { backgroundColor: meta.accent }]}>
           <Text style={{ color: colors.text.inverse, fontWeight: '700', fontSize: 13 }}>
-            {meta.icon} {worker?.service_type?.replace(/_/g, ' ')}
+            <Icon name={meta.iconName} size="xs" color="inverse" /> {worker?.service_type?.replace(/_/g, ' ')}
           </Text>
         </View>
         {worker?.is_verified && (

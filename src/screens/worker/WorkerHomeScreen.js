@@ -389,7 +389,7 @@ function WorkerHomeScreen({ navigation, route }) {
 
       <WorkerHeader
         name={profile?.name}
-        serviceIcon={getServiceMeta(services, profile?.service_type).icon}
+        serviceIconName={getServiceMeta(services, profile?.service_type).iconName}
         serviceType={profile?.service_type}
         onLogout={signOut}
       />
