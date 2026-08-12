@@ -42,7 +42,7 @@ export default function ReviewsCard({ reviews, reviewsLoading, reviewsError, onR
                 {!!r.rated_at && <Text style={styles.reviewDate}>{formatDayMonthYear(r.rated_at)}</Text>}
               </View>
               {!!r.rating_comment?.trim() && (
-                <Text style={styles.reviewComment} numberOfLines={2}>{r.rating_comment}</Text>
+                <Text style={styles.reviewComment} numberOfLines={showAllReviews ? 3 : 2}>{r.rating_comment}</Text>
               )}
             </View>
           ))}
@@ -61,17 +61,17 @@ export default function ReviewsCard({ reviews, reviewsLoading, reviewsError, onR
 }
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: spacing.lg, marginTop: spacing.md, padding: spacing.md },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
+  card: { marginHorizontal: spacing.lg, marginTop: spacing.md, padding: spacing.sm },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.xs },
   cardLabel: { fontSize: 11, fontWeight: '700', color: colors.text.muted, letterSpacing: 1, textTransform: 'uppercase' },
   ratingPill: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.brand.light + '1F', borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: 2 },
   ratingPillText: { color: colors.brand.default, fontSize: 11, fontWeight: '700' },
-  reviewCard: { backgroundColor: colors.surface.dark, borderRadius: radii.md, padding: spacing.sm, marginBottom: spacing.xs, borderWidth: 1, borderColor: colors.surface.darkAlt },
-  reviewTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
+  reviewCard: { backgroundColor: colors.surface.dark, borderRadius: radii.md, padding: spacing.xs, marginBottom: 4, borderWidth: 1, borderColor: colors.surface.darkAlt },
+  reviewTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 },
   starsRow: { flexDirection: 'row', gap: 2 },
   reviewDate: { fontSize: 10, color: colors.text.muted },
-  reviewComment: { fontSize: 12, color: colors.text.invertedSecondary, lineHeight: 16 },
-  seeAllBtn: { backgroundColor: colors.brand.light + '1F', borderRadius: radii.pill, padding: spacing.sm, alignItems: 'center', marginTop: 2, borderWidth: 1, borderColor: colors.brand.default + '4D' },
+  reviewComment: { fontSize: 12, color: colors.text.invertedSecondary, lineHeight: 15 },
+  seeAllBtn: { backgroundColor: colors.brand.light + '1F', borderRadius: radii.pill, paddingVertical: 6, alignItems: 'center', marginTop: 2, borderWidth: 1, borderColor: colors.brand.default + '4D' },
   seeAllInner: { flexDirection: 'row', alignItems: 'center' },
   seeAllBtnText: { color: colors.brand.default, fontWeight: '700', fontSize: 12 },
   emptyHint: { fontSize: 13, color: colors.text.secondary, fontStyle: 'italic', lineHeight: 20 },

@@ -11,6 +11,7 @@ import { logSupabaseError } from '../utils/errors';
 import { colors, spacing, motion } from '../theme/tokens';
 import IconCmp from './ui/Icon';
 import AvatarCmp from './ui/Avatar';
+import LogoutConfirmModal from './LogoutConfirmModal';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const PANEL_WIDTH = Math.min(300, SCREEN_WIDTH * 0.8);
@@ -32,6 +33,7 @@ export default function CustomerSidebar() {
   const translateX = useRef(new Animated.Value(-PANEL_WIDTH)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
   const [whatsappNumber, setWhatsappNumber] = useState(DEFAULT_SUPPORT_WHATSAPP);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   useEffect(() => {
     fetchPlatformSettings()
@@ -73,14 +75,23 @@ export default function CustomerSidebar() {
     }
   };
 
+  // Closing the sidebar first (rather than after confirm) so the confirm
+  // modal isn't rendered behind/underneath the sidebar's own Modal.
   const handleLogout = () => {
     closeSidebar();
-    signOut();
+    setShowLogoutConfirm(true);
   };
 
   // Modal guarantees the drawer paints above the map / bottom sheet on the
   // Home screen and every other screen, regardless of their own layering.
+  //
+  // LogoutConfirmModal is rendered as a SIBLING of the sidebar's own Modal
+  // (not nested inside it) — handleLogout() closes the sidebar (isOpen ->
+  // false) right before opening the confirm, and RN's <Modal> stops
+  // rendering its children once visible=false, which would unmount a
+  // nested confirm modal along with it.
   return (
+    <>
     <Modal
       visible={isOpen}
       transparent
@@ -135,6 +146,13 @@ export default function CustomerSidebar() {
         </Animated.View>
       </View>
     </Modal>
+
+    <LogoutConfirmModal
+      visible={showLogoutConfirm}
+      onClose={() => setShowLogoutConfirm(false)}
+      onConfirm={signOut}
+    />
+    </>
   );
 }
 

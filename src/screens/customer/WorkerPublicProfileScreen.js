@@ -213,7 +213,9 @@ export default function WorkerPublicProfileScreen({ route, navigation }) {
                         <Icon key={idx} name="star" size="xs" color={idx < r.rating ? 'default' : 'muted'} />
                       ))}
                     </View>
-                    <Text variant="body" color="secondary" style={{ lineHeight: 19, marginBottom: 5 }}>
+                    {/* numberOfLines caps a long comment from making this
+                        card (and the whole reviews section) very tall */}
+                    <Text variant="body" color="secondary" numberOfLines={3} style={{ lineHeight: 18, marginBottom: 4 }}>
                       {r.rating_comment?.trim() || 'No comment'}
                     </Text>
                     <Text variant="caption" color="muted">{formatDate(r.rated_at)}</Text>
@@ -273,7 +275,7 @@ const styles = StyleSheet.create({
   bioCard: {},
   skillsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   skillChip: { borderRadius: radii.pill, borderWidth: 1.5, paddingHorizontal: spacing.md, paddingVertical: 5 },
-  reviewCard: { marginBottom: spacing.sm },
+  reviewCard: { marginBottom: spacing.sm, padding: spacing.md },
   reviewStarsRow: { flexDirection: 'row', marginBottom: spacing.xs, gap: 2 },
   bookBar: {
     position: 'absolute', bottom: 0, left: 0, right: 0,

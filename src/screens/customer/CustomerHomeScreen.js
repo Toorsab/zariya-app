@@ -26,6 +26,7 @@ import SubServiceList from '../../components/customer/SubServiceList';
 import BookingConfirmBar from '../../components/customer/BookingConfirmBar';
 import PhoneReminderSheet from '../../components/PhoneReminderSheet';
 import CustomerCityPrompt from '../../components/CustomerCityPrompt';
+import CityGateOverlay from '../../components/CityGateOverlay';
 import { usePhoneReminderVisibility } from '../../hooks/usePhoneReminderVisibility';
 import { track } from '../../utils/profiling';
 import { ACTIVE_BOOKING_STATUSES } from '../../lib/bookingStatuses';
@@ -474,6 +475,19 @@ function CustomerHomeScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
+      <View style={styles.offlineBannerOverlay}>
+        <OfflineBanner />
+      </View>
+
+      {/* Dimmed + untappable while the city gate is up — pointerEvents
+          "none" blocks every touch inside (map, sheet, service grid), and
+          the opacity drop gives the "rest of the screen is out of reach"
+          read without a native blur dependency. Normal/interactive once
+          profile.city is saved. Mirrors WorkerHomeScreen.js's gate. */}
+      <View
+        style={needsCity ? styles.dimmedContent : styles.fullFlex}
+        pointerEvents={needsCity ? 'none' : 'auto'}
+      >
       <CustomerMapLayer
         cameraRef={cameraRef}
         fallbackCenter={fallbackCenter}
@@ -483,19 +497,6 @@ function CustomerHomeScreen({ navigation }) {
         routeCoords={routeCoords}
         activeBooking={activeBooking}
       />
-
-      <View style={styles.offlineBannerOverlay}>
-        <OfflineBanner />
-      </View>
-
-      {/* Deferred onboarding requirement — not a modal. Disappears the
-          moment profile.city is saved and never reappears after that.
-          Mirrors WorkerHomeScreen.js's WorkerCityPrompt placement. */}
-      {needsCity && cityOptions.length > 0 && (
-        <View style={styles.cityPromptOverlay}>
-          <CustomerCityPrompt cities={cityOptions} onSelect={handleSelectCity} saving={savingCity} />
-        </View>
-      )}
 
       {/* Non-blocking slide-up nudge — only shown when phone is missing
           (always true right after Google/Email-OTP signup). It's
@@ -620,6 +621,16 @@ function CustomerHomeScreen({ navigation }) {
           )}
         </BottomSheetScrollView>
       </BottomSheet>
+      </View>
+
+      {/* Blocking stage — full-screen overlay, sits above the dimmed
+          content above. Disappears the moment profile.city is saved and
+          never reappears after that. */}
+      {needsCity && cityOptions.length > 0 && (
+        <CityGateOverlay>
+          <CustomerCityPrompt cities={cityOptions} onSelect={handleSelectCity} saving={savingCity} />
+        </CityGateOverlay>
+      )}
     </View>
   );
 }
@@ -629,7 +640,8 @@ export default track(CustomerHomeScreen, 'CustomerHomeScreen');
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface.darkBg },
   offlineBannerOverlay: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 20 },
-  cityPromptOverlay: { position: 'absolute', top: 50, left: 0, right: 0, zIndex: 21 },
+  fullFlex: { flex: 1 },
+  dimmedContent: { flex: 1, opacity: 0.35 },
   sheetBackground: { backgroundColor: colors.surface.darkBg, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   sheetHandleWrap: {
     alignItems: 'center', paddingVertical: 10, backgroundColor: colors.surface.darkBg,

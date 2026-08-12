@@ -23,6 +23,7 @@ import OfferedJobCard from '../../components/worker/OfferedJobCard';
 import ActiveJobLocationTracker from '../../components/worker/ActiveJobLocationTracker';
 import PhoneReminderSheet from '../../components/PhoneReminderSheet';
 import WorkerCityPrompt from '../../components/WorkerCityPrompt';
+import CityGateOverlay from '../../components/CityGateOverlay';
 import { fetchPlatformSettings, getEnabledCities } from '../../lib/settings';
 import { usePhoneReminderVisibility } from '../../hooks/usePhoneReminderVisibility';
 import { track } from '../../utils/profiling';
@@ -90,6 +91,20 @@ function WorkerHomeScreen({ navigation, route }) {
       setSavingCity(false);
     }
   }, [profile?.id, updateProfileStep]);
+
+  // PROGRESSIVE ONBOARDING: three stages after login/signup, revealed one
+  // at a time instead of dumping city-picker + phone-reminder + CNIC
+  // banner on screen all at once.
+  //   1. 'city'  — city missing. Full-screen blocking overlay (see
+  //      CityGateOverlay), rest of the dashboard dimmed + untappable.
+  //   2. 'phone' — city is set but phone is still missing. Non-blocking
+  //      (the reminder card's own copy says "optional, anytime" — fully
+  //      blocking the job list behind it would contradict that and could
+  //      make a worker miss real job offers). Job list, availability
+  //      toggle etc. stay tappable; only the CNIC verification banner is
+  //      deferred so it doesn't compete for attention with the phone nudge.
+  //   3. 'done'  — everything shows normally, including the CNIC banner.
+  const onboardingStage = needsCity ? 'city' : (phoneReminderVisible ? 'phone' : 'done');
   // BUG FIX: two separate realtime effects (offers channel, bookings
   // channel) used to share this single array, both pushing into it and
   // never clearing it. Each effect's cleanup ended up removing the OTHER
@@ -387,8 +402,17 @@ function WorkerHomeScreen({ navigation, route }) {
       {/* Isolated GPS tracker - only re-renders itself on location ticks */}
       <ActiveJobLocationTracker profile={profile} hasActiveJob={hasActiveJob} />
 
+      {/* Dimmed + untappable while the city gate is up (stage 'city') —
+          pointerEvents="none" blocks every touch inside, and the opacity
+          drop gives the "rest of the screen is out of reach" read without
+          a native blur dependency. Normal/interactive otherwise. */}
+      <View
+        style={onboardingStage === 'city' ? styles.dimmedContent : styles.fullFlex}
+        pointerEvents={onboardingStage === 'city' ? 'none' : 'auto'}
+      >
       <WorkerHeader
         name={profile?.name}
+        photoUrl={profile?.profile_photo_url}
         serviceIconName={getServiceMeta(services, profile?.service_type).iconName}
         serviceType={profile?.service_type}
         onLogout={signOut}
@@ -396,16 +420,15 @@ function WorkerHomeScreen({ navigation, route }) {
 
       <AvailabilityCard available={available} onToggle={toggleAvailability} />
 
-      <VerificationStatusBanner
-        status={profile?.verification_status}
-        isVerified={profile?.is_verified}
-        onReapply={() => navigation.navigate('Verification')}
-      />
-
-      {/* Deferred onboarding requirement — not a modal. Disappears the
-          moment profile.city is saved and never reappears after that. */}
-      {needsCity && cityOptions.length > 0 && (
-        <WorkerCityPrompt cities={cityOptions} onSelect={handleSelectCity} saving={savingCity} />
+      {/* Deferred to the final onboarding stage — shows together with the
+          rest of the normal dashboard, not competing with the city gate
+          or the phone reminder for attention. */}
+      {onboardingStage === 'done' && (
+        <VerificationStatusBanner
+          status={profile?.verification_status}
+          isVerified={profile?.is_verified}
+          onReapply={() => navigation.navigate('Verification')}
+        />
       )}
 
       {/* Non-blocking slide-up nudge — floating card, not a modal. Tapping
@@ -518,6 +541,16 @@ function WorkerHomeScreen({ navigation, route }) {
         booking={declineBooking || {}}
         onDeclined={fetchBookings}
       />
+      </View>
+
+      {/* Blocking stage — full-screen overlay, sits above the dimmed
+          content above. Disappears the moment profile.city is saved and
+          never reappears after that. */}
+      {onboardingStage === 'city' && cityOptions.length > 0 && (
+        <CityGateOverlay>
+          <WorkerCityPrompt cities={cityOptions} onSelect={handleSelectCity} saving={savingCity} />
+        </CityGateOverlay>
+      )}
     </View>
   );
 }
@@ -526,6 +559,8 @@ export default track(WorkerHomeScreen, 'WorkerHomeScreen');
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface.background },
+  fullFlex: { flex: 1 },
+  dimmedContent: { flex: 1, opacity: 0.35 },
   section: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, marginBottom: spacing.xs },
   countBadge: { backgroundColor: colors.brand.default, borderRadius: 10, paddingHorizontal: spacing.sm, paddingVertical: 2 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', marginTop: 60 },
