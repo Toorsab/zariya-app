@@ -28,13 +28,26 @@ try {
 
 module.exports = {
   expo: {
-    name: 'Dastaar',
+    name: 'Warkin',
     slug: 'zariya',
     scheme: 'zariya',
     version: '1.0.0',
     orientation: 'portrait',
     icon: './assets/icon.png',
     userInterfaceStyle: 'dark',
+    // OTA (expo-updates) — pre-launch is the right window to set this up,
+    // before real installs exist to worry about migrating. `fingerprint`
+    // (rather than `appVersion`) ties the runtime version to an actual
+    // hash of the native code/config, so a JS-only OTA update is only ever
+    // offered to a build whose native side it's actually compatible with —
+    // no manual version bumping to remember on every native change.
+    // Requires the `expo-updates` package (see package.json) — after
+    // installing, run `npx expo install --check` once to let Expo pin the
+    // exact patch version that matches this SDK.
+    runtimeVersion: { policy: 'fingerprint' },
+    updates: {
+      url: 'https://u.expo.dev/31393b99-fb05-4953-8a83-e386cedee2c5',
+    },
     splash: {
       image: './assets/splash.png',
       resizeMode: 'contain',
@@ -48,7 +61,7 @@ module.exports = {
         // kills the app the moment it tries to request mic access, and
         // App Store review rejects the build outright.
         NSMicrophoneUsageDescription:
-          'Dastaar ko aapka microphone istemal karne ki ijazat chahiye taake aap voice message bhej sakein ya call kar sakein.',
+          'Warkin ko aapka microphone istemal karne ki ijazat chahiye taake aap voice message bhej sakein ya call kar sakein.',
       },
     },
     android: {
@@ -80,16 +93,16 @@ module.exports = {
         'expo-image-picker',
         {
           photosPermission:
-            'Dastaar ko aapki photo library tak rasai chahiye taake aap tasveer lagayein.',
+            'Warkin ko aapki photo library tak rasai chahiye taake aap tasveer lagayein.',
           cameraPermission:
-            'Dastaar ko aapka camera istemal karne ki ijazat chahiye taake aap selfie le sakein.',
+            'Warkin ko aapka camera istemal karne ki ijazat chahiye taake aap selfie le sakein.',
         },
       ],
       [
         'expo-location',
         {
           locationAlwaysAndWhenInUsePermission:
-            'Dastaar ko aapki location chahiye taake aas paas ke workers dhundh sakein.',
+            'Warkin ko aapki location chahiye taake aas paas ke workers dhundh sakein.',
         },
       ],
       [

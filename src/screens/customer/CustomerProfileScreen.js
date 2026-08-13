@@ -235,7 +235,7 @@ export default function CustomerProfileScreen({ route }) {
           dark
           icon="message-circle"
           label="Help & Support"
-          onPress={() => Linking.openURL(`https://wa.me/${whatsappNumber}?text=Dastaar+app+mein+madad+chahiye`)}
+          onPress={() => Linking.openURL(`https://wa.me/${whatsappNumber}?text=Warkin+app+mein+madad+chahiye`)}
         />
         <Divider inset />
         <ListItem

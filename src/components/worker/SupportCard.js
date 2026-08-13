@@ -14,7 +14,7 @@ export default function SupportCard({ whatsappNumber, style }) {
         dark
         icon="message-circle"
         label="Help & Support"
-        onPress={() => Linking.openURL(`https://wa.me/${whatsappNumber}?text=Dastaar+app+mein+madad+chahiye`)}
+        onPress={() => Linking.openURL(`https://wa.me/${whatsappNumber}?text=Warkin+app+mein+madad+chahiye`)}
       />
       <Divider inset />
       <ListItem

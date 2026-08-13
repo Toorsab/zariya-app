@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────
-// Dastaar Design Tokens
+// Warkin Design Tokens
 //
 // These are NOT new invented colors. They're the actual dominant colors
 // already used across the app (extracted via grep across every screen

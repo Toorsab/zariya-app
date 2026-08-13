@@ -69,32 +69,43 @@ function WorkerJobCard({
         </Text>
       </View>
 
+      {/* BUG FIX (unclear-primary-cta): the status-change button, "Chat
+          with Customer", and "View Route" used to all look like similarly
+          weighted, full-width, filled buttons stacked on top of each
+          other — nothing set the actual primary action (advancing the job
+          status) apart from the other two. Chat and Map are now a single
+          lighter, outlined, side-by-side secondary row so the status
+          button is unambiguously the one primary CTA. */}
       {next && (
         <Button variant="primary" onPress={onAccept} style={styles.actionBtn}>
           {next.label}
         </Button>
       )}
 
-      {isChatActive(item.status) && item.customer_id && (
-        <TouchableOpacity style={styles.chatBtn} onPress={onChatPress}>
-          <Icon name="message-circle" size="sm" color="default" />
-          <Text style={styles.chatBtnText}>Chat with Customer</Text>
-          {unreadCount > 0 && (
-            <View style={styles.unreadBadge}>
-              <Text style={styles.unreadBadgeText}>{unreadCount}</Text>
-            </View>
+      {isChatActive(item.status) ? (
+        <View style={styles.secondaryRow}>
+          {isChatActive(item.status) && item.customer_id && (
+            <TouchableOpacity style={styles.secondaryBtn} onPress={onChatPress}>
+              <Icon name="message-circle" size="sm" color="secondary" />
+              <Text style={styles.secondaryBtnText}>Chat</Text>
+              {unreadCount > 0 && (
+                <View style={styles.unreadBadge}>
+                  <Text style={styles.unreadBadgeText}>{unreadCount}</Text>
+                </View>
+              )}
+            </TouchableOpacity>
           )}
-        </TouchableOpacity>
-      )}
 
-      {isChatActive(item.status) && (
-        <TouchableOpacity style={styles.mapBtn} onPress={onMapPress}>
-          <Icon name="map" size="sm" color="inverse" />
-          <Text style={styles.mapBtnText}>View Route</Text>
-        </TouchableOpacity>
-      )}
+          {isChatActive(item.status) && (
+            <TouchableOpacity style={styles.secondaryBtn} onPress={onMapPress}>
+              <Icon name="map" size="sm" color="secondary" />
+              <Text style={styles.secondaryBtnText}>View Route</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      ) : null}
 
-      <Button variant="danger" size="sm" onPress={onDispute} style={styles.disputeBtn}>
+      <Button variant="ghost" size="sm" onPress={onDispute} style={styles.disputeBtn}>
         Have an Issue? Raise a Dispute
       </Button>
     </Card>
@@ -115,18 +126,13 @@ const styles = StyleSheet.create({
   earningsRow: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: colors.surface.background, borderRadius: radii.md, padding: spacing.md, marginBottom: spacing.md },
   actionBtn: { marginBottom: spacing.sm },
   disputeBtn: { marginTop: spacing.sm },
-  chatBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs,
-    backgroundColor: colors.surface.darkAlt, borderRadius: radii.md, padding: 11, marginTop: spacing.md,
-    borderWidth: 1, borderColor: colors.brand.default + '55',
+  secondaryRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+  secondaryBtn: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs,
+    backgroundColor: 'transparent', borderRadius: radii.md, paddingVertical: 10,
+    borderWidth: 1, borderColor: colors.surface.border,
   },
-  chatBtnText: { color: colors.brand.default, fontSize: 13, fontWeight: '700' },
-  mapBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs,
-    backgroundColor: colors.surface.dark, borderRadius: radii.md, padding: 11, marginTop: spacing.sm,
-    borderWidth: 1, borderColor: colors.surface.darkAlt,
-  },
-  mapBtnText: { color: colors.text.inverse, fontSize: 13, fontWeight: '700' },
+  secondaryBtnText: { color: colors.text.secondary, fontSize: 13, fontWeight: '600' },
   unreadBadge: {
     minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.semantic.danger,
     alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, marginLeft: spacing.sm,

@@ -7,8 +7,10 @@ export default function CustomerHomeHeader({ name, onAvatarPress }) {
   return (
     <View style={styles.header}>
       <View>
-        <Text style={{ color: colors.text.muted, fontSize: 14 }}>Assalam o Alaikum</Text>
-        <Text style={{ color: colors.text.inverse, fontSize: 20, fontWeight: '800' }}>{name}</Text>
+        {/* BUG FIX (greeting-unclear): was two lines — a muted "Assalam o
+            Alaikum" label above a separate bold name line, which read as
+            disconnected. Combined into one clear "AOA, {name}!" line. */}
+        <Text style={{ color: colors.text.inverse, fontSize: 20, fontWeight: '800' }}>AOA, {name}!</Text>
       </View>
       <TouchableOpacity onPress={onAvatarPress}>
         <Avatar name={name} size="md" />

@@ -39,7 +39,7 @@ export async function configureNotificationChannels() {
 
   // Default channel — fallback for any notification without a specific channel
   await Notifications.setNotificationChannelAsync(NOTIFICATION_CHANNELS.DEFAULT, {
-    name: 'Dastaar Notifications',
+    name: 'Warkin Notifications',
     description: 'General app notifications',
     importance: Notifications.AndroidImportance.DEFAULT,
     vibrationPattern: [0, 250, 250, 250],

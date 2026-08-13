@@ -72,6 +72,7 @@ export function CallProvider({ children }) {
   const incomingChannelRef = useRef(null); // global incoming listener
   const ringTimerRef = useRef(null);
   const durTimerRef = useRef(null);
+  const dropGraceTimerRef = useRef(null); // grace period before treating an Agora "offline" as a real hangup
 
   const callAvailable = !!Agora;
 
@@ -107,6 +108,7 @@ export function CallProvider({ children }) {
   const clearTimers = useCallback(() => {
     if (ringTimerRef.current) { clearTimeout(ringTimerRef.current); ringTimerRef.current = null; }
     if (durTimerRef.current) { clearInterval(durTimerRef.current); durTimerRef.current = null; }
+    if (dropGraceTimerRef.current) { clearTimeout(dropGraceTimerRef.current); dropGraceTimerRef.current = null; }
   }, []);
 
   // Fully reset local call state + engine + this-call realtime channel.
@@ -138,15 +140,36 @@ export function CallProvider({ children }) {
 
     const handler = {
       onUserJoined: () => {
-        // Remote party is now in the channel — call is live.
+        // Remote party is now in the channel (or rejoined after a drop) —
+        // cancel any pending grace-period hangup and mark the call live.
+        if (dropGraceTimerRef.current) { clearTimeout(dropGraceTimerRef.current); dropGraceTimerRef.current = null; }
         setPhase('active');
         if (!durTimerRef.current) {
           durTimerRef.current = setInterval(() => setSeconds(s => s + 1), 1000);
         }
       },
-      onUserOffline: () => {
-        // Other side left — end the call.
-        endCall('ended');
+      // BUG FIX (call-drops-on-its-own): this used to end the call on
+      // *every* onUserOffline event, treating a momentary network blip on
+      // the other party's phone (Agora's "Dropped" reason — very common on
+      // Pakistani mobile networks switching towers/going through a
+      // dead spot) exactly the same as a deliberate hangup ("Quit"). That
+      // silently killed calls that would otherwise have auto-reconnected.
+      // Now: only reason 0 (Quit — the SDK's own signal that the user left
+      // on purpose) ends the call immediately. Any other reason (1 =
+      // Dropped, 2 = BecomeAudience, or an unrecognized value) gets an
+      // 8s grace period for onUserJoined to fire again before we give up —
+      // long enough to ride out a brief signal loss without leaving a live
+      // call hanging forever if they're really gone.
+      onUserOffline: (_connection, _remoteUid, reason) => {
+        if (dropGraceTimerRef.current) { clearTimeout(dropGraceTimerRef.current); dropGraceTimerRef.current = null; }
+        if (reason === 0) {
+          endCall('ended');
+          return;
+        }
+        dropGraceTimerRef.current = setTimeout(() => {
+          dropGraceTimerRef.current = null;
+          endCall('ended');
+        }, 8000);
       },
       onError: (err) => logSupabaseError({ message: `Agora error ${err}` }, 'Agora'),
     };

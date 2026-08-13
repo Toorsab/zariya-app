@@ -50,14 +50,8 @@ export default function WorkerProfileScreen({ navigation, route }) {
   const [reviews, setReviews]               = useState([]);
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [reviewsError, setReviewsError]     = useState(false);
-  const [showAllReviews, setShowAllReviews] = useState(false);
   const [whatsappNumber, setWhatsappNumber] = useState('923706325098');
-  // Scroll target for the header's tappable rating summary — there's no
-  // separate Reviews screen (see SupportCard's note on unwired flows), so
-  // "open the reviews experience" means scroll straight to the Reviews
-  // section that already lives on this screen and expand it.
   const scrollRef = useRef(null);
-  const reviewsYRef = useRef(0);
 
   // Password state
   const [showPasswordSection, setShowPasswordSection] = useState(false);
@@ -338,9 +332,12 @@ export default function WorkerProfileScreen({ navigation, route }) {
     ? (reviews.reduce((s, r) => s + (r.rating || 0), 0) / reviews.length).toFixed(1)
     : null;
 
-  const scrollToReviews = () => {
-    setShowAllReviews(true);
-    scrollRef.current?.scrollTo({ y: Math.max(reviewsYRef.current - 12, 0), animated: true });
+  // BUG FIX (reviews-preview-not-dedicated-screen): used to scroll down and
+  // expand an inline list on this same page. Now opens a dedicated Reviews
+  // screen — reviews are already loaded here, so pass them along instead
+  // of re-fetching.
+  const openReviews = () => {
+    navigation.navigate('WorkerReviews', { reviews, avgRating });
   };
 
   return (
@@ -359,7 +356,7 @@ export default function WorkerProfileScreen({ navigation, route }) {
           photoUploading={photoUploading}
           onChangePhoto={changeProfilePhoto}
           onEditProfile={openProfileModal}
-          onReviewsPress={scrollToReviews}
+          onReviewsPress={openReviews}
         />
 
         <ProfileVerificationRow
@@ -380,17 +377,14 @@ export default function WorkerProfileScreen({ navigation, route }) {
           />
         )}
 
-        <View onLayout={(e) => { reviewsYRef.current = e.nativeEvent.layout.y; }}>
-          <ReviewsCard
-            reviews={reviews}
-            reviewsLoading={reviewsLoading}
-            reviewsError={reviewsError}
-            onRetry={loadReviews}
-            avgRating={avgRating}
-            showAllReviews={showAllReviews}
-            onToggleShowAll={() => setShowAllReviews(v => !v)}
-          />
-        </View>
+        <ReviewsCard
+          reviews={reviews}
+          reviewsLoading={reviewsLoading}
+          reviewsError={reviewsError}
+          onRetry={loadReviews}
+          avgRating={avgRating}
+          onPress={openReviews}
+        />
 
         {/* Password change only applies to accounts that actually have a
             password — i.e. the phone+password signup path. Google-OAuth

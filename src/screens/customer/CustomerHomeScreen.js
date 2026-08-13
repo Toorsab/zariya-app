@@ -32,7 +32,7 @@ import { track } from '../../utils/profiling';
 import { ACTIVE_BOOKING_STATUSES } from '../../lib/bookingStatuses';
 
 // Fallback map center when GPS isn't available yet / permission denied.
-// Dastaar serves Karachi & Lahore — pick based on the customer's saved city,
+// Warkin serves Karachi & Lahore — pick based on the customer's saved city,
 // default to Karachi otherwise.
 // Mapbox coordinate order is [longitude, latitude] (GeoJSON convention) —
 // opposite of the {latitude, longitude} object shape used elsewhere in this
@@ -559,10 +559,15 @@ function CustomerHomeScreen({ navigation }) {
                   <Icon name="cpu" size="md" color="secondary" style={{ marginRight: spacing.md }} />
                   <View style={{ flex: 1 }}>
                     <Text variant="label">Auto-Assign Worker</Text>
+                    {/* BUG FIX (autoassign-copy): caption text used to
+                        flip between two different sentences depending on
+                        the switch's own value, which read like the toggle
+                        itself was broken/confusing (the label describing
+                        a control shouldn't change when you use the
+                        control). One fixed sentence now describes what the
+                        feature does; the switch alone shows on/off state. */}
                     <Text variant="caption" color="secondary">
-                      {autoAssign
-                        ? 'The system will assign a worker as soon as you confirm'
-                        : 'You will choose the worker yourself after confirming'}
+                      Let us find the best worker for you.
                     </Text>
                   </View>
                   <Switch

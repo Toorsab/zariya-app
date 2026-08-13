@@ -217,7 +217,19 @@ export default function ChatScreen({ route, navigation }) {
   };
 
   const startRecording = async () => {
-    if (!chatOpen || sending || isRecording) return;
+    // BUG FIX (voice-recording-sometimes-does-nothing): these three guards
+    // used to just `return` with zero feedback, so a mistimed tap (while
+    // the previous voice note was still uploading, or a double-tap before
+    // `isRecording` state had updated) looked to the user like the mic
+    // button silently did nothing — nothing in Sentry either, since it's
+    // not an exception, just an early return. Each case now tells the
+    // user why, instead of failing silently.
+    if (!chatOpen) return;
+    if (sending) {
+      Alert.alert('Please Wait', 'Pichla voice message abhi bhej raha hoon, thori dair mein try karein.');
+      return;
+    }
+    if (isRecording) return;
     try {
       const { status } = await Audio.requestPermissionsAsync();
       if (status !== 'granted') {
@@ -406,19 +418,35 @@ export default function ChatScreen({ route, navigation }) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}>
 
+        {/* BUG FIX (input-bar-misaligned-before-first-message): LoadingState/
+            ErrorState/EmptyState are plain Views with no flex, so — unlike
+            the FlatList below, which fills the remaining column height —
+            they only take their own intrinsic (small, centered) height.
+            That left the input bar sitting right under a short block
+            instead of pinned to the bottom, until the first message
+            switched this over to the FlatList. Wrapping every branch in
+            the same flex:1 container keeps the input bar's position
+            identical no matter which state is showing. */}
         {loading ? (
-          <LoadingState fullScreen={false} message="Loading messages..." />
+          <View style={styles.messagesArea}>
+            <LoadingState fullScreen={false} message="Loading messages..." />
+          </View>
         ) : error ? (
-          <ErrorState fullScreen={false} message={error} onRetry={loadMessages} />
+          <View style={styles.messagesArea}>
+            <ErrorState fullScreen={false} message={error} onRetry={loadMessages} />
+          </View>
         ) : messages.length === 0 ? (
-          <EmptyState
-            fullScreen={false}
-            icon="message-circle"
-            title="No messages yet."
-            desc="Start the conversation below."
-          />
+          <View style={styles.messagesArea}>
+            <EmptyState
+              fullScreen={false}
+              icon="message-circle"
+              title="No messages yet."
+              desc="Start the conversation below."
+            />
+          </View>
         ) : (
           <FlatList
+            style={styles.messagesArea}
             data={messages}
             keyExtractor={(item) => item.id}
             renderItem={renderItem}
@@ -504,6 +532,7 @@ const styles = StyleSheet.create({
   callHeaderIcon: { fontSize: 18 },
 
   listContent: { paddingHorizontal: spacing.md, paddingVertical: spacing.lg },
+  messagesArea: { flex: 1 },
 
   // ── Recording bar (replaces inputBar while recording) ────────────────────
   recordingBar: {

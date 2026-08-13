@@ -1,16 +1,16 @@
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
-import { Text, Card, LoadingState, ErrorState, EmptyState, Icon } from '../ui';
+import { Text, Card, LoadingState, ErrorState, Icon } from '../ui';
 import { colors, spacing, radii } from '../../theme/tokens';
 
-const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-function formatDayMonthYear(dateStr) {
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return '';
-  return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
-}
-
-export default function ReviewsCard({ reviews, reviewsLoading, reviewsError, onRetry, avgRating, showAllReviews, onToggleShowAll }) {
+// BUG FIX (reviews-preview-not-dedicated-screen): this card used to render
+// the full review list inline (a "See all" toggle that expanded the whole
+// page instead of navigating anywhere) — exactly the same "preview" problem
+// as bio had before WorkerBioScreen. Now it's a compact entry point —
+// rating summary + one-line teaser — and the full list lives on its own
+// screen (WorkerReviewsScreen), reached by tapping this card, same pattern
+// as ProfileInfoCard's bio row.
+export default function ReviewsCard({ reviews, reviewsLoading, reviewsError, onRetry, avgRating, onPress }) {
   return (
     <Card variant="dark" style={styles.card}>
       <View style={styles.cardHeader}>
@@ -28,33 +28,21 @@ export default function ReviewsCard({ reviews, reviewsLoading, reviewsError, onR
       ) : reviewsError ? (
         <ErrorState fullScreen={false} message="Couldn't load reviews" onRetry={onRetry} />
       ) : reviews.length === 0 ? (
-        <EmptyState fullScreen={false} icon="star" title="No reviews yet" desc="Complete jobs to start getting reviews" />
+        <Text style={styles.emptyHint}>No reviews yet — complete jobs to start getting reviews.</Text>
       ) : (
-        <>
-          {(showAllReviews ? reviews : reviews.slice(0, 1)).map((r, idx) => (
-            <View key={idx} style={styles.reviewCard}>
-              <View style={styles.reviewTop}>
-                <View style={styles.starsRow}>
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Icon key={i} name="star" size="xs" color={i < r.rating ? 'default' : 'muted'} />
-                  ))}
-                </View>
-                {!!r.rated_at && <Text style={styles.reviewDate}>{formatDayMonthYear(r.rated_at)}</Text>}
-              </View>
-              {!!r.rating_comment?.trim() && (
-                <Text style={styles.reviewComment} numberOfLines={showAllReviews ? 3 : 2}>{r.rating_comment}</Text>
-              )}
+        <TouchableOpacity style={styles.reviewsBtn} onPress={onPress} activeOpacity={0.7}>
+          <View style={{ flex: 1 }}>
+            <View style={styles.starsRow}>
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Icon key={i} name="star" size="xs" color={i < Math.round(avgRating) ? 'default' : 'muted'} />
+              ))}
             </View>
-          ))}
-          {reviews.length > 1 && (
-            <TouchableOpacity style={styles.seeAllBtn} onPress={onToggleShowAll}>
-              <View style={styles.seeAllInner}>
-                <Icon name={showAllReviews ? 'chevron-up' : 'chevron-down'} size="xs" color="default" />
-                <Text style={styles.seeAllBtnText}> {showAllReviews ? 'Show less' : `See all (${reviews.length})`}</Text>
-              </View>
-            </TouchableOpacity>
-          )}
-        </>
+            {!!reviews[0]?.rating_comment?.trim() && (
+              <Text style={styles.teaserText} numberOfLines={1}>“{reviews[0].rating_comment}”</Text>
+            )}
+          </View>
+          <Icon name="chevron-right" size="sm" color="muted" />
+        </TouchableOpacity>
       )}
     </Card>
   );
@@ -66,13 +54,8 @@ const styles = StyleSheet.create({
   cardLabel: { fontSize: 11, fontWeight: '700', color: colors.text.muted, letterSpacing: 1, textTransform: 'uppercase' },
   ratingPill: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.brand.light + '1F', borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: 2 },
   ratingPillText: { color: colors.brand.default, fontSize: 11, fontWeight: '700' },
-  reviewCard: { backgroundColor: colors.surface.dark, borderRadius: radii.md, padding: spacing.xs, marginBottom: 4, borderWidth: 1, borderColor: colors.surface.darkAlt },
-  reviewTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 },
-  starsRow: { flexDirection: 'row', gap: 2 },
-  reviewDate: { fontSize: 10, color: colors.text.muted },
-  reviewComment: { fontSize: 12, color: colors.text.invertedSecondary, lineHeight: 15 },
-  seeAllBtn: { backgroundColor: colors.brand.light + '1F', borderRadius: radii.pill, paddingVertical: 6, alignItems: 'center', marginTop: 2, borderWidth: 1, borderColor: colors.brand.default + '4D' },
-  seeAllInner: { flexDirection: 'row', alignItems: 'center' },
-  seeAllBtnText: { color: colors.brand.default, fontWeight: '700', fontSize: 12 },
+  reviewsBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs, paddingHorizontal: 2 },
+  starsRow: { flexDirection: 'row', gap: 2, marginBottom: 2 },
+  teaserText: { fontSize: 12, color: colors.text.invertedSecondary, fontStyle: 'italic' },
   emptyHint: { fontSize: 13, color: colors.text.secondary, fontStyle: 'italic', lineHeight: 20 },
 });

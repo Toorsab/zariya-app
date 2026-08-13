@@ -1,5 +1,5 @@
 {
-  "name": "dastaar",
+  "name": "warkin",
   "version": "1.0.0",
   "main": "node_modules/expo/AppEntry.js",
   "scripts": {
@@ -40,6 +40,7 @@
     "expo-secure-store": "~13.0.2",
     "expo-splash-screen": "~0.27.7",
     "expo-status-bar": "~1.12.1",
+    "expo-updates": "~0.25.14",
     "expo-web-browser": "~13.0.3",
     "posthog-react-native": "^3.6.1",
     "react": "18.2.0",

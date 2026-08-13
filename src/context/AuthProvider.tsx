@@ -12,7 +12,18 @@ WebBrowser.maybeCompleteAuthSession();
 
 const AuthContext = createContext<CoreAuthAPI | null>(null);
 
-const STARTUP_TIMEOUT_MS = 6000;
+// FIX (login-session bug): this was 6000ms. fetchProfile now retries a
+// transient RPC failure up to twice with backoff (see fetchProfile), which
+// can legitimately take longer than 6s on a slow connection or a low-end
+// device (Sentry REACT-NATIVE-J showed this firing on a low-end Android
+// device on a mobile network — see documents/HANDOFF.md). When this timer
+// fired mid-retry, `loading` got force-cleared to false while `profile`
+// was still null, and App.js's `!profile` check sends that straight to
+// AuthStack (Login) — which is exactly why an already-logged-in user would
+// sometimes see the login screen again. 15s comfortably covers the retry
+// budget (~1.2s + 2.4s backoff, plus round-trips) and still acts as a hard
+// ceiling for a genuinely hung request.
+const STARTUP_TIMEOUT_MS = 15000;
 // Default matches the fallback used elsewhere (CustomerSidebar,
 // CustomerProfileScreen, CustomerBookingsScreen, WorkerProfileScreen) —
 // overridden below by platform_settings.support_whatsapp so admin changes
@@ -32,7 +43,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     if (startupTimer.current) clearTimeout(startupTimer.current);
     startupTimer.current = setTimeout(() => {
       if (isMounted.current) {
-        logSupabaseError({ message: 'Startup timeout — loading force-cleared after 6s' }, 'AuthProvider startup');
+        logSupabaseError({ message: `Startup timeout — loading force-cleared after ${STARTUP_TIMEOUT_MS / 1000}s` }, 'AuthProvider startup');
         setLoading(false);
       }
     }, STARTUP_TIMEOUT_MS);
@@ -42,26 +53,46 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     if (startupTimer.current) clearTimeout(startupTimer.current);
   }, []);
 
-  const fetchProfile = useCallback(async (userId: string) => {
-    if (profileFetched.current) return;
-    profileFetched.current = true;
+  // RETRY: a single RPC hiccup (cold Postgres connection, flaky mobile
+  // network — the common case for our users) used to be treated as fatal
+  // and forced an immediate sign-out + "login again" alert, even though the
+  // session itself was perfectly valid. That's the #1 cause of "login karne
+  // ke baad wapas login screen aa jati hai": the request just needed one
+  // more try. We now retry transient failures twice (short backoff) before
+  // giving up. Auth-invalidity errors (expired/invalid JWT) are NOT
+  // retried — those really do mean the session is dead.
+  const fetchProfile = useCallback(async (userId: string, attempt = 0): Promise<void> => {
+    if (attempt === 0) {
+      if (profileFetched.current) return;
+      profileFetched.current = true;
+    }
     try {
       const { data: rows, error } = await supabase.rpc('get_my_profile');
       const data = rows?.[0] || null;
 
       if (!isMounted.current) return;
-      clearSafetyTimer();
 
       if (error) {
+        const isAuthError = error.code === 'PGRST301' || /jwt|token|unauthor/i.test(error.message || '');
+        if (!isAuthError && attempt < 2) {
+          logSupabaseError(error, `fetchProfile (retrying, attempt ${attempt + 1})`);
+          await new Promise((resolve) => setTimeout(resolve, 1200 * (attempt + 1)));
+          if (!isMounted.current) return;
+          return fetchProfile(userId, attempt + 1);
+        }
+
+        clearSafetyTimer();
         logSupabaseError(error, 'fetchProfile');
         profileFetched.current = false;
         setProfile(null);
         setUser(null);
         setLoading(false);
         supabase.auth.signOut().catch((e) => logSupabaseError({ message: e?.message }, 'fetchProfile: error-recovery signOut'));
-        Alert.alert('Dastaar', 'Profile load nahi ho saka. Dobara login karein.');
+        Alert.alert('Warkin', 'Profile load nahi ho saka. Dobara login karein.');
         return;
       }
+
+      clearSafetyTimer();
 
       // Ban enforcement
       if (data?.is_suspended) {
