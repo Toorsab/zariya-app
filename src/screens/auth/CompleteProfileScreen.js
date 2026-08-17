@@ -1,16 +1,13 @@
 import React, { useState } from 'react';
-import {
-  View, TextInput, TouchableOpacity,
-  StyleSheet, Alert,
-  KeyboardAvoidingView, Platform, ScrollView
-} from 'react-native';
+import { View, TextInput, TouchableOpacity, StyleSheet, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useAuth } from '../../context';
 import { handleSupabaseError } from '../../utils/errors';
 import { Text, Card, Button, Icon } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
 import OptionCard from '../../components/auth/OptionCard';
 import OfflineBanner from '../../components/OfflineBanner';
-import { colors, spacing, radii } from '../../theme/tokens';
+import { spacing, radii } from '../../theme/tokens';
+import { useTheme } from "../../theme/ThemeContext";
 import { useTranslation } from '../../i18n';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
 
@@ -35,79 +32,95 @@ import { useScreenTracking } from '../../hooks/useScreenTracking';
 //                instead of defaulting to 'phone'.
 // Phone stays null / show_phone false for all of these — no phone on file.
 // ─────────────────────────────────────────────────────────────────────────
-export default function CompleteProfileScreen({ route, navigation }) {
-  const { t } = useTranslation();
-  const { reportLoaded } = useScreenTracking('CompleteProfile');
-  const { userId, name: prefillName, email, provider } = route.params || {};
-  const { completeOAuthProfile } = useAuth();
-
+export default function CompleteProfileScreen({
+  route,
+  navigation
+}) {
+  const {
+    colors
+  } = useTheme();
+  const styles = createStyles(colors);
+  const {
+    t
+  } = useTranslation();
+  const {
+    reportLoaded
+  } = useScreenTracking('CompleteProfile');
+  const {
+    userId,
+    name: prefillName,
+    email,
+    provider
+  } = route.params || {};
+  const {
+    completeOAuthProfile
+  } = useAuth();
   const [role, setRole] = useState(null); // null until chosen
   const [name, setName] = useState(prefillName || '');
   const [loading, setLoading] = useState(false);
-
-  const handleRoleSelect = (selectedRole) => {
+  const handleRoleSelect = selectedRole => {
     if (selectedRole === 'worker') {
       // Hand off to the long worker wizard — same screens/params shape as
       // the phone-signup path (see RoleSelectionScreen), minus `phone`.
       navigation.navigate('ServiceSelection', {
-        userId, email, name: prefillName, role: 'worker', isNewUser: true, provider,
+        userId,
+        email,
+        name: prefillName,
+        role: 'worker',
+        isNewUser: true,
+        provider
       });
       return;
     }
     setRole(selectedRole);
   };
-
   const canSubmit = name.trim();
-
   const handleComplete = async () => {
-    if (!name.trim()) { Alert.alert(t('common.appName'), t('auth.errors.enterName')); return; }
-    if (name.trim().length < 2) { Alert.alert(t('common.appName'), t('auth.errors.validName')); return; }
-
+    if (!name.trim()) {
+      Alert.alert(t('common.appName'), t('auth.errors.enterName'));
+      return;
+    }
+    if (name.trim().length < 2) {
+      Alert.alert(t('common.appName'), t('auth.errors.validName'));
+      return;
+    }
     setLoading(true);
     try {
       await completeOAuthProfile(userId, {
-        name: name.trim(), email, role: 'customer', provider,
+        name: name.trim(),
+        email,
+        role: 'customer',
+        provider
       });
       // Navigation automatically handle hoga RootNavigation mein
     } catch (e) {
-      handleSupabaseError({ message: e?.message }, t('auth.errors.profileSetupFailed'));
+      handleSupabaseError({
+        message: e?.message
+      }, t('auth.errors.profileSetupFailed'));
     } finally {
       setLoading(false);
     }
   };
-
   if (!role) {
-    return (
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    return <KeyboardAvoidingView style={{
+      flex: 1
+    }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView style={styles.container} contentContainerStyle={styles.inner}>
           <AuthLogo size="sm" />
           <Card style={styles.card}>
             <Text variant="h2" style={styles.cardTitle}>{t('auth.completeProfileTitle')}</Text>
             <Text variant="body" color="secondary" style={styles.cardSub}>{t('auth.roleQuestion')}</Text>
             <View style={styles.optionRow}>
-              <OptionCard
-                layout="block"
-                icon="user"
-                label={t('auth.roleCustomer')}
-                desc={t('auth.roleCustomerDesc')}
-                onPress={() => handleRoleSelect('customer')}
-              />
-              <OptionCard
-                layout="block"
-                icon="tool"
-                label={t('auth.roleWorker')}
-                desc={t('auth.roleWorkerDesc')}
-                onPress={() => handleRoleSelect('worker')}
-              />
+              <OptionCard layout="block" icon="user" label={t('auth.roleCustomer')} desc={t('auth.roleCustomerDesc')} onPress={() => handleRoleSelect('customer')} />
+              <OptionCard layout="block" icon="tool" label={t('auth.roleWorker')} desc={t('auth.roleWorkerDesc')} onPress={() => handleRoleSelect('worker')} />
             </View>
           </Card>
         </ScrollView>
-      </KeyboardAvoidingView>
-    );
+      </KeyboardAvoidingView>;
   }
-
-  return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+  return <KeyboardAvoidingView style={{
+    flex: 1
+  }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <OfflineBanner />
       <ScrollView style={styles.container} contentContainerStyle={styles.inner}>
         <AuthLogo size="sm" />
@@ -117,13 +130,7 @@ export default function CompleteProfileScreen({ route, navigation }) {
           <Text variant="body" color="secondary" style={styles.cardSub}>{t('auth.completeProfileSubtitle')}</Text>
 
           <Text variant="label" style={styles.label}>{t('auth.nameLabel')}</Text>
-          <TextInput
-            style={styles.input}
-            value={name}
-            onChangeText={setName}
-            placeholder={t('auth.namePlaceholder')}
-            placeholderTextColor={colors.text.muted}
-          />
+          <TextInput style={styles.input} value={name} onChangeText={setName} placeholder={t('auth.namePlaceholder')} placeholderTextColor={colors.text.muted} />
 
           {/* role is always 'customer' by the time this branch renders —
               picking 'worker' above navigates straight into the long
@@ -131,51 +138,91 @@ export default function CompleteProfileScreen({ route, navigation }) {
               City is intentionally not asked here — see file header. */}
           <View style={styles.privacyNote}>
             <Icon name="lock" size="sm" color={colors.semantic.successDark} style={styles.privacyIcon} />
-            <Text variant="caption" style={{ flex: 1, color: colors.semantic.successDark, lineHeight: 18 }}>
+            <Text variant="caption" style={{
+            flex: 1,
+            color: colors.semantic.successDark,
+            lineHeight: 18
+          }}>
               {t('auth.privacyNote')}
             </Text>
           </View>
 
-          <Button
-            onPress={handleComplete}
-            disabled={!canSubmit || loading}
-            loading={loading}
-            style={styles.submitBtn}
-          >
+          <Button onPress={handleComplete} disabled={!canSubmit || loading} loading={loading} style={styles.submitBtn}>
             {t('auth.completeButton')}
           </Button>
 
           <TouchableOpacity style={styles.linkRow} onPress={() => setRole(null)}>
-            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>{t('auth.backButton')}</Text>
+            <Text variant="bodyStrong" style={{
+            color: colors.brand.default
+          }}>{t('auth.backButton')}</Text>
           </TouchableOpacity>
         </Card>
       </ScrollView>
-    </KeyboardAvoidingView>
-  );
+    </KeyboardAvoidingView>;
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface.dark },
-  inner: { padding: spacing.xxl, paddingBottom: spacing.xxxl + spacing.lg },
-  card: { borderRadius: radii.xl, padding: spacing.xxl },
-  cardTitle: { marginBottom: spacing.xs },
-  cardSub: { marginBottom: spacing.xl, lineHeight: 20 },
-  optionRow: { flexDirection: 'row', gap: spacing.md },
-  label: { marginBottom: spacing.xs },
+const createStyles = colors => StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.surface.dark
+  },
+  inner: {
+    padding: spacing.xxl,
+    paddingBottom: spacing.xxxl + spacing.lg
+  },
+  card: {
+    borderRadius: radii.xl,
+    padding: spacing.xxl
+  },
+  cardTitle: {
+    marginBottom: spacing.xs
+  },
+  cardSub: {
+    marginBottom: spacing.xl,
+    lineHeight: 20
+  },
+  optionRow: {
+    flexDirection: 'row',
+    gap: spacing.md
+  },
+  label: {
+    marginBottom: spacing.xs
+  },
   input: {
-    backgroundColor: colors.surface.background, borderRadius: radii.md, padding: spacing.lg,
-    fontSize: 15, color: colors.text.primary, marginBottom: spacing.lg,
-    borderWidth: 1, borderColor: colors.surface.border,
+    backgroundColor: colors.surface.background,
+    borderRadius: radii.md,
+    padding: spacing.lg,
+    fontSize: 15,
+    color: colors.text.primary,
+    marginBottom: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.surface.border
   },
   privacyNote: {
-    flexDirection: 'row', gap: spacing.sm, backgroundColor: colors.semantic.successLight, borderRadius: radii.md,
-    padding: spacing.md, marginBottom: spacing.xl, borderWidth: 1, borderColor: colors.semantic.success + '55',
+    flexDirection: 'row',
+    gap: spacing.sm,
+    backgroundColor: colors.semantic.successLight,
+    borderRadius: radii.md,
+    padding: spacing.md,
+    marginBottom: spacing.xl,
+    borderWidth: 1,
+    borderColor: colors.semantic.success + '55'
   },
-  privacyIcon: { fontSize: 16 },
+  privacyIcon: {
+    fontSize: 16
+  },
   infoBox: {
-    backgroundColor: colors.semantic.infoLight, borderRadius: radii.md,
-    padding: spacing.md, marginBottom: spacing.xl, borderWidth: 1, borderColor: colors.semantic.info + '33',
+    backgroundColor: colors.semantic.infoLight,
+    borderRadius: radii.md,
+    padding: spacing.md,
+    marginBottom: spacing.xl,
+    borderWidth: 1,
+    borderColor: colors.semantic.info + '33'
   },
-  submitBtn: { marginBottom: spacing.md },
-  linkRow: { flexDirection: 'row', justifyContent: 'center' },
+  submitBtn: {
+    marginBottom: spacing.md
+  },
+  linkRow: {
+    flexDirection: 'row',
+    justifyContent: 'center'
+  }
 });

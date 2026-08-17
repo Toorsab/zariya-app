@@ -46,7 +46,14 @@ const PUSH_WEBHOOK_SECRET = Deno.env.get("PUSH_WEBHOOK_SECRET");
 // Status labels shown in push notification body (Urdu/Roman Urdu)
 const STATUS_LABELS: Record<string, string> = {
   accepted:    "✅ Worker ne kaam accept kar liya",
-  on_the_way:  "🚗 Worker aa raha hai",
+  // "on_the_way" used to have its own generic push here ("🚗 Worker aa raha
+  // hai"). Per toor: that notification is now a real chat message the
+  // worker's acceptance auto-sends (see accept_booking_offer() in
+  // supabase/migrations) — it flows through the messages-INSERT branch
+  // above instead, showing up with the worker's name + actual message text
+  // rather than a generic system label. No entry here means this status
+  // change is silently skipped below ("No label for status") rather than
+  // double-notifying the customer.
   arrived:     "📍 Worker pahunch gaya",
   in_progress: "🔧 Kaam shuru ho gaya",
   completed:   "🎉 Kaam mukammal! Rating dein",
@@ -164,13 +171,27 @@ serve(async (req) => {
       const recipientToken = recipientProfile?.push_token ?? null;
 
       if (recipientToken) {
-        // PRIVACY: same posture as the booking-address fix below — don't put
-        // the message TEXT in the notification preview (visible on a locked
-        // screen), just who it's from. Full content is inside the app.
+        // UX FIX: this used to hide the message text ("X ne message bheja")
+        // for lock-screen privacy — but toor wants the actual message shown
+        // in the notification, same as WhatsApp, so the recipient can read
+        // it without opening the app. Voice messages have no text to show,
+        // so they keep a descriptive label. Expo push payloads have no hard
+        // length limit, but a long message would overflow the notification
+        // UI on both platforms, so it's clipped at a WhatsApp-preview-like
+        // length with an ellipsis.
+        const MAX_PREVIEW_LEN = 120;
+        const messageText: string = typeof record.text === "string" ? record.text : "";
+        const preview = messageText.length > MAX_PREVIEW_LEN
+          ? messageText.slice(0, MAX_PREVIEW_LEN).trimEnd() + "…"
+          : messageText;
+        const body = record.message_type === "voice"
+          ? `🎤 Voice message`
+          : (preview || "Naya message");
+
         await sendExpoPush(
           recipientToken,
-          "💬 Naya Message",
-          record.message_type === "voice" ? `${senderName} ne voice message bheja` : `${senderName} ne message bheja`,
+          senderName,
+          body,
           { booking_id: record.booking_id, screen: "Chat" }
         );
       }

@@ -1,9 +1,5 @@
 import React, { useState } from 'react';
-import {
-  TextInput, TouchableOpacity,
-  StyleSheet, Alert,
-  KeyboardAvoidingView, Platform, ScrollView
-} from 'react-native';
+import { TextInput, TouchableOpacity, StyleSheet, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useAuth } from '../../context';
 import { supabase } from '../../lib/supabase';
 import { logSupabaseError } from '../../utils/errors';
@@ -11,22 +7,42 @@ import { getUserFriendlyMessage } from '../../utils/errors';
 import { Text, Card, Button } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
-import { colors, spacing, radii } from '../../theme/tokens';
+import { spacing, radii } from '../../theme/tokens';
+import { useTheme } from "../../theme/ThemeContext";
 import { useTranslation } from '../../i18n';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 // Signup-only screen — login never routes here (LoginScreen is phone +
 // password straight to signInWithPhone, no OTP step). OTP is only ever
 // asked once, the first time an account is created.
-export default function PhoneOtpScreen({ route, navigation }) {
-  const { t } = useTranslation();
-  const { reportLoaded } = useScreenTracking('PhoneOtp', { flow: 'signup' });
-  const { phone, password, role } = route.params || {};
+export default function PhoneOtpScreen({
+  route,
+  navigation
+}) {
+  const {
+    colors
+  } = useTheme();
+  const styles = createStyles(colors);
+  const {
+    t
+  } = useTranslation();
+  const {
+    reportLoaded
+  } = useScreenTracking('PhoneOtp', {
+    flow: 'signup'
+  });
+  const {
+    phone,
+    password,
+    role
+  } = route.params || {};
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
-  const { verifyPhoneOtp, sendPhoneOtp } = useAuth();
-
+  const {
+    verifyPhoneOtp,
+    sendPhoneOtp
+  } = useAuth();
   const handleVerify = async () => {
     const trimmed = code.trim();
     if (trimmed.length < 6) {
@@ -43,7 +59,11 @@ export default function PhoneOtpScreen({ route, navigation }) {
       // in context/index.tsx). Verifying the OTP already established a
       // session for this user, so updateUser can set it directly.
       if (password) {
-        const { error: pwError } = await supabase.auth.updateUser({ password });
+        const {
+          error: pwError
+        } = await supabase.auth.updateUser({
+          password
+        });
         if (pwError) {
           logSupabaseError(pwError, 'PhoneOtpScreen: setting signup password');
           // Not fatal to the signup flow itself — surface it, but still
@@ -52,7 +72,6 @@ export default function PhoneOtpScreen({ route, navigation }) {
           Alert.alert(t('common.error'), getUserFriendlyMessage(pwError));
         }
       }
-
       if (result.success && !result.needsProfile) {
         // Existing user - RootNavigation handles routing
         return;
@@ -95,7 +114,6 @@ export default function PhoneOtpScreen({ route, navigation }) {
       setLoading(false);
     }
   };
-
   const handleResend = async () => {
     setResending(true);
     try {
@@ -107,9 +125,7 @@ export default function PhoneOtpScreen({ route, navigation }) {
       setResending(false);
     }
   };
-
-  return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+  return <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <OfflineBanner />
       <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
         <AuthLogo size="sm" />
@@ -117,20 +133,13 @@ export default function PhoneOtpScreen({ route, navigation }) {
         <Card style={styles.card}>
           <Text variant="h3" style={styles.cardTitle}>{t('auth.verifyCodeTitle')}</Text>
           <Text variant="body" color="secondary" style={styles.cardSub}>
-            {t('auth.codeSentToPhone', { phone })}
+            {t('auth.codeSentToPhone', {
+            phone
+          })}
           </Text>
 
           <Text variant="label" style={styles.label}>{t('auth.codeLabel')}</Text>
-          <TextInput
-            style={styles.input}
-            placeholder={t('auth.codePlaceholder')}
-            value={code}
-            onChangeText={setCode}
-            keyboardType="number-pad"
-            maxLength={6}
-            placeholderTextColor={colors.text.muted}
-            autoFocus
-          />
+          <TextInput style={styles.input} placeholder={t('auth.codePlaceholder')} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholderTextColor={colors.text.muted} autoFocus textContentType="oneTimeCode" autoComplete="sms-otp" />
 
           <Button loading={loading} disabled={loading} onPress={handleVerify} style={styles.submitBtn}>
             {t('auth.verifyButton')}
@@ -138,7 +147,9 @@ export default function PhoneOtpScreen({ route, navigation }) {
 
           <TouchableOpacity style={styles.linkRow} onPress={handleResend} disabled={resending}>
             <Text variant="body" color="secondary">{t('auth.codeNotReceived')}</Text>
-            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>
+            <Text variant="bodyStrong" style={{
+            color: colors.brand.default
+          }}>
               {resending ? t('auth.resendingCode') : t('auth.resendCode')}
             </Text>
           </TouchableOpacity>
@@ -148,22 +159,50 @@ export default function PhoneOtpScreen({ route, navigation }) {
           </TouchableOpacity>
         </Card>
       </ScrollView>
-    </KeyboardAvoidingView>
-  );
+    </KeyboardAvoidingView>;
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface.dark },
-  inner: { flexGrow: 1, justifyContent: 'center', padding: spacing.xxl },
-  card: { borderRadius: radii.xl, padding: spacing.xxl },
-  cardTitle: { marginBottom: spacing.xs },
-  cardSub: { marginBottom: spacing.xl, lineHeight: 20 },
-  label: { marginBottom: spacing.xs },
-  input: {
-    backgroundColor: colors.surface.background, borderRadius: radii.md, padding: spacing.lg,
-    fontSize: 20, letterSpacing: 6, textAlign: 'center', color: colors.text.primary,
-    marginBottom: spacing.xl, borderWidth: 1, borderColor: colors.surface.border,
+const createStyles = colors => StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.surface.dark
   },
-  submitBtn: { marginBottom: spacing.lg },
-  linkRow: { flexDirection: 'row', justifyContent: 'center', marginTop: spacing.md },
+  inner: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    padding: spacing.xxl
+  },
+  card: {
+    borderRadius: radii.xl,
+    padding: spacing.xxl
+  },
+  cardTitle: {
+    marginBottom: spacing.xs
+  },
+  cardSub: {
+    marginBottom: spacing.xl,
+    lineHeight: 20
+  },
+  label: {
+    marginBottom: spacing.xs
+  },
+  input: {
+    backgroundColor: colors.surface.background,
+    borderRadius: radii.md,
+    padding: spacing.lg,
+    fontSize: 20,
+    letterSpacing: 6,
+    textAlign: 'center',
+    color: colors.text.primary,
+    marginBottom: spacing.xl,
+    borderWidth: 1,
+    borderColor: colors.surface.border
+  },
+  submitBtn: {
+    marginBottom: spacing.lg
+  },
+  linkRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: spacing.md
+  }
 });

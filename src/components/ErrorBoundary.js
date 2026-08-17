@@ -4,9 +4,15 @@ import * as Sentry from '@sentry/react-native';
 import { logSupabaseError } from '../utils/errors';
 import { goBack } from '../navigation/navigationRef';
 import Icon from './ui/Icon';
-import { colors, spacing, radii } from '../theme/tokens';
+import { spacing, radii } from '../theme/tokens';
+import { ThemeContext } from '../theme/ThemeContext';
 
 export default class ErrorBoundary extends React.Component {
+  // Class components can't use the useTheme() hook, so this reads the raw
+  // ThemeContext directly via `this.context` (React's built-in pattern for
+  // class components) instead.
+  static contextType = ThemeContext;
+
   constructor(props) {
     super(props);
     this.state = { hasError: false, errorMessage: '' };
@@ -41,6 +47,8 @@ export default class ErrorBoundary extends React.Component {
   };
 
   render() {
+    const { colors } = this.context;
+    const styles = createStyles(colors);
     if (this.state.hasError) {
       // RELIABILITY: when used to wrap a single screen (screenLevel prop),
       // also offer a "go back" option — a crash caused by bad route params
@@ -94,7 +102,7 @@ export function withErrorBoundary(ScreenComponent) {
   return ScreenWithErrorBoundary;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1, backgroundColor: colors.surface.background,
     alignItems: 'center', justifyContent: 'center', padding: spacing.xxxl,

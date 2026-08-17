@@ -1,6 +1,6 @@
 import React from 'react';
 import { Text, View, Image, ActivityIndicator, StatusBar, StyleSheet } from 'react-native';
-import { colors, spacing } from '../theme/tokens';
+import { spacing } from '../theme/tokens';
 
 // ── Brand splash / loading screen (SHARED BRANDING SPEC) ────────────────────
 // Full-screen dark background, centered Warkin wordmark, and a small
@@ -16,27 +16,39 @@ import { colors, spacing } from '../theme/tokens';
 // screen already centers itself, so it renders the wordmark straight up
 // at its natural aspect ratio instead of shrinking it inside that padding
 // a second time.
+import { useTheme } from "../theme/ThemeContext";
 export default function BrandSplash() {
-  return (
-    <View style={styles.container}>
+  const {
+    colors
+  } = useTheme();
+  const styles = createStyles(colors);
+  return <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor={colors.surface.darkBg} />
       <View style={styles.centerBlock}>
-        <Image
-          source={require('../../assets/warkin-wordmark.png')}
-          style={styles.logo}
-          resizeMode="contain"
-        />
+        <Image source={require('../../assets/warkin-wordmark.png')} style={styles.logo} resizeMode="contain" />
       </View>
       <View style={styles.loaderWrap}>
         <ActivityIndicator color={colors.brand.default} size="small" />
       </View>
-    </View>
-  );
+    </View>;
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface.darkBg, alignItems: 'center', justifyContent: 'center' },
-  centerBlock: { alignItems: 'center' },
-  logo: { width: 260, height: 121 },
-  loaderWrap: { position: 'absolute', bottom: 64, alignItems: 'center' },
+const createStyles = colors => StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.surface.darkBg,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  centerBlock: {
+    alignItems: 'center'
+  },
+  logo: {
+    width: 260,
+    height: 121
+  },
+  loaderWrap: {
+    position: 'absolute',
+    bottom: 64,
+    alignItems: 'center'
+  }
 });

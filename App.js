@@ -10,7 +10,6 @@
 import { TextEncoder, TextDecoder } from 'text-encoding';
 if (typeof global.TextEncoder === 'undefined') global.TextEncoder = TextEncoder;
 if (typeof global.TextDecoder === 'undefined') global.TextDecoder = TextDecoder;
-
 import 'react-native-gesture-handler';
 import React, { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -33,19 +32,19 @@ import ErrorBoundary, { withErrorBoundary } from './src/components/ErrorBoundary
 import CustomerSidebar from './src/components/CustomerSidebar';
 import BrandSplash from './src/components/BrandSplash';
 import { MAPBOX_ACCESS_TOKEN } from './src/lib/mapbox';
-import { colors } from './src/theme/tokens';
+import { useTheme, ThemeProvider } from "./src/theme/ThemeContext";
 import Icon from './src/components/ui/Icon';
 
 // ── Navigation-level ErrorBoundary ──────────────────────────────────────────────
 // Catches render crashes specifically inside NavigationContainer — shows a
 // minimal fallback that preserves the app's outer providers (Toast, Auth,
 // etc.) while offering "App Restart" and "Go Back" actions.
-function NavigationErrorBoundary({ children }) {
-  return (
-    <ErrorBoundary screenLevel>
+function NavigationErrorBoundary({
+  children
+}) {
+  return <ErrorBoundary screenLevel>
       {children}
-    </ErrorBoundary>
-  );
+    </ErrorBoundary>;
 }
 
 // ── Root provider ErrorBoundary ─────────────────────────────────────────────────
@@ -56,20 +55,30 @@ function NavigationErrorBoundary({ children }) {
 class RootErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false };
+    this.state = {
+      hasError: false
+    };
   }
-  static getDerivedStateFromError() { return { hasError: true }; }
+  static getDerivedStateFromError() {
+    return {
+      hasError: true
+    };
+  }
   componentDidCatch(error, info) {
-    import('@sentry/react-native').then(Sentry =>
-      Sentry.captureException(error, { extra: { componentStack: info?.componentStack } })
-    );
+    import('@sentry/react-native').then(Sentry => Sentry.captureException(error, {
+      extra: {
+        componentStack: info?.componentStack
+      }
+    }));
   }
-  handleRetry = () => { this.setState({ hasError: false }); };
+  handleRetry = () => {
+    this.setState({
+      hasError: false
+    });
+  };
   render() {
     if (this.state.hasError) {
-      return (
-        <BrandSplash />
-      );
+      return <BrandSplash />;
     }
     return this.props.children;
   }
@@ -100,7 +109,7 @@ Mapbox.setAccessToken(MAPBOX_ACCESS_TOKEN);
 Sentry.init({
   dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
   tracesSampleRate: 0.2,
-  enabled: true,
+  enabled: true
 });
 
 // ── Product analytics (PostHog) ─────────────────────────────────────────────
@@ -122,6 +131,7 @@ import CustomerHomeScreen from './src/screens/customer/CustomerHomeScreen';
 import CustomerBookingsScreen from './src/screens/customer/CustomerBookingsScreen';
 import CustomerProfileScreen from './src/screens/customer/CustomerProfileScreen';
 import WorkerSelectionScreen from './src/screens/customer/WorkerSelectionScreen';
+import SubServiceSelectionScreen from './src/screens/customer/SubServiceSelectionScreen';
 import WorkerPublicProfileScreen from './src/screens/customer/WorkerPublicProfileScreen';
 import BookingScreen from './src/screens/customer/BookingScreen';
 import RatingScreen from './src/screens/customer/RatingScreen';
@@ -131,7 +141,7 @@ import WorkerProfileScreen from './src/screens/worker/WorkerProfileScreen';
 import WorkerBioScreen from './src/screens/worker/WorkerBioScreen';
 import WorkerReviewsScreen from './src/screens/worker/WorkerReviewsScreen';
 import VerificationScreen from './src/screens/worker/VerificationScreen';
-import WorkerNavigationMap from './src/screens/worker/WorkerNavigationMap';
+import WorkerActiveJobScreen from './src/screens/worker/WorkerActiveJobScreen';
 import ChatScreen from './src/screens/chat/ChatScreen';
 
 // ── RELIABILITY: per-screen error boundaries ────────────────────────────────
@@ -152,6 +162,7 @@ const SafeCustomerHomeScreen = withErrorBoundary(CustomerHomeScreen);
 const SafeCustomerBookingsScreen = withErrorBoundary(CustomerBookingsScreen);
 const SafeCustomerProfileScreen = withErrorBoundary(CustomerProfileScreen);
 const SafeWorkerSelectionScreen = withErrorBoundary(WorkerSelectionScreen);
+const SafeSubServiceSelectionScreen = withErrorBoundary(SubServiceSelectionScreen);
 const SafeWorkerPublicProfileScreen = withErrorBoundary(WorkerPublicProfileScreen);
 const SafeBookingScreen = withErrorBoundary(BookingScreen);
 const SafeRatingScreen = withErrorBoundary(RatingScreen);
@@ -161,12 +172,11 @@ const SafeWorkerProfileScreen = withErrorBoundary(WorkerProfileScreen);
 const SafeWorkerBioScreen = withErrorBoundary(WorkerBioScreen);
 const SafeWorkerReviewsScreen = withErrorBoundary(WorkerReviewsScreen);
 const SafeVerificationScreen = withErrorBoundary(VerificationScreen);
-const SafeWorkerNavigationMap = withErrorBoundary(WorkerNavigationMap);
+const SafeWorkerActiveJobScreen = withErrorBoundary(WorkerActiveJobScreen);
 const SafeChatScreen = withErrorBoundary(ChatScreen);
 
 // Keep splash visible until we're ready
 SplashScreen.preventAutoHideAsync().catch(() => {});
-
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
@@ -188,13 +198,13 @@ const linking = {
     screens: {
       WorkerTabs: {
         screens: {
-          Requests: 'requests',
-        },
+          Requests: 'requests'
+        }
       },
       Chat: 'chat',
-      Bookings: 'bookings',
-    },
-  },
+      Bookings: 'bookings'
+    }
+  }
 };
 
 // Customer side has NO bottom tab bar (inDrive-style) — Home is the single
@@ -202,98 +212,186 @@ const linking = {
 // sidebar (CustomerSidebar) instead of tabs. The sidebar is rendered once
 // here, wrapping the whole stack, so it's available from every screen.
 function CustomerStack() {
-  return (
-    <SidebarProvider>
-      <Stack.Navigator
-        screenOptions={{
-          headerShown: true,
-          headerBackVisible: true,
-          headerStyle: { backgroundColor: colors.surface.dark },
-          headerTintColor: colors.text.inverse,
-          headerTitleAlign: 'center',
-          headerTitleStyle: { fontWeight: '700', fontSize: 17 },
-        }}>
-        <Stack.Screen name="Home" component={SafeCustomerHomeScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="Bookings" component={SafeCustomerBookingsScreen} options={{ title: 'Bookings' }} />
-        <Stack.Screen name="Profile" component={SafeCustomerProfileScreen} options={{ title: 'Profile' }} />
-        <Stack.Screen name="WorkerSelection" component={SafeWorkerSelectionScreen} options={{ title: 'Worker Chunein' }} />
-        <Stack.Screen name="Booking" component={SafeBookingScreen} options={{ title: 'Booking' }} />
-        <Stack.Screen name="Rating" component={SafeRatingScreen} options={{ title: 'Rating' }} />
-        <Stack.Screen name="WorkerPublicProfile" component={SafeWorkerPublicProfileScreen} options={{ title: 'Worker Profile' }} />
-        <Stack.Screen name="Chat" component={SafeChatScreen} options={{ title: 'Chat' }} />
+  const {
+    colors
+  } = useTheme();
+  return <SidebarProvider>
+      <Stack.Navigator screenOptions={{
+      headerShown: true,
+      headerBackVisible: true,
+      headerStyle: {
+        backgroundColor: colors.surface.dark
+      },
+      headerTintColor: colors.text.inverse,
+      headerTitleAlign: 'center',
+      headerTitleStyle: {
+        fontWeight: '700',
+        fontSize: 17
+      }
+    }}>
+        <Stack.Screen name="Home" component={SafeCustomerHomeScreen} options={{
+        headerShown: false
+      }} />
+        <Stack.Screen name="Bookings" component={SafeCustomerBookingsScreen} options={{
+        title: 'Bookings'
+      }} />
+        <Stack.Screen name="Profile" component={SafeCustomerProfileScreen} options={{
+        title: 'Profile'
+      }} />
+        <Stack.Screen name="WorkerSelection" component={SafeWorkerSelectionScreen} options={{
+        title: 'Worker Chunein'
+      }} />
+        <Stack.Screen name="SubServiceSelection" component={SafeSubServiceSelectionScreen} options={{
+        title: 'Select Work'
+      }} />
+        <Stack.Screen name="Booking" component={SafeBookingScreen} options={{
+        title: 'Booking'
+      }} />
+        <Stack.Screen name="Rating" component={SafeRatingScreen} options={{
+        title: 'Rating'
+      }} />
+        <Stack.Screen name="WorkerPublicProfile" component={SafeWorkerPublicProfileScreen} options={{
+        title: 'Worker Profile'
+      }} />
+        <Stack.Screen name="Chat" component={SafeChatScreen} options={{
+        title: 'Chat'
+      }} />
       </Stack.Navigator>
       <CustomerSidebar />
-    </SidebarProvider>
-  );
+    </SidebarProvider>;
 }
-
 function WorkerTabs() {
-  return (
-    <Tab.Navigator screenOptions={{
-      headerShown: false,
-      tabBarStyle: { backgroundColor: colors.surface.darkBg, borderTopColor: colors.surface.darkAlt, paddingBottom: 5, height: 60 },
-      tabBarActiveTintColor: colors.brand.default,
-      tabBarInactiveTintColor: colors.text.muted,
-    }}>
-      <Tab.Screen name="Requests" component={SafeWorkerHomeScreen}
-        options={{ tabBarLabel: 'Requests', tabBarIcon: ({ color }) => <Icon name="inbox" size="md" color={color} /> }} />
-      <Tab.Screen name="History" component={SafeWorkerHistoryScreen}
-        options={{ tabBarLabel: 'History', tabBarIcon: ({ color }) => <Icon name="bar-chart-2" size="md" color={color} /> }} />
-      <Tab.Screen name="Profile" component={SafeWorkerProfileScreen}
-        options={{ tabBarLabel: 'Profile', tabBarIcon: ({ color }) => <Icon name="user" size="md" color={color} /> }} />
-    </Tab.Navigator>
-  );
+  const {
+    colors
+  } = useTheme();
+  return <Tab.Navigator screenOptions={{
+    headerShown: false,
+    tabBarStyle: {
+      backgroundColor: colors.surface.darkBg,
+      borderTopColor: colors.surface.darkAlt,
+      paddingBottom: 5,
+      height: 60
+    },
+    tabBarActiveTintColor: colors.brand.default,
+    tabBarInactiveTintColor: colors.text.muted
+  }}>
+      <Tab.Screen name="Requests" component={SafeWorkerHomeScreen} options={{
+      tabBarLabel: 'Requests',
+      tabBarIcon: ({
+        color
+      }) => <Icon name="inbox" size="md" color={color} />
+    }} />
+      <Tab.Screen name="History" component={SafeWorkerHistoryScreen} options={{
+      tabBarLabel: 'History',
+      tabBarIcon: ({
+        color
+      }) => <Icon name="bar-chart-2" size="md" color={color} />
+    }} />
+      <Tab.Screen name="Profile" component={SafeWorkerProfileScreen} options={{
+      tabBarLabel: 'Profile',
+      tabBarIcon: ({
+        color
+      }) => <Icon name="user" size="md" color={color} />
+    }} />
+    </Tab.Navigator>;
 }
-
 function WorkerStack() {
-  return (
-    <Stack.Navigator
-      screenOptions={{
-        headerShown: true,
-        headerBackVisible: true,
-        headerStyle: { backgroundColor: colors.surface.dark },
-        headerTintColor: colors.text.inverse,
-        headerTitleAlign: 'center',
-        headerTitleStyle: { fontWeight: '700', fontSize: 17 },
-      }}>
-      <Stack.Screen name="WorkerTabs" component={WorkerTabs} options={{ headerShown: false }} />
-      <Stack.Screen name="Verification" component={SafeVerificationScreen} options={{ title: 'Verification' }} />
-      <Stack.Screen name="WorkerBio" component={SafeWorkerBioScreen} options={{ title: 'Bio' }} />
-      <Stack.Screen name="WorkerReviews" component={SafeWorkerReviewsScreen} options={{ title: 'Reviews' }} />
-      <Stack.Screen name="Chat" component={SafeChatScreen} options={{ title: 'Chat' }} />
-      <Stack.Screen name="WorkerNavigationMap" component={SafeWorkerNavigationMap} options={{ title: 'Navigation' }} />
-    </Stack.Navigator>
-  );
+  const {
+    colors
+  } = useTheme();
+  return <Stack.Navigator screenOptions={{
+    headerShown: true,
+    headerBackVisible: true,
+    headerStyle: {
+      backgroundColor: colors.surface.dark
+    },
+    headerTintColor: colors.text.inverse,
+    headerTitleAlign: 'center',
+    headerTitleStyle: {
+      fontWeight: '700',
+      fontSize: 17
+    }
+  }}>
+      <Stack.Screen name="WorkerTabs" component={WorkerTabs} options={{
+      headerShown: false
+    }} />
+      <Stack.Screen name="Verification" component={SafeVerificationScreen} options={{
+      title: 'Verification'
+    }} />
+      <Stack.Screen name="WorkerBio" component={SafeWorkerBioScreen} options={{
+      title: 'Bio'
+    }} />
+      <Stack.Screen name="WorkerReviews" component={SafeWorkerReviewsScreen} options={{
+      title: 'Reviews'
+    }} />
+      <Stack.Screen name="Chat" component={SafeChatScreen} options={{
+      title: 'Chat'
+    }} />
+      <Stack.Screen name="WorkerActiveJob" component={SafeWorkerActiveJobScreen} options={{
+      headerShown: false
+    }} />
+    </Stack.Navigator>;
 }
-
 function AuthStack() {
-  return (
-    <Stack.Navigator
-      screenOptions={{
-        headerShown: true,
-        headerBackVisible: true,
-        headerStyle: { backgroundColor: colors.surface.dark },
-        headerTintColor: colors.text.inverse,
-        headerTitleAlign: 'center',
-        headerTitleStyle: { fontWeight: '700', fontSize: 17 },
-      }}>
-      <Stack.Screen name="Login" component={SafeLoginScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="PhoneEntry" component={PhoneEntryScreen} options={{ title: 'Phone Number' }} />
-      <Stack.Screen name="PhoneOtp" component={PhoneOtpScreen} options={{ title: 'Verify OTP' }} />
-      <Stack.Screen name="RoleSelection" component={RoleSelectionScreen} options={{ title: 'Role' }} />
-      <Stack.Screen name="ServiceSelection" component={ServiceSelectionScreen} options={{ title: 'Service' }} />
-      <Stack.Screen name="NameScreen" component={NameScreen} options={{ title: 'Name' }} />
-      <Stack.Screen name="AgeScreen" component={AgeScreen} options={{ title: 'Age' }} />
-      <Stack.Screen name="CitySelection" component={CitySelectionScreen} options={{ title: 'City' }} />
-      <Stack.Screen name="CompleteProfileCustomer" component={CompleteProfileCustomer} options={{ title: 'Complete Profile' }} />
-      <Stack.Screen name="CompleteProfile" component={SafeCompleteProfileScreen} options={{ title: 'Complete Profile' }} />
-      <Stack.Screen name="VerifyOtp" component={SafeVerifyOtpScreen} options={{ title: 'Verify OTP' }} />
-    </Stack.Navigator>
-  );
+  const {
+    colors
+  } = useTheme();
+  return <Stack.Navigator screenOptions={{
+    headerShown: true,
+    headerBackVisible: true,
+    headerStyle: {
+      backgroundColor: colors.surface.dark
+    },
+    headerTintColor: colors.text.inverse,
+    headerTitleAlign: 'center',
+    headerTitleStyle: {
+      fontWeight: '700',
+      fontSize: 17
+    }
+  }}>
+      <Stack.Screen name="Login" component={SafeLoginScreen} options={{
+      headerShown: false
+    }} />
+      <Stack.Screen name="PhoneEntry" component={PhoneEntryScreen} options={{
+      title: 'Phone Number'
+    }} />
+      <Stack.Screen name="PhoneOtp" component={PhoneOtpScreen} options={{
+      title: 'Verify OTP'
+    }} />
+      <Stack.Screen name="RoleSelection" component={RoleSelectionScreen} options={{
+      title: 'Role'
+    }} />
+      <Stack.Screen name="ServiceSelection" component={ServiceSelectionScreen} options={{
+      title: 'Service'
+    }} />
+      <Stack.Screen name="NameScreen" component={NameScreen} options={{
+      title: 'Name'
+    }} />
+      <Stack.Screen name="AgeScreen" component={AgeScreen} options={{
+      title: 'Age'
+    }} />
+      <Stack.Screen name="CitySelection" component={CitySelectionScreen} options={{
+      title: 'City'
+    }} />
+      <Stack.Screen name="CompleteProfileCustomer" component={CompleteProfileCustomer} options={{
+      title: 'Complete Profile'
+    }} />
+      <Stack.Screen name="CompleteProfile" component={SafeCompleteProfileScreen} options={{
+      title: 'Complete Profile'
+    }} />
+      <Stack.Screen name="VerifyOtp" component={SafeVerifyOtpScreen} options={{
+      title: 'Verify OTP'
+    }} />
+    </Stack.Navigator>;
 }
-
 function RootNavigation() {
-  const { profile, loading } = useAuth();
+  const {
+    colors
+  } = useTheme();
+  const {
+    profile,
+    loading
+  } = useAuth();
   const [appReady, setAppReady] = useState(false);
 
   // Hide splash screen once auth check is done
@@ -303,7 +401,6 @@ function RootNavigation() {
       SplashScreen.hideAsync().catch(() => {});
     }
   }, [loading, appReady]);
-
   if (loading) {
     return <BrandSplash />;
   }
@@ -324,36 +421,27 @@ function RootNavigation() {
   // grace-period sign-out timer is needed (removed; it was force-signing
   // out users who were legitimately still filling in the signup form).
   if (!profile) {
-    return (
-      <>
+    return <>
         <StatusBar barStyle="light-content" backgroundColor={colors.surface.dark} />
         <AuthStack />
-      </>
-    );
+      </>;
   }
-
-  return (
-    <>
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor={colors.surface.dark}
-      />
+  return <>
+      <StatusBar barStyle="light-content" backgroundColor={colors.surface.dark} />
       {profile?.role === 'worker' ? <WorkerStack /> : <CustomerStack />}
-    </>
-  );
+    </>;
 }
-
 export default function App() {
-  return (
-    <RootErrorBoundary>
-      <PostHogProvider
-        apiKey={POSTHOG_API_KEY}
-        options={{ host: POSTHOG_HOST }}
-        autocapture={{
-          captureScreens: false,
-        }}
-      >
-        <GestureHandlerRootView style={{ flex: 1 }}>
+  return <ThemeProvider>
+      <RootErrorBoundary>
+      <PostHogProvider apiKey={POSTHOG_API_KEY} options={{
+      host: POSTHOG_HOST
+    }} autocapture={{
+      captureScreens: false
+    }}>
+        <GestureHandlerRootView style={{
+        flex: 1
+      }}>
           <ErrorBoundary>
             <ToastProvider>
               <AuthProviders>
@@ -372,5 +460,5 @@ export default function App() {
         </GestureHandlerRootView>
       </PostHogProvider>
     </RootErrorBoundary>
-  );
+    </ThemeProvider>;
 }

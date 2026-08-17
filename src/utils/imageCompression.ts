@@ -92,23 +92,25 @@ export async function compressImage(
  * Balances quality vs file size for each use case.
  */
 export const COMPRESSION_PRESETS = {
-  /** CNIC documents - need high clarity for verification */
-  cnic: { maxWidth: 1920, maxHeight: 1920, quality: 0.85, format: SaveFormat.JPEG },
+  /** CNIC documents - need high clarity for verification.
+   * STORAGE OPT: switched JPEG->WebP (~25-35% smaller at equivalent visual
+   * quality) and dropped quality 85%->75%, per Phase 4.3. */
+  cnic: { maxWidth: 1920, maxHeight: 1920, quality: 0.75, format: SaveFormat.WEBP },
 
-  /** Selfie - good quality for face verification */
-  selfie: { maxWidth: 1080, maxHeight: 1080, quality: 0.8, format: SaveFormat.JPEG },
+  /** Selfie - good quality for face verification. STORAGE OPT: JPEG->WebP. */
+  selfie: { maxWidth: 1080, maxHeight: 1080, quality: 0.8, format: SaveFormat.WEBP },
 
-  /** Profile photo - smaller, circular crop in UI */
-  profilePhoto: { maxWidth: 512, maxHeight: 512, quality: 0.75, format: SaveFormat.JPEG },
+  /** Profile photo - smaller, circular crop in UI. STORAGE OPT: JPEG->WebP. */
+  profilePhoto: { maxWidth: 512, maxHeight: 512, quality: 0.75, format: SaveFormat.WEBP },
 
-  /** Chat images - balance quality and bandwidth */
-  chatImage: { maxWidth: 1280, maxHeight: 1280, quality: 0.7, format: SaveFormat.JPEG },
+  /** Chat images - balance quality and bandwidth. STORAGE OPT: JPEG->WebP. */
+  chatImage: { maxWidth: 1280, maxHeight: 1280, quality: 0.7, format: SaveFormat.WEBP },
 
-  /** Dispute evidence - needs clarity like CNIC */
-  dispute: { maxWidth: 1920, maxHeight: 1920, quality: 0.85, format: SaveFormat.JPEG },
+  /** Dispute evidence - needs clarity like CNIC. STORAGE OPT: JPEG->WebP. */
+  dispute: { maxWidth: 1920, maxHeight: 1920, quality: 0.85, format: SaveFormat.WEBP },
 
-  /** Worker portfolio/service photos */
-  workerPhoto: { maxWidth: 1280, maxHeight: 1280, quality: 0.8, format: SaveFormat.JPEG },
+  /** Worker portfolio/service photos. STORAGE OPT: JPEG->WebP. */
+  workerPhoto: { maxWidth: 1280, maxHeight: 1280, quality: 0.8, format: SaveFormat.WEBP },
 } as const;
 
 /**

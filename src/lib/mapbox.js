@@ -15,6 +15,35 @@
 // it easy to swap per environment and rotate without a code change.
 export const MAPBOX_ACCESS_TOKEN = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN;
 
+// Custom brand-colored style published via Mapbox Studio (Standard basemap
+// with a custom color theme — see EXPO_PUBLIC_MAPBOX_STYLE_URL in .env).
+// Falls back to Mapbox's built-in Dark preset if the env var isn't set, so
+// map screens never end up with an undefined styleURL.
+export const MAPBOX_STYLE_URL = process.env.EXPO_PUBLIC_MAPBOX_STYLE_URL || null;
+
+/**
+ * Straight-line distance in meters between two lat/lng points (Haversine).
+ * Used for GPS-radius status triggers (e.g. auto "arrived") where checking
+ * on every ~3s location tick against the Directions API would mean a
+ * network call that often — this is local, instant, and good enough for a
+ * "worker's dot on the map" proximity radius (a straight-line approximation
+ * is what "within N meters of the destination" means in practice here,
+ * not driving distance).
+ * @param {{latitude: number, longitude: number}} a
+ * @param {{latitude: number, longitude: number}} b
+ * @returns {number} distance in meters
+ */
+export function haversineMeters(a, b) {
+  const R = 6371000; // Earth radius, meters
+  const toRad = deg => (deg * Math.PI) / 180;
+  const dLat = toRad(b.latitude - a.latitude);
+  const dLng = toRad(b.longitude - a.longitude);
+  const lat1 = toRad(a.latitude);
+  const lat2 = toRad(b.latitude);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
 /**
  * Fetches a driving route between two points from Mapbox Directions API.
  *

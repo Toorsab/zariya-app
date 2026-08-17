@@ -1,6 +1,6 @@
 import React from 'react';
 import { Feather } from '@expo/vector-icons';
-import { colors, iconSizes } from '../../theme/tokens';
+import { iconSizes } from '../../theme/tokens';
 
 // Usage: <Icon name="chevron-left" />
 //        <Icon name="check-circle" size="lg" color="success" />
@@ -17,20 +17,19 @@ import { colors, iconSizes } from '../../theme/tokens';
 // `size` accepts a token key ('xs'|'sm'|'md'|'lg'|'xl') or a raw number.
 // `color` accepts a token key from colors.text/colors.semantic/colors.brand
 // or a raw hex string.
-function resolveColor(color) {
+import { useTheme } from "../../theme/ThemeContext";
+function resolveColor(color, colors) {
   if (!color) return colors.text.primary;
   if (color.startsWith?.('#')) return color;
-  return (
-    colors.text[color] ||
-    colors.semantic[color] ||
-    colors.brand[color] ||
-    color
-  );
+  return colors.text[color] || colors.semantic[color] || colors.brand[color] || color;
 }
-
-export default function Icon({ name, size = 'md', color = 'primary', style }) {
+export default function Icon({
+  name,
+  size = 'md',
+  color = 'primary',
+  style
+}) {
+  const { colors } = useTheme();
   const resolvedSize = typeof size === 'number' ? size : iconSizes[size] || iconSizes.md;
-  return (
-    <Feather name={name} size={resolvedSize} color={resolveColor(color)} style={style} />
-  );
+  return <Feather name={name} size={resolvedSize} color={resolveColor(color, colors)} style={style} />;
 }

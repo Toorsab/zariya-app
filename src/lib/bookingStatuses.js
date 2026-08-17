@@ -45,3 +45,43 @@ export const CANCELLABLE_STATUSES = [
   BOOKING_STATUS.PENDING,
   BOOKING_STATUS.ACCEPTED,
 ];
+
+// Drives the single rotating primary CTA on an active job (WorkerActiveJobScreen,
+// previously WorkerHomeScreen/WorkerJobCard) — what the NEXT status is, what
+// the button should say, and what it should look like. Only reaches
+// "Job Complete" once the booking is already `in_progress`, i.e. after
+// arrival and after the worker has tapped "Start Job" — the completion CTA
+// is not shown at any earlier status.
+export function getNextStatusMeta(colors, status) {
+  const map = {
+    [BOOKING_STATUS.ACCEPTED]: {
+      next: BOOKING_STATUS.ON_THE_WAY,
+      label: 'On My Way',
+      icon: 'navigation',
+      color: colors.semantic.warning,
+      bg: colors.semantic.warningLight
+    },
+    [BOOKING_STATUS.ON_THE_WAY]: {
+      next: BOOKING_STATUS.ARRIVED,
+      label: 'Arrived',
+      icon: 'map-pin',
+      color: colors.semantic.purple,
+      bg: colors.semantic.purpleLight
+    },
+    [BOOKING_STATUS.ARRIVED]: {
+      next: BOOKING_STATUS.IN_PROGRESS,
+      label: 'Start Job',
+      icon: 'tool',
+      color: colors.semantic.info,
+      bg: colors.semantic.infoLight
+    },
+    [BOOKING_STATUS.IN_PROGRESS]: {
+      next: BOOKING_STATUS.COMPLETED,
+      label: 'Job Complete',
+      icon: 'check-circle',
+      color: colors.semantic.success,
+      bg: colors.semantic.successLight
+    }
+  };
+  return map[status] || null;
+}

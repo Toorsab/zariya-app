@@ -5,7 +5,7 @@ import {
 import Mapbox from '@rnmapbox/maps';
 import * as Location from 'expo-location';
 import { logSupabaseError } from '../../utils/errors';
-import { fetchRoute } from '../../lib/mapbox';
+import { fetchRoute, MAPBOX_STYLE_URL } from '../../lib/mapbox';
 import { Text, Card, Icon } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
@@ -124,7 +124,7 @@ export default function WorkerNavigationMap({ route, navigation }) {
 
   return (
     <View style={styles.container}>
-      <Mapbox.MapView style={StyleSheet.absoluteFill} styleURL={Mapbox.StyleURL.Dark} logoEnabled={false} attributionEnabled={false} compassEnabled={false}>
+      <Mapbox.MapView style={StyleSheet.absoluteFill} styleURL={MAPBOX_STYLE_URL || Mapbox.StyleURL.Dark} logoEnabled={false} attributionEnabled={false} compassEnabled={false}>
         <Mapbox.Camera ref={cameraRef} centerCoordinate={destCoordinate || [67.0011, 24.8607]} zoomLevel={hasDestination ? 12 : 5} />
 
         {myLocation && (

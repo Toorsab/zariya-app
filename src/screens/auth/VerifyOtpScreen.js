@@ -1,15 +1,12 @@
 import React, { useState } from 'react';
-import {
-  TextInput, TouchableOpacity,
-  StyleSheet, Alert,
-  KeyboardAvoidingView, Platform, ScrollView
-} from 'react-native';
+import { TextInput, TouchableOpacity, StyleSheet, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useAuth } from '../../context';
 import { getUserFriendlyMessage } from '../../utils/errors';
 import { Text, Card, Button } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
-import { colors, spacing, radii } from '../../theme/tokens';
+import { spacing, radii } from '../../theme/tokens';
+import { useTheme } from "../../theme/ThemeContext";
 import { useTranslation } from '../../i18n';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
 
@@ -23,18 +20,39 @@ import { useScreenTracking } from '../../hooks/useScreenTracking';
 //      it's needed again — existing profile → RootNavigation takes over;
 //      no profile yet → forward to CompleteProfile).
 // ────────────────────────────────────────────────────────────────────────
-export default function VerifyOtpScreen({ route, navigation }) {
-  const { t } = useTranslation();
-  const { reportLoaded } = useScreenTracking('VerifyOtp', { mode: 'signup' });
-  const { email, mode = 'signup' } = route.params || {};
+export default function VerifyOtpScreen({
+  route,
+  navigation
+}) {
+  const {
+    colors
+  } = useTheme();
+  const styles = createStyles(colors);
+  const {
+    t
+  } = useTranslation();
+  const {
+    reportLoaded
+  } = useScreenTracking('VerifyOtp', {
+    mode: 'signup'
+  });
+  const {
+    email,
+    mode = 'signup'
+  } = route.params || {};
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
-  const { verifyEmailOtp, sendEmailOtp, verifySignupOtp, resendSignupOtp } = useAuth();
-
+  const {
+    verifyEmailOtp,
+    sendEmailOtp,
+    verifySignupOtp,
+    resendSignupOtp
+  } = useAuth();
   const handleVerify = async () => {
     if (code.trim().length < 6) {
-      Alert.alert(t('common.appName'), t('auth.errors.enterCode')); return;
+      Alert.alert(t('common.appName'), t('auth.errors.enterCode'));
+      return;
     }
     setLoading(true);
     try {
@@ -50,7 +68,7 @@ export default function VerifyOtpScreen({ route, navigation }) {
           userId: result.userId,
           name: result.name,
           email: result.email,
-          provider: result.provider,
+          provider: result.provider
         });
       }
       // Agar needsProfile false hai to RootNavigation automatically sahi stack show karega
@@ -60,7 +78,6 @@ export default function VerifyOtpScreen({ route, navigation }) {
       setLoading(false);
     }
   };
-
   const handleResend = async () => {
     setResending(true);
     try {
@@ -76,9 +93,9 @@ export default function VerifyOtpScreen({ route, navigation }) {
       setResending(false);
     }
   };
-
-  return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+  return <KeyboardAvoidingView style={{
+    flex: 1
+  }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <OfflineBanner />
       <ScrollView style={styles.container} contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
         <AuthLogo size="sm" />
@@ -86,19 +103,13 @@ export default function VerifyOtpScreen({ route, navigation }) {
         <Card style={styles.card}>
           <Text variant="h3" style={styles.cardTitle}>{t('auth.verifyCodeTitle')}</Text>
           <Text variant="body" color="secondary" style={styles.cardSub}>
-            {t('auth.codeSentToEmail', { email })}
+            {t('auth.codeSentToEmail', {
+            email
+          })}
           </Text>
 
           <Text variant="label" style={styles.label}>{t('auth.codeLabel')}</Text>
-          <TextInput
-            style={styles.input}
-            placeholder={t('auth.codePlaceholder')}
-            value={code}
-            onChangeText={setCode}
-            keyboardType="number-pad"
-            maxLength={6}
-            placeholderTextColor={colors.text.muted}
-          />
+          <TextInput style={styles.input} placeholder={t('auth.codePlaceholder')} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholderTextColor={colors.text.muted} textContentType="oneTimeCode" autoComplete="sms-otp" />
 
           <Button loading={loading} disabled={loading} onPress={handleVerify} style={styles.submitBtn}>
             {t('auth.verifyButton')}
@@ -106,28 +117,57 @@ export default function VerifyOtpScreen({ route, navigation }) {
 
           <TouchableOpacity style={styles.linkRow} onPress={handleResend} disabled={resending}>
             <Text variant="body" color="secondary">{t('auth.codeNotReceived')}</Text>
-            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>
+            <Text variant="bodyStrong" style={{
+            color: colors.brand.default
+          }}>
               {resending ? t('auth.resendingCode') : t('auth.resendCode')}
             </Text>
           </TouchableOpacity>
         </Card>
       </ScrollView>
-    </KeyboardAvoidingView>
-  );
+    </KeyboardAvoidingView>;
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface.dark },
-  inner: { flexGrow: 1, justifyContent: 'center', padding: spacing.xxl },
-  card: { borderRadius: radii.xl, padding: spacing.xxl },
-  cardTitle: { marginBottom: spacing.xs },
-  cardSub: { marginBottom: spacing.xl, lineHeight: 20 },
-  label: { marginBottom: spacing.xs },
-  input: {
-    backgroundColor: colors.surface.background, borderRadius: radii.md, padding: spacing.lg,
-    fontSize: 20, letterSpacing: 6, textAlign: 'center', color: colors.text.primary,
-    marginBottom: spacing.xl, borderWidth: 1, borderColor: colors.surface.border,
+const createStyles = colors => StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.surface.dark
   },
-  submitBtn: { marginBottom: spacing.lg },
-  linkRow: { flexDirection: 'row', justifyContent: 'center' },
+  inner: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    padding: spacing.xxl
+  },
+  card: {
+    borderRadius: radii.xl,
+    padding: spacing.xxl
+  },
+  cardTitle: {
+    marginBottom: spacing.xs
+  },
+  cardSub: {
+    marginBottom: spacing.xl,
+    lineHeight: 20
+  },
+  label: {
+    marginBottom: spacing.xs
+  },
+  input: {
+    backgroundColor: colors.surface.background,
+    borderRadius: radii.md,
+    padding: spacing.lg,
+    fontSize: 20,
+    letterSpacing: 6,
+    textAlign: 'center',
+    color: colors.text.primary,
+    marginBottom: spacing.xl,
+    borderWidth: 1,
+    borderColor: colors.surface.border
+  },
+  submitBtn: {
+    marginBottom: spacing.lg
+  },
+  linkRow: {
+    flexDirection: 'row',
+    justifyContent: 'center'
+  }
 });

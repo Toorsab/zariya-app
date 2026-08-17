@@ -3,8 +3,12 @@ import * as Device from 'expo-device';
 import { Platform } from 'react-native';
 import { supabase } from './supabase';
 import { logSupabaseError } from '../utils/errors';
+// NOTE ON THEMING: Android notification-channel LED color is a system-level
+// setting configured once at app startup (not during a component render),
+// so it can't use the useTheme() hook. brand.default is identical in both
+// the light and dark palettes anyway, so this never needed to be theme-
+// reactive in the first place.
 import { colors } from '../theme/tokens';
-
 /**
  * Notification channel IDs — must match app.json expo-notifications plugin config
  * and the channelId used in the Expo push payload from the edge function.
@@ -14,9 +18,8 @@ export const NOTIFICATION_CHANNELS = {
   MESSAGES: 'messages',
   BOOKINGS: 'bookings',
   REMINDERS: 'reminders',
-  OFFERS: 'offers',
+  OFFERS: 'offers'
 } as const;
-
 export type NotificationChannel = typeof NOTIFICATION_CHANNELS[keyof typeof NOTIFICATION_CHANNELS];
 
 /**
@@ -26,7 +29,7 @@ export type NotificationChannel = typeof NOTIFICATION_CHANNELS[keyof typeof NOTI
 export const NOTIFICATION_SCREENS = {
   Chat: 'Chat',
   Requests: 'Requests',
-  Bookings: 'Bookings',
+  Bookings: 'Bookings'
 } as const;
 
 /**
@@ -47,7 +50,7 @@ export async function configureNotificationChannels() {
     sound: 'default',
     enableVibrate: true,
     enableLights: true,
-    showBadge: true,
+    showBadge: true
   });
 
   // Messages channel — high priority for chat
@@ -60,7 +63,7 @@ export async function configureNotificationChannels() {
     sound: 'default',
     enableVibrate: true,
     enableLights: true,
-    showBadge: true,
+    showBadge: true
   });
 
   // Bookings channel — high priority for booking updates
@@ -73,7 +76,7 @@ export async function configureNotificationChannels() {
     sound: 'default',
     enableVibrate: true,
     enableLights: true,
-    showBadge: true,
+    showBadge: true
   });
 
   // Reminders channel — default priority for scheduled reminders
@@ -86,7 +89,7 @@ export async function configureNotificationChannels() {
     sound: 'default',
     enableVibrate: true,
     enableLights: false,
-    showBadge: true,
+    showBadge: true
   });
 
   // Offers channel — high priority for new job offers
@@ -99,7 +102,7 @@ export async function configureNotificationChannels() {
     sound: 'default',
     enableVibrate: true,
     enableLights: true,
-    showBadge: true,
+    showBadge: true
   });
 }
 
@@ -126,10 +129,9 @@ export function getChannelForScreen(screen: string | undefined): NotificationCha
  */
 export function setNotificationHandler() {
   Notifications.setNotificationHandler({
-    handleNotification: async (notification) => {
+    handleNotification: async notification => {
       const screen = notification.request.content.data?.screen;
       const channelId = getChannelForScreen(screen);
-
       return {
         shouldShowAlert: true,
         shouldPlaySound: true,
@@ -139,9 +141,9 @@ export function setNotificationHandler() {
         shouldShowList: true,
         // The channelId here ensures the notification uses the right channel
         // (only works if the channel was already created via configureNotificationChannels)
-        channelId,
+        channelId
       };
-    },
+    }
   });
 }
 
@@ -151,33 +153,37 @@ export function setNotificationHandler() {
  */
 export async function registerForPushNotifications(userId: string): Promise<string | null> {
   if (!Device.isDevice) {
-    logSupabaseError({ message: 'Not a physical device — push tokens not available' }, 'Push setup');
+    logSupabaseError({
+      message: 'Not a physical device — push tokens not available'
+    }, 'Push setup');
     return null;
   }
-
   try {
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
+    const {
+      status: existingStatus
+    } = await Notifications.getPermissionsAsync();
     let finalStatus = existingStatus;
-
     if (existingStatus !== 'granted') {
-      const { status } = await Notifications.requestPermissionsAsync();
+      const {
+        status
+      } = await Notifications.requestPermissionsAsync();
       finalStatus = status;
     }
-
     if (finalStatus !== 'granted') {
-      logSupabaseError({ message: `Permission not granted: ${finalStatus}` }, 'Push permission');
+      logSupabaseError({
+        message: `Permission not granted: ${finalStatus}`
+      }, 'Push permission');
       return null;
     }
 
     // Configure channels before getting token (Android)
     await configureNotificationChannels();
-
     let token = null;
     // Retry up to 3 times — network may be slow on first app open
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
         const tokenData = await Notifications.getExpoPushTokenAsync({
-          projectId: '31393b99-fb05-4953-8a83-e386cedee2c5',
+          projectId: '31393b99-fb05-4953-8a83-e386cedee2c5'
         });
         token = tokenData.data;
         break; // success
@@ -195,21 +201,22 @@ export async function registerForPushNotifications(userId: string): Promise<stri
           console.warn(`[Push token fetch] Attempt ${attempt}/3 failed: ${errMsg}`);
         }
         if (attempt < 3) {
-          await new Promise((r) => setTimeout(r, 2000 * attempt)); // wait 2s, 4s
+          await new Promise(r => setTimeout(r, 2000 * attempt)); // wait 2s, 4s
         }
       }
     }
-
     if (!token) {
-      logSupabaseError({ message: 'All 3 attempts failed — push token not obtained' }, 'Push token');
+      logSupabaseError({
+        message: 'All 3 attempts failed — push token not obtained'
+      }, 'Push token');
       return null;
     }
-
     if (userId && token) {
-      const { error: tokenSaveError } = await supabase
-        .from('profiles')
-        .update({ push_token: token })
-        .eq('id', userId);
+      const {
+        error: tokenSaveError
+      } = await supabase.from('profiles').update({
+        push_token: token
+      }).eq('id', userId);
       if (tokenSaveError) {
         logSupabaseError(tokenSaveError, 'Saving push token');
       }
@@ -217,7 +224,9 @@ export async function registerForPushNotifications(userId: string): Promise<stri
     return token;
   } catch (e: unknown) {
     const errMsg = e instanceof Error ? e.message : String(e);
-    logSupabaseError({ message: errMsg }, 'Push notification setup');
+    logSupabaseError({
+      message: errMsg
+    }, 'Push notification setup');
     return null;
   }
 }
@@ -225,20 +234,22 @@ export async function registerForPushNotifications(userId: string): Promise<stri
 /**
  * Send a local notification (for testing or in-app triggers).
  */
-export async function sendLocalNotification(
-  title: string,
-  body: string,
-  data?: Record<string, string>,
-  channelId: NotificationChannel = NOTIFICATION_CHANNELS.DEFAULT
-) {
+export async function sendLocalNotification(title: string, body: string, data?: Record<string, string>, channelId: NotificationChannel = NOTIFICATION_CHANNELS.DEFAULT) {
   try {
     await Notifications.scheduleNotificationAsync({
-      content: { title, body, sound: 'default', data: data ?? {} },
-      trigger: null,
+      content: {
+        title,
+        body,
+        sound: 'default',
+        data: data ?? {}
+      },
+      trigger: null
     });
   } catch (e: unknown) {
     const errMsg = e instanceof Error ? e.message : String(e);
-    logSupabaseError({ message: errMsg }, 'Local notification');
+    logSupabaseError({
+      message: errMsg
+    }, 'Local notification');
   }
 }
 
@@ -281,7 +292,6 @@ export async function getInitialNotification(): Promise<Notifications.Notificati
 export function getScreenFromNotification(notification: Notifications.Notification): string | null {
   return notification.request.content.data?.screen ?? null;
 }
-
 export function getBookingIdFromNotification(notification: Notifications.Notification): string | null {
   return notification.request.content.data?.booking_id ?? null;
 }

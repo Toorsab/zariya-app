@@ -1,9 +1,10 @@
 import { Image as ExpoImage } from 'expo-image';
 import { StyleProp, ImageStyle } from 'react-native';
-import { colors } from '../../theme/tokens';
-
+import { useTheme } from "../../theme/ThemeContext";
 export interface ImageProps {
-  source: string | { uri: string };
+  source: string | {
+    uri: string;
+  };
   style?: StyleProp<ImageStyle>;
   resizeMode?: 'cover' | 'contain' | 'stretch' | 'center';
   placeholder?: 'blur' | 'color';
@@ -23,8 +24,11 @@ export function Image({
   placeholder = 'blur',
   onLoad,
   onError,
-  testID,
+  testID
 }: ImageProps) {
+  const {
+    colors
+  } = useTheme();
   const uri = typeof source === 'string' ? source : source.uri;
 
   // Map resizeMode to expo-image contentFit
@@ -32,19 +36,9 @@ export function Image({
     cover: 'cover',
     contain: 'contain',
     stretch: 'fill',
-    center: 'none',
+    center: 'none'
   };
-
-  return (
-    <ExpoImage
-      source={{ uri }}
-      style={style}
-      contentFit={contentFitMap[resizeMode] || 'cover'}
-      placeholder={placeholder === 'blur' ? 'blur' : colors.surface.border}
-      transition={300}
-      onLoad={onLoad}
-      onError={onError}
-      testID={testID}
-    />
-  );
+  return <ExpoImage source={{
+    uri
+  }} style={style} contentFit={contentFitMap[resizeMode] || 'cover'} placeholder={placeholder === 'blur' ? 'blur' : colors.surface.border} transition={300} onLoad={onLoad} onError={onError} testID={testID} />;
 }

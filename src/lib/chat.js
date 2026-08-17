@@ -2,7 +2,6 @@ import { supabase } from './supabase';
 import { logSupabaseError } from '../utils/errors';
 
 // Debounce delay for typing indicator (ms)
-export const TYPING_DEBOUNCE_MS = 2000;
 // How long a typing indicator stays valid after last keystroke (ms)
 export const TYPING_TTL_MS = 10000;
 
@@ -182,64 +181,3 @@ export async function getUnreadCounts(bookingIds, myId) {
   return { counts, error: null };
 }
 
-// ─── Typing indicators ─────────────────────────────────────────────────────────
-// Upsert (insert or update timestamp) a typing indicator for the current user.
-// Call on input change (debounced). Returns the upserted row.
-export async function startTyping(bookingId, userId) {
-  const { data, error } = await supabase
-    .from('typing_indicators')
-    .upsert({ booking_id: bookingId, user_id: userId, started_at: new Date().toISOString() }, { onConflict: 'booking_id,user_id' })
-    .select('booking_id, user_id, started_at')
-    .single();
-
-  if (error) {
-    logSupabaseError(error, 'startTyping');
-    return { data: null, error };
-  }
-  return { data, error: null };
-}
-
-// Delete the current user's typing indicator for a booking.
-// Call when user stops typing (after debounce) or leaves the chat.
-export async function stopTyping(bookingId, userId) {
-  const { error } = await supabase
-    .from('typing_indicators')
-    .delete()
-    .eq('booking_id', bookingId)
-    .eq('user_id', userId);
-
-  if (error) {
-    logSupabaseError(error, 'stopTyping');
-    return { error };
-  }
-  return { error: null };
-}
-
-// Subscribe to typing indicators for a booking.
-// Returns a cleanup function to unsubscribe.
-// Callback receives: { userId, startedAt, isTyping } where isTyping=true on insert/update, false on delete.
-export function subscribeToTyping(bookingId, myId, onTypingChange) {
-  const channel = supabase
-    .channel('booking-typing-' + bookingId)
-    .on(
-      'postgres_changes',
-      {
-        event: '*', // INSERT, UPDATE, DELETE
-        schema: 'public',
-        table: 'typing_indicators',
-        filter: `booking_id=eq.${bookingId}`,
-      },
-      (payload) => {
-        const isDelete = payload.eventType === 'DELETE';
-        const userId = payload.new?.user_id ?? payload.old?.user_id;
-        if (!userId || userId === myId) return; // ignore own typing
-        const startedAt = payload.new?.started_at ?? payload.old?.started_at;
-        onTypingChange({ userId, startedAt, isTyping: !isDelete });
-      }
-    )
-    .subscribe();
-
-  return () => {
-    supabase.removeChannel(channel);
-  };
-}
