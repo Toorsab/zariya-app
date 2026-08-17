@@ -44,6 +44,7 @@ jobs:
         run: eas build --local --platform android --profile production-apk --non-interactive --output=./app-production.apk
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
