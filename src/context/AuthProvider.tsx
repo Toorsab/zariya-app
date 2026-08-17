@@ -1,0 +1,166 @@
+// AuthProvider — Core session, user, profile state
+import React, { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
+import { Alert, AppState } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
+import { supabase } from '../lib/supabase';
+import { registerForPushNotifications } from '../lib/notifications';
+import { logSupabaseError } from '../utils/errors';
+import type { Profile, CoreAuthAPI } from './AuthTypes';
+
+WebBrowser.maybeCompleteAuthSession();
+
+const AuthContext = createContext<CoreAuthAPI | null>(null);
+
+const STARTUP_TIMEOUT_MS = 6000;
+const SUPPORT_WHATSAPP = '923706325098';
+
+export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+  const [user, setUser] = useState<any>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const isMounted = useRef(true);
+  const profileFetched = useRef(false);
+  const startupTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Push token registration on foreground (if missing)
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active' && user?.id && profile && !profile.push_token) {
+        registerForPushNotifications(user.id)
+          .then((token) => {
+            if (token) fetchProfile(user.id);
+          })
+          .catch((e) => logSupabaseError({ message: e?.message }, 'registerForPushNotifications: foreground retry'));
+      }
+    });
+    return () => subscription.remove();
+  }, [user?.id, profile?.push_token]);
+
+  // Safety timeout
+  const startSafetyTimer = useCallback(() => {
+    if (startupTimer.current) clearTimeout(startupTimer.current);
+    startupTimer.current = setTimeout(() => {
+      if (isMounted.current) {
+        logSupabaseError({ message: 'Startup timeout — loading force-cleared after 6s' }, 'AuthProvider startup');
+        setLoading(false);
+      }
+    }, STARTUP_TIMEOUT_MS);
+  }, []);
+
+  const clearSafetyTimer = useCallback(() => {
+    if (startupTimer.current) clearTimeout(startupTimer.current);
+  }, []);
+
+  const fetchProfile = useCallback(async (userId: string) => {
+    if (profileFetched.current) return;
+    profileFetched.current = true;
+    try {
+      const { data: rows, error } = await supabase.rpc('get_my_profile');
+      const data = rows?.[0] || null;
+
+      if (!isMounted.current) return;
+      clearSafetyTimer();
+
+      if (error) {
+        logSupabaseError(error, 'fetchProfile');
+        profileFetched.current = false;
+        setProfile(null);
+        setUser(null);
+        setLoading(false);
+        supabase.auth.signOut().catch((e) => logSupabaseError({ message: e?.message }, 'fetchProfile: error-recovery signOut'));
+        Alert.alert('Zariya', 'Profile load nahi ho saka. Dobara login karein.');
+        return;
+      }
+
+      // Ban enforcement
+      if (data?.is_suspended) {
+        profileFetched.current = false;
+        setProfile(null);
+        setUser(null);
+        setLoading(false);
+        if (data.role === 'worker') {
+          supabase.from('profiles').update({ is_available: false }).eq('id', data.id)
+            .then(undefined, (e) => logSupabaseError({ message: e?.message }, 'fetchProfile: banned worker offline'));
+        }
+        supabase.auth.signOut().catch((e) => logSupabaseError({ message: e?.message }, 'fetchProfile: banned signOut'));
+        Alert.alert('Account Suspended', `Aapka account suspend kar diya gaya hai. Madad ke liye WhatsApp karein: ${SUPPORT_WHATSAPP}`);
+        return;
+      }
+
+      setProfile(data);
+      setLoading(false);
+
+      if (data?.id) {
+        registerForPushNotifications(data.id).catch((e) => logSupabaseError({ message: e?.message }, 'registerForPushNotifications'));
+      }
+    } catch (e: unknown) {
+      logSupabaseError({ message: (e as Error)?.message }, 'fetchProfile exception');
+      if (isMounted.current) {
+        clearSafetyTimer();
+        setLoading(false);
+      }
+    }
+  }, [clearSafetyTimer]);
+
+  const fetchProfileExternal = useCallback(async (userId: string) => {
+    profileFetched.current = false;
+    await fetchProfile(userId);
+  }, [fetchProfile]);
+
+  useEffect(() => {
+    isMounted.current = true;
+    profileFetched.current = false;
+    startSafetyTimer();
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!isMounted.current) return;
+
+      setUser(session?.user ?? null);
+
+      if (session?.user) {
+        fetchProfile(session.user.id);
+      } else {
+        profileFetched.current = false;
+        setProfile(null);
+        clearSafetyTimer();
+        setLoading(false);
+      }
+    });
+
+    return () => {
+      isMounted.current = false;
+      clearSafetyTimer();
+      listener.subscription.unsubscribe();
+    };
+  }, [fetchProfile, startSafetyTimer, clearSafetyTimer]);
+
+  // Core signOut
+  const signOut = useCallback(async () => {
+    profileFetched.current = false;
+    setProfile(null);
+    setUser(null);
+
+    if (profile?.role === 'worker' && profile?.id) {
+      supabase.from('profiles').update({ is_available: false }).eq('id', profile.id)
+        .then(undefined, (e) => logSupabaseError({ message: e?.message }, 'signOut: worker offline'));
+    }
+
+    supabase.auth.signOut().catch((e) => logSupabaseError({ message: e?.message }, 'signOut'));
+  }, [profile]);
+
+  const value: CoreAuthAPI = {
+    user,
+    profile,
+    loading,
+    signOut,
+    fetchProfile: fetchProfileExternal,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+};
+
+export const useCoreAuth = () => {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useCoreAuth must be used within AuthProvider');
+  return ctx;
+};

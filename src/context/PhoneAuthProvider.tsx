@@ -1,0 +1,186 @@
+// PhoneAuthProvider — Phone & Email OTP flows
+import React, { createContext, useContext, useCallback } from 'react';
+import { supabase } from '../lib/supabase';
+import { logSupabaseError } from '../utils/errors';
+import type { PhoneAuthAPI, PhoneOtpResult, EmailOtpResult } from './AuthTypes';
+import { useCoreAuth } from './AuthProvider';
+
+const PhoneAuthContext = createContext<PhoneAuthAPI | null>(null);
+
+export const PhoneAuthProvider = ({ children }: { children: React.ReactNode }) => {
+  const { fetchProfile } = useCoreAuth();
+
+  const sendPhoneOtp = useCallback(async (phone: string): Promise<string> => {
+    const trimmed = (phone || '').trim();
+    if (!/^03\d{9}$/.test(trimmed)) {
+      throw new Error('Phone number 03 se shuru aur 11 digits ka hona chahiye');
+    }
+    const { error } = await supabase.auth.signInWithOtp({
+      phone: trimmed,
+      options: { shouldCreateUser: true },
+    });
+    if (error) throw error;
+    return trimmed;
+  }, []);
+
+  const verifyPhoneOtp = useCallback(async (phone: string, token: string): Promise<PhoneOtpResult> => {
+    const trimmed = (phone || '').trim();
+    const { data, error } = await supabase.auth.verifyOtp({
+      phone: trimmed,
+      token: (token || '').trim(),
+      type: 'sms',
+    });
+    if (error) throw error;
+    const authUser = data?.user;
+    if (!authUser) throw new Error('Verification ke baad user nahi mila');
+
+    const { data: existingProfile } = await supabase
+      .from('profiles')
+      .select('id, role')
+      .eq('id', authUser.id)
+      .maybeSingle();
+
+    if (existingProfile) {
+      await fetchProfile(authUser.id);
+      return { success: true, needsProfile: false, userId: authUser.id };
+    }
+
+    const autoEmail = `${trimmed}@zariya.app`;
+    return { success: true, needsProfile: true, userId: authUser.id, phone: trimmed, email: autoEmail };
+  }, [fetchProfile]);
+
+  const sendEmailOtp = useCallback(async (email: string): Promise<string> => {
+    const trimmed = (email || '').trim().toLowerCase();
+    const { error } = await supabase.auth.signInWithOtp({
+      email: trimmed,
+      options: { shouldCreateUser: true },
+    });
+    if (error) throw error;
+    return trimmed;
+  }, []);
+
+  const verifyEmailOtp = useCallback(async (email: string, token: string): Promise<EmailOtpResult> => {
+    const { data, error } = await supabase.auth.verifyOtp({
+      email: (email || '').trim().toLowerCase(),
+      token: (token || '').trim(),
+      type: 'email',
+    });
+    if (error) throw error;
+    const authUser = data?.user;
+    if (!authUser) throw new Error('Verification ke baad user nahi mila');
+
+    const { data: existingProfile } = await supabase
+      .from('profiles')
+      .select('id, role')
+      .eq('id', authUser.id)
+      .maybeSingle();
+
+    if (existingProfile) {
+      await fetchProfile(authUser.id);
+      return { success: true, needsProfile: false, userId: authUser.id };
+    }
+
+    return {
+      success: true,
+      needsProfile: true,
+      userId: authUser.id,
+      provider: 'email',
+      name: authUser.user_metadata?.full_name || authUser.user_metadata?.name || '',
+      email: authUser.email,
+    };
+  }, [fetchProfile]);
+
+  const signUpWithEmail = useCallback(async (
+    email: string,
+    password: string,
+    name: string,
+    role: 'customer' | 'worker',
+    serviceType: string | undefined,
+    city: string | undefined
+  ) => {
+    const trimmedEmail = (email || '').trim().toLowerCase();
+    const { data, error } = await supabase.auth.signUp({
+      email: trimmedEmail,
+      password,
+      options: {
+        data: {
+          name: (name || '').trim(),
+          role,
+          service_type: role === 'worker' ? serviceType : null,
+          city: city || null,
+        },
+      },
+    });
+    if (error) throw error;
+    return { email: trimmedEmail, needsVerification: !data.session };
+  }, []);
+
+  const resendSignupOtp = useCallback(async (email: string) => {
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: (email || '').trim().toLowerCase(),
+    });
+    if (error) throw error;
+  }, []);
+
+  const verifySignupOtp = useCallback(async (email: string, token: string) => {
+    const { data, error } = await supabase.auth.verifyOtp({
+      email: (email || '').trim().toLowerCase(),
+      token: (token || '').trim(),
+      type: 'signup',
+    });
+    if (error) throw error;
+    const authUser = data?.user;
+    if (!authUser) throw new Error('Verification ke baad user nahi mila');
+
+    const { data: existing } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('id', authUser.id)
+      .maybeSingle();
+    if (existing) {
+      await fetchProfile(authUser.id);
+      return;
+    }
+
+    const meta = authUser.user_metadata || {};
+    const { error: insertError } = await supabase.from('profiles').insert({
+      id: authUser.id,
+      name: meta.name || authUser.email?.split('@')[0] || 'Customer',
+      email: authUser.email,
+      phone: null,
+      role: meta.role || 'customer',
+      service_type: meta.role === 'worker' ? meta.service_type : null,
+      is_available: false,
+      is_verified: false,
+      city: meta.city || null,
+      auto_assign_enabled: false,
+      show_phone: false,
+      auth_provider: 'email',
+    });
+    if (insertError) throw insertError;
+    await fetchProfile(authUser.id);
+  }, [fetchProfile]);
+
+  return (
+    <PhoneAuthContext.Provider
+      value={{
+        sendPhoneOtp,
+        verifyPhoneOtp,
+        sendEmailOtp,
+        verifyEmailOtp,
+        signUpWithEmail,
+        resendSignupOtp,
+        verifySignupOtp,
+      }}
+    >
+      {children}
+    </PhoneAuthContext.Provider>
+  );
+};
+
+export const usePhoneAuth = () => {
+  const ctx = useContext(PhoneAuthContext);
+  if (!ctx) throw new Error('usePhoneAuth must be used within PhoneAuthProvider');
+  return ctx;
+};
