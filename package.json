@@ -53,14 +53,14 @@
     "@types/react-native": "^0.72.8",
     "@vitejs/plugin-react": "^4.7.0",
     "@vitest/coverage-v8": "^4.1.10",
-    "@vitest/ui": "^3.2.4",
+    "@vitest/ui": "^4.1.10",
     "babel-plugin-transform-remove-console": "^6.9.4",
     "happy-dom": "^20.11.1",
     "jsdom": "^27.0.1",
     "react-dom": "^18.2.0",
     "react-test-renderer": "^18.2.0",
     "typescript": "^7.0.2",
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.10"
   },
   "private": true
 }
