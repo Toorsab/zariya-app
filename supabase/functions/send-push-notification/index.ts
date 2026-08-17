@@ -12,10 +12,9 @@
 //     worker when a scheduled/future booking's time is approaching
 //   - a pg_cron batch broadcast (progress_booking_offer_batches) → notify
 //     every worker in a freshly-offered batch (type: "booking_offer")
-//   - a pg_cron movement check (check_booking_movement_progress) → notify
-//     the worker at 30 min (type: "movement_reminder") and both parties at
-//     60 min (type: "worker_removed_no_movement") if an accepted booking
-//     shows no status progress
+//   (the old 30/60-min "worker didn't move" reminder/auto-reset cron was
+//   removed — see migration 20260801120000_remove_worker_movement_auto_reset.sql
+//   — customers now cancel + dispute manually instead)
 //
 // Expected request body (sent by the trigger via pg_net / http extension):
 //   {
@@ -47,7 +46,14 @@ const PUSH_WEBHOOK_SECRET = Deno.env.get("PUSH_WEBHOOK_SECRET");
 // Status labels shown in push notification body (Urdu/Roman Urdu)
 const STATUS_LABELS: Record<string, string> = {
   accepted:    "✅ Worker ne kaam accept kar liya",
-  on_the_way:  "🚗 Worker aa raha hai",
+  // "on_the_way" used to have its own generic push here ("🚗 Worker aa raha
+  // hai"). Per toor: that notification is now a real chat message the
+  // worker's acceptance auto-sends (see accept_booking_offer() in
+  // supabase/migrations) — it flows through the messages-INSERT branch
+  // above instead, showing up with the worker's name + actual message text
+  // rather than a generic system label. No entry here means this status
+  // change is silently skipped below ("No label for status") rather than
+  // double-notifying the customer.
   arrived:     "📍 Worker pahunch gaya",
   in_progress: "🔧 Kaam shuru ho gaya",
   completed:   "🎉 Kaam mukammal! Rating dein",
@@ -165,13 +171,27 @@ serve(async (req) => {
       const recipientToken = recipientProfile?.push_token ?? null;
 
       if (recipientToken) {
-        // PRIVACY: same posture as the booking-address fix below — don't put
-        // the message TEXT in the notification preview (visible on a locked
-        // screen), just who it's from. Full content is inside the app.
+        // UX FIX: this used to hide the message text ("X ne message bheja")
+        // for lock-screen privacy — but toor wants the actual message shown
+        // in the notification, same as WhatsApp, so the recipient can read
+        // it without opening the app. Voice messages have no text to show,
+        // so they keep a descriptive label. Expo push payloads have no hard
+        // length limit, but a long message would overflow the notification
+        // UI on both platforms, so it's clipped at a WhatsApp-preview-like
+        // length with an ellipsis.
+        const MAX_PREVIEW_LEN = 120;
+        const messageText: string = typeof record.text === "string" ? record.text : "";
+        const preview = messageText.length > MAX_PREVIEW_LEN
+          ? messageText.slice(0, MAX_PREVIEW_LEN).trimEnd() + "…"
+          : messageText;
+        const body = record.message_type === "voice"
+          ? `🎤 Voice message`
+          : (preview || "Naya message");
+
         await sendExpoPush(
           recipientToken,
-          "💬 Naya Message",
-          record.message_type === "voice" ? `${senderName} ne voice message bheja` : `${senderName} ne message bheja`,
+          senderName,
+          body,
           { booking_id: record.booking_id, screen: "Chat" }
         );
       }
@@ -231,57 +251,15 @@ serve(async (req) => {
       return new Response(JSON.stringify({ sent: sentCount, of: workerIds.length }), { status: 200 });
     }
 
-    // ── Worker accepted but hasn't moved to on_the_way within 30 min ──
-    if (type === "movement_reminder") {
-      if (!record?.id || !record?.worker_id) {
-        return new Response(JSON.stringify({ skipped: true, reason: "Incomplete booking record" }), { status: 200 });
-      }
-      const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
-      const { data: workerProfile } = await sb.from("profiles").select("push_token").eq("id", record.worker_id).single();
-      const workerToken = workerProfile?.push_token ?? null;
-      if (workerToken) {
-        await sendExpoPush(
-          workerToken,
-          "⏰ Yaad Dahani",
-          "Aapne yeh kaam accept kiya tha — status update karein (Rawana Hue) taake customer ko pata chale",
-          { booking_id: record.id, screen: "Requests" }
-        );
-      }
-      return new Response(JSON.stringify({ sent: !!workerToken }), { status: 200 });
-    }
-
-    // ── Worker still hasn't moved 30 min after the reminder — removed
-    //    from the job, fresh batch about to go out to other workers ──
-    if (type === "worker_removed_no_movement") {
-      if (!record?.id) {
-        return new Response(JSON.stringify({ skipped: true, reason: "Incomplete booking record" }), { status: 200 });
-      }
-      const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
-
-      if (record.worker_id) {
-        const { data: workerProfile } = await sb.from("profiles").select("push_token").eq("id", record.worker_id).single();
-        if (workerProfile?.push_token) {
-          await sendExpoPush(
-            workerProfile.push_token,
-            "❌ Job Hata Di Gayi",
-            "Kaafi dair tak koi progress nahi hui, is liye yeh job aap se hata di gayi hai",
-            { booking_id: record.id, screen: "Requests" }
-          );
-        }
-      }
-      if (record.customer_id) {
-        const { data: customerProfile } = await sb.from("profiles").select("push_token").eq("id", record.customer_id).single();
-        if (customerProfile?.push_token) {
-          await sendExpoPush(
-            customerProfile.push_token,
-            "🔄 Naya Worker Dhoonda Ja Raha Hai",
-            "Pehle wale worker se koi response nahi mila — hum aap ke liye doosra worker dhoond rahe hain",
-            { booking_id: record.id, screen: "Bookings" }
-          );
-        }
-      }
-      return new Response(JSON.stringify({ ok: true }), { status: 200 });
-    }
+    // NOTE: the "worker accepted but didn't move" reminder (30 min) and
+    // auto-reset-to-pending (60 min) notification types used to be handled
+    // here. That whole feature (cron job + status auto-reset) was removed
+    // per product decision — see migration
+    // 20260801120000_remove_worker_movement_auto_reset.sql. If a worker
+    // never moves, the customer cancels manually and can file a dispute;
+    // nothing pushes those notification types anymore, so the handlers for
+    // "movement_reminder" / "worker_removed_no_movement" were deleted along
+    // with them rather than left as unreachable dead code.
 
     if (!record?.id) {
       return new Response(JSON.stringify({ skipped: true, reason: "No booking record" }), { status: 200 });
@@ -348,9 +326,15 @@ serve(async (req) => {
       const customerStatuses = ["accepted", "on_the_way", "arrived", "in_progress", "completed", "cancelled", "unmatched"];
       if (customerStatuses.includes(newStatus) && record.customer_id) {
         const customerToken = await getToken(record.customer_id);
-        // "unmatched" has no worker yet — don't try to look up a worker
-        // name for the notification body in that case.
-        const workerName = newStatus === "unmatched" ? null : await getName(record.worker_id);
+        // "unmatched" has no worker yet, and a "cancelled" pending booking
+        // may also have no worker assigned — don't try to look up a worker
+        // name for the notification body in either case (BUG FIX:
+        // previously this always called getName(record.worker_id), which
+        // ran a wasted/invalid lookup and fell back to a generic "User"
+        // label when worker_id was null).
+        const workerName = (newStatus === "unmatched" || !record.worker_id)
+          ? null
+          : await getName(record.worker_id);
         if (customerToken) {
           await sendExpoPush(
             customerToken,
@@ -362,10 +346,16 @@ serve(async (req) => {
       }
 
       // Worker notification: booking cancelled — but only notify if worker didn't cancel themselves.
-      // DeclineReasonModal writes 'DECLINE: ' prefix to description — use that to detect worker-initiated cancels.
+      // BUG FIX: DeclineReasonModal actually writes "[DECLINE: <reason>]" (bracketed,
+      // not a bare "DECLINE:" prefix), and appends it after any existing description
+      // text with a "\n" separator when one exists — so it's never at index 0 of the
+      // string. `.startsWith("DECLINE:")` therefore matched almost nothing, and
+      // workers were getting a "Customer ne cancel ki" push for their own decline.
+      // Checking for the bracketed marker anywhere in the string is what actually
+      // matches what DeclineReasonModal.js writes.
       if (newStatus === "cancelled" && record.worker_id) {
         const description: string = record.description ?? "";
-        const isWorkerDecline = description.startsWith("DECLINE:");
+        const isWorkerDecline = description.includes("[DECLINE:");
 
         // Worker declined their own booking — they already know, skip notification
         if (!isWorkerDecline) {

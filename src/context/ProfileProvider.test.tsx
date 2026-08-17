@@ -13,10 +13,10 @@ const mockSupabase = vi.hoisted(() => ({
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
     single: vi.fn(),
+    maybeSingle: vi.fn(),
     insert: vi.fn().mockReturnThis(),
     update: vi.fn().mockReturnThis(),
     delete: vi.fn().mockReturnThis(),
-    maybeSingle: vi.fn(),
   })),
   rpc: vi.fn(),
 }));
@@ -27,6 +27,12 @@ vi.mock('../lib/supabase', () => ({
 
 vi.mock('../lib/notifications', () => ({
   registerForPushNotifications: vi.fn().mockResolvedValue('test-push-token'),
+  setNotificationHandler: vi.fn(),
+  configureNotificationChannels: vi.fn().mockResolvedValue(undefined),
+  addNotificationResponseReceivedListener: vi.fn(() => ({ remove: vi.fn() })),
+  getInitialNotification: vi.fn().mockResolvedValue(null),
+  getScreenFromNotification: vi.fn().mockReturnValue(null),
+  getBookingIdFromNotification: vi.fn().mockReturnValue(null),
 }));
 
 vi.mock('../utils/errors', () => ({
@@ -79,8 +85,13 @@ describe('ProfileProvider', () => {
   describe('createProfileStep', () => {
     it('creates profile with all fields including verification_status based on CNIC', async () => {
       mockSupabase.from.mockReturnValue({
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
+        maybeSingle: vi.fn(),
         insert: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockResolvedValue({ error: null }),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
       mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'test-user-id', name: 'Test User' }], error: null });
 
@@ -109,10 +120,16 @@ describe('ProfileProvider', () => {
     it('sets verification_status to pending when CNIC is provided', async () => {
       let insertData: any = null;
       mockSupabase.from.mockReturnValue({
-        insert: vi.fn((data) => {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
+        maybeSingle: vi.fn(),
+        insert: vi.fn((data: any) => {
           insertData = data;
           return { eq: vi.fn().mockResolvedValue({ error: null }) };
         }),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
       mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'test-user-id', name: 'Test User' }], error: null });
 
@@ -136,10 +153,16 @@ describe('ProfileProvider', () => {
     it('sets verification_status to not_started when CNIC is not provided', async () => {
       let insertData: any = null;
       mockSupabase.from.mockReturnValue({
-        insert: vi.fn((data) => {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
+        maybeSingle: vi.fn(),
+        insert: vi.fn((data: any) => {
           insertData = data;
           return { eq: vi.fn().mockResolvedValue({ error: null }) };
         }),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
       mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'test-user-id', name: 'Test User' }], error: null });
 
@@ -162,10 +185,16 @@ describe('ProfileProvider', () => {
     it('sets auth_provider to phone by default', async () => {
       let insertData: any = null;
       mockSupabase.from.mockReturnValue({
-        insert: vi.fn((data) => {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
+        maybeSingle: vi.fn(),
+        insert: vi.fn((data: any) => {
           insertData = data;
           return { eq: vi.fn().mockResolvedValue({ error: null }) };
         }),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
       mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'test-user-id', name: 'Test User' }], error: null });
 
@@ -187,7 +216,13 @@ describe('ProfileProvider', () => {
 
     it('handles profile creation error', async () => {
       mockSupabase.from.mockReturnValue({
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
+        maybeSingle: vi.fn(),
         insert: vi.fn().mockResolvedValue({ data: null, error: { message: 'Profile creation failed' } }),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
 
       const { result } = renderHook(() => useProfile(), { wrapper });
@@ -206,8 +241,13 @@ describe('ProfileProvider', () => {
   describe('updateProfileStep', () => {
     it('updates profile with partial data', async () => {
       mockSupabase.from.mockReturnValue({
-        update: vi.fn().mockReturnThis(),
+        select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockResolvedValue({ error: null }),
+        single: vi.fn(),
+        maybeSingle: vi.fn(),
+        insert: vi.fn().mockReturnThis(),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
       mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'test-user-id', name: 'Updated Name' }], error: null });
 
@@ -223,8 +263,13 @@ describe('ProfileProvider', () => {
 
     it('handles profile update error', async () => {
       mockSupabase.from.mockReturnValue({
-        update: vi.fn().mockReturnThis(),
+        select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockResolvedValue({ error: { message: 'Update failed' } }),
+        single: vi.fn(),
+        maybeSingle: vi.fn(),
+        insert: vi.fn().mockReturnThis(),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
 
       const { result } = renderHook(() => useProfile(), { wrapper });
@@ -236,8 +281,13 @@ describe('ProfileProvider', () => {
   describe('completeOAuthProfile', () => {
     it('creates OAuth profile with provider info', async () => {
       mockSupabase.from.mockReturnValue({
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
+        maybeSingle: vi.fn(),
         insert: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockResolvedValue({ error: null }),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
       mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'oauth-user-id', name: 'OAuth User' }], error: null });
 
@@ -261,10 +311,16 @@ describe('ProfileProvider', () => {
     it('sets auth_provider to google', async () => {
       let insertData: any = null;
       mockSupabase.from.mockReturnValue({
-        insert: vi.fn((data) => {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
+        maybeSingle: vi.fn(),
+        insert: vi.fn((data: any) => {
           insertData = data;
           return { eq: vi.fn().mockResolvedValue({ error: null }) };
         }),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
       mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'oauth-user-id', name: 'OAuth User' }], error: null });
 
@@ -284,39 +340,19 @@ describe('ProfileProvider', () => {
       expect(insertData.auth_provider).toBe('google');
     });
 
-    it('sets auth_provider to facebook', async () => {
-      let insertData: any = null;
-      mockSupabase.from.mockReturnValue({
-        insert: vi.fn((data) => {
-          insertData = data;
-          return { eq: vi.fn().mockResolvedValue({ error: null }) };
-        }),
-      });
-      mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'oauth-user-id', name: 'OAuth User' }], error: null });
-
-      const { result } = renderHook(() => useProfile(), { wrapper });
-
-      await act(async () => {
-        await result.current.completeOAuthProfile('oauth-user-id', {
-          name: 'OAuth User',
-          email: 'oauth@example.com',
-          city: 'Islamabad',
-          role: 'worker',
-          serviceType: 'plumbing',
-          provider: 'facebook',
-        });
-      });
-
-      expect(insertData.auth_provider).toBe('facebook');
-    });
-
     it('sets auth_provider to email', async () => {
       let insertData: any = null;
       mockSupabase.from.mockReturnValue({
-        insert: vi.fn((data) => {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
+        maybeSingle: vi.fn(),
+        insert: vi.fn((data: any) => {
           insertData = data;
           return { eq: vi.fn().mockResolvedValue({ error: null }) };
         }),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
       mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'oauth-user-id', name: 'OAuth User' }], error: null });
 
@@ -338,7 +374,13 @@ describe('ProfileProvider', () => {
 
     it('handles OAuth profile creation error', async () => {
       mockSupabase.from.mockReturnValue({
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
+        maybeSingle: vi.fn(),
         insert: vi.fn().mockResolvedValue({ data: null, error: { message: 'OAuth profile creation failed' } }),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
 
       const { result } = renderHook(() => useProfile(), { wrapper });

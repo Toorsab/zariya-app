@@ -1,167 +1,136 @@
 import React from 'react';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
-import { Text, Card, Badge, Button } from '../ui';
-import { colors, spacing, radii } from '../../theme/tokens';
-import { isChatActive } from '../../lib/chat';
+import { TouchableOpacity, View, StyleSheet } from 'react-native';
+import { Text, Card, Badge, Avatar, Icon, Divider } from '../ui';
+import { spacing, radii } from '../../theme/tokens';
+import { useTheme } from "../../theme/ThemeContext";
 
-// Extracted 1:1 from WorkerHomeScreen.js's renderItem — same fields, same
-// conditions, same copy. Nothing about *when* buttons show or what they do
-// has changed; only how it's composed and styled.
+// Phase 3: this card used to carry the status-advance button (On My Way /
+// Arrived / Start Job / Job Complete), a Chat/View-Route row, and a
+// dispute button — all of that is now on WorkerActiveJobScreen, which the
+// worker is auto-navigated to right after accepting an offer (and can
+// return to by tapping this card). This card is a glance-only summary +
+// single tap target now, so there's one place these actions live instead
+// of two.
 function WorkerJobCard({
   item,
-  queued,
-  next,
-  remainingSeconds,
   unreadCount,
-  onAccept,
-  onChatPress,
-  onMapPress,
-  onReject,
-  onDispute,
-  formatScheduledWhen,
+  onPress
 }) {
-  const badgeVariant = queued ? 'scheduled' : item.status === 'pending' ? 'new' : 'info';
-  const badgeLabel = queued
-    ? '📅 SCHEDULED'
-    : item.status === 'pending'
-    ? 'NEW'
-    : item.status.replace('_', ' ').toUpperCase();
-
-  return (
-    <Card style={styles.card}>
-      <View style={styles.top}>
-        <View style={styles.customerWrap}>
-          <View style={styles.custAvatar}>
-            <Text style={styles.custAvatarText}>
-              {item.customer?.name?.[0]?.toUpperCase() || '?'}
-            </Text>
+  const {
+    colors
+  } = useTheme();
+  const styles = createStyles(colors);
+  const badgeLabel = item.status.replace('_', ' ').toUpperCase();
+  return <TouchableOpacity activeOpacity={0.8} onPress={onPress}>
+      <Card style={styles.card}>
+        <View style={styles.top}>
+          <View style={styles.customerWrap}>
+            <Avatar name={item.customer?.name} size="md" />
+            <View style={styles.customerTextWrap}>
+              <Text variant="bodyStrong" numberOfLines={1}>{item.customer?.name || '—'}</Text>
+              <View style={styles.inlineRow}>
+                <Icon name="navigation" size="xs" color="secondary" />
+                <Text variant="caption" color="secondary" style={styles.inlineText} numberOfLines={1}>Tap to open job</Text>
+              </View>
+            </View>
           </View>
-          <View>
-            <Text variant="bodyStrong">{item.customer?.name || '—'}</Text>
-            {isChatActive(item.status) ? (
-              <Text variant="caption" color="secondary">💬 Chat / Call se rabta</Text>
-            ) : null}
+          <View style={styles.rightWrap}>
+            <Badge variant="info">{badgeLabel}</Badge>
+            {unreadCount > 0 && <View style={styles.unreadBadge}>
+                <Text style={styles.unreadBadgeText}>{unreadCount}</Text>
+              </View>}
           </View>
         </View>
-        <Badge variant={badgeVariant}>{badgeLabel}</Badge>
-      </View>
 
-      <View style={styles.divider} />
+        <Divider spacing="md" />
 
-      <Text variant="body" color="secondary" style={styles.line}>📍 {item.address}</Text>
-      {item.sub_service_name ? (
-        <Text variant="label" style={styles.line}>🔧 {item.sub_service_name}</Text>
-      ) : null}
-      {item.price > 0 ? (
-        <Text variant="label" style={[styles.line, { color: colors.brand.default }]}>💰 Rs. {item.price}</Text>
-      ) : null}
-      <Text variant="caption" color="muted" style={styles.timeLine}>
-        {new Date(item.created_at).toLocaleString('en-PK', {
-          hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short',
+        <View style={styles.inlineRow}>
+          <Icon name="map-pin" size="sm" color="secondary" />
+          <Text variant="body" color="secondary" style={styles.inlineText} numberOfLines={2}>{item.address}</Text>
+        </View>
+        {item.sub_service_name ? <View style={styles.inlineRow}>
+            <Icon name="tool" size="sm" color="secondary" />
+            <Text variant="label" style={styles.inlineText}>{item.sub_service_name}</Text>
+          </View> : null}
+        <Text variant="caption" color="muted" style={styles.timeLine}>
+          {new Date(item.created_at).toLocaleString('en-PK', {
+          hour: '2-digit',
+          minute: '2-digit',
+          day: 'numeric',
+          month: 'short'
         })}
-      </Text>
-
-      {item.status === 'pending' && remainingSeconds !== undefined && (
-        <Text
-          variant="label"
-          style={[styles.timer, { color: remainingSeconds <= 10 ? colors.semantic.danger : colors.brand.default }]}
-        >
-          ⏱ {remainingSeconds} seconds mein expire ho ga
         </Text>
-      )}
 
-      {queued && (
-        <View style={styles.scheduledNotice}>
-          <Text variant="caption" style={{ color: colors.semantic.scheduled, lineHeight: 17 }}>
-            📅 Yeh kaam abhi ke liye nahi — {formatScheduledWhen(item)} ko schedule hai.
-            Waqt kareeb aane par notification milega.
+        <View style={styles.earningsRow}>
+          <Text variant="caption" color="secondary">Your Earnings</Text>
+          <Text variant="bodyStrong" style={{
+          color: colors.semantic.success
+        }}>
+            {item.worker_earning ? `Rs. ${item.worker_earning}` : 'Rs. 800 – 1,500'}
           </Text>
         </View>
-      )}
-
-      <View style={styles.earningsRow}>
-        <Text variant="caption" color="secondary">Aapki Kamai</Text>
-        <Text variant="bodyStrong" style={{ color: colors.semantic.success }}>
-          {item.worker_earning ? `Rs. ${item.worker_earning}` : 'Rs. 800 – 1,500'}
-        </Text>
-      </View>
-
-      {next && !queued && (
-        <Button
-          variant={item.status === 'pending' ? 'success' : 'primary'}
-          onPress={onAccept}
-          style={styles.actionBtn}
-        >
-          {next.label}
-        </Button>
-      )}
-
-      {isChatActive(item.status) && item.customer_id && (
-        <TouchableOpacity style={styles.chatBtn} onPress={onChatPress}>
-          <Text style={styles.chatBtnText}>💬 Customer Se Chat</Text>
-          {unreadCount > 0 && (
-            <View style={styles.unreadBadge}>
-              <Text style={styles.unreadBadgeText}>{unreadCount}</Text>
-            </View>
-          )}
-        </TouchableOpacity>
-      )}
-
-      {isChatActive(item.status) && !queued && (
-        <TouchableOpacity style={styles.mapBtn} onPress={onMapPress}>
-          <Text style={styles.mapBtnText}>🗺️ Route Dekhein</Text>
-        </TouchableOpacity>
-      )}
-
-      {item.status === 'pending' && (
-        <Button variant="danger" size="sm" onPress={onReject} style={styles.rejectBtn}>
-          ✕ Inkaar Karein
-        </Button>
-      )}
-
-      {item.status !== 'pending' && (
-        <Button variant="danger" size="sm" onPress={onDispute} style={styles.disputeBtn}>
-          ⚠️ Masla Hai? Dispute Raise Karein
-        </Button>
-      )}
-    </Card>
-  );
+      </Card>
+    </TouchableOpacity>;
 }
 
-// PERFORMANCE: FlatList row (WorkerHomeScreen) — React.memo skips re-render
-// when its own props are unchanged. No logic change.
 export default React.memo(WorkerJobCard);
-
-const styles = StyleSheet.create({
-  card: { marginBottom: spacing.md },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md },
-  customerWrap: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  custAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.text.primary, alignItems: 'center', justifyContent: 'center' },
-  custAvatarText: { color: colors.text.inverse, fontWeight: '800', fontSize: 16 },
-  divider: { height: 1, backgroundColor: colors.surface.border, marginBottom: spacing.md },
-  line: { marginBottom: spacing.xs },
-  timeLine: { marginBottom: spacing.md },
-  timer: { fontWeight: '700', marginBottom: spacing.md },
-  scheduledNotice: { backgroundColor: colors.semantic.scheduledLight, borderRadius: radii.md, padding: spacing.md, marginBottom: spacing.md },
-  earningsRow: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: colors.surface.background, borderRadius: radii.md, padding: spacing.md, marginBottom: spacing.md },
-  actionBtn: { marginBottom: spacing.sm },
-  rejectBtn: { marginTop: spacing.sm },
-  disputeBtn: { marginTop: spacing.sm },
-  chatBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.surface.darkAlt, borderRadius: radii.md, padding: 11, marginTop: spacing.md,
-    borderWidth: 1, borderColor: colors.brand.default + '55',
+const createStyles = colors => StyleSheet.create({
+  card: {
+    marginBottom: spacing.md
   },
-  chatBtnText: { color: colors.brand.default, fontSize: 13, fontWeight: '700' },
-  mapBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.surface.dark, borderRadius: radii.md, padding: 11, marginTop: spacing.sm,
-    borderWidth: 1, borderColor: colors.surface.darkAlt,
+  top: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.md
   },
-  mapBtnText: { color: colors.text.inverse, fontSize: 13, fontWeight: '700' },
+  customerWrap: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginRight: spacing.sm
+  },
+  customerTextWrap: {
+    flex: 1,
+    minWidth: 0
+  },
+  rightWrap: {
+    alignItems: 'flex-end',
+    gap: spacing.xs
+  },
+  inlineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginBottom: spacing.xs
+  },
+  inlineText: {
+    flex: 1
+  },
+  timeLine: {
+    marginBottom: spacing.md
+  },
+  earningsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    backgroundColor: colors.surface.background,
+    borderRadius: radii.md,
+    padding: spacing.md
+  },
   unreadBadge: {
-    minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.semantic.danger,
-    alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, marginLeft: spacing.sm,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: colors.semantic.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6
   },
-  unreadBadgeText: { color: colors.text.inverse, fontSize: 11, fontWeight: '800' },
+  unreadBadgeText: {
+    color: colors.text.inverse,
+    fontSize: 11,
+    fontWeight: '800'
+  }
 });

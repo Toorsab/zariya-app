@@ -1,8 +1,9 @@
 // AuthContext index — Combined provider wrapper for backward compatibility
-// All screens can continue using `useAuth()` from '@/context/AuthContext'
+// All screens can continue using `useAuth()` from '@/context'
 import React, { createContext, useContext, useMemo, ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { logSupabaseError } from '../utils/errors';
+import { toE164 } from '../utils/phone';
 import { AuthProvider, useCoreAuth } from './AuthProvider';
 import { PhoneAuthProvider, usePhoneAuth } from './PhoneAuthProvider';
 import { ProfileProvider, useProfile } from './ProfileProvider';
@@ -32,38 +33,20 @@ const LegacyAuthProvider = ({ children }: { children: ReactNode }) => {
     throw new Error('Legacy signUp not supported — use phone OTP flow or signUpWithEmail');
   };
 
-  // Legacy signInWithPhone (phone + password — uses email lookup)
+  // signInWithPhone — phone + password, straight to Supabase Auth (no
+  // profiles.email lookup indirection). Requires the phone auth provider's
+  // password to have been set at signup time (see PhoneOtpScreen, which
+  // calls supabase.auth.updateUser({ password }) right after the signup
+  // OTP is verified) — login itself never needs an OTP.
   const signInWithPhone = async (phone: string, password: string) => {
     const trimmed = (phone || '').trim();
-    const { data, error } = await supabase.rpc('get_email_by_phone', { p_phone: trimmed });
-
+    const e164 = toE164(trimmed);
+    const { data, error } = await supabase.auth.signInWithPassword({ phone: e164, password });
     if (error) {
-      logSupabaseError(error, 'signInWithPhone: phone lookup');
-      throw new Error('Is number pe koi account nahi mila');
+      logSupabaseError(error, 'signInWithPhone');
+      throw error;
     }
-    if (!data || data.length === 0) throw new Error('Is number pe koi account nahi mila');
-    if (data.length > 1) {
-      logSupabaseError({ message: 'Duplicate phone numbers' }, 'signInWithPhone: duplicate phone numbers');
-      throw new Error('Is number pe ek se zyada accounts hain. Admin se rabta karein.');
-    }
-    if (!data[0]?.email) throw new Error('Is number pe koi account nahi mila');
-
-    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-      email: data[0].email,
-      password,
-    });
-    if (authError) throw authError;
-    return authData;
-  };
-
-  const signInWithEmailOrPhone = async (identifier: string, password: string) => {
-    const trimmed = (identifier || '').trim();
-    if (trimmed.includes('@')) {
-      const { data, error } = await supabase.auth.signInWithPassword({ email: trimmed, password });
-      if (error) throw error;
-      return data;
-    }
-    return signInWithPhone(trimmed, password);
+    return data;
   };
 
   // Compose the legacy context value
@@ -73,9 +56,7 @@ const LegacyAuthProvider = ({ children }: { children: ReactNode }) => {
     loading: core.loading,
     signUp,
     signInWithPhone,
-    signInWithEmailOrPhone,
     signInWithGoogle: oauth.signInWithGoogle,
-    signInWithFacebook: oauth.signInWithFacebook,
     sendEmailOtp: phone.sendEmailOtp,
     verifyEmailOtp: phone.verifyEmailOtp,
     signUpWithEmail: phone.signUpWithEmail,
@@ -87,6 +68,7 @@ const LegacyAuthProvider = ({ children }: { children: ReactNode }) => {
     updateProfileStep: profile.updateProfileStep,
     completeOAuthProfile: profile.completeOAuthProfile,
     signOut: core.signOut,
+    deleteAccount: core.deleteAccount,
     fetchProfile: core.fetchProfile,
   }), [
     core.user,
@@ -94,6 +76,7 @@ const LegacyAuthProvider = ({ children }: { children: ReactNode }) => {
     core.loading,
     core.fetchProfile,
     core.signOut,
+    core.deleteAccount,
     phone.sendEmailOtp,
     phone.verifyEmailOtp,
     phone.signUpWithEmail,
@@ -105,7 +88,6 @@ const LegacyAuthProvider = ({ children }: { children: ReactNode }) => {
     profile.updateProfileStep,
     profile.completeOAuthProfile,
     oauth.signInWithGoogle,
-    oauth.signInWithFacebook,
   ]);
 
   return (

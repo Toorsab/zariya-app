@@ -1,6 +1,10 @@
 import { supabase } from './supabase';
 import { logSupabaseError } from '../utils/errors';
 
+// Debounce delay for typing indicator (ms)
+// How long a typing indicator stays valid after last keystroke (ms)
+export const TYPING_TTL_MS = 10000;
+
 // Booking statuses during which chat is open. Chat is available once a worker
 // has accepted and until the job is completed or cancelled. (Kept in one place
 // so screens and any future logic agree on when the chat button shows.)
@@ -176,3 +180,4 @@ export async function getUnreadCounts(bookingIds, myId) {
   });
   return { counts, error: null };
 }
+

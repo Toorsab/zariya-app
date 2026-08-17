@@ -5,7 +5,7 @@
 // PROFILES (workers & customers)
 // ============================================================
 export type UserRole = 'customer' | 'worker' | 'admin';
-export type AuthProviderType = 'phone' | 'email' | 'google' | 'facebook';
+export type AuthProviderType = 'phone' | 'email' | 'google';
 export type VerificationStatus = 'not_started' | 'pending' | 'approved' | 'rejected';
 
 export interface WorkingHours {
@@ -106,17 +106,23 @@ export interface SubService {
 // ============================================================
 // BOOKINGS
 // ============================================================
+// BUG FIX: this type was stale — it had 'offered', 'expired', 'rejected',
+// 'worker_cancelled', 'customer_cancelled' which don't exist on the
+// `bookings` table, and was missing 'on_the_way', 'arrived', 'unmatched'
+// which do. Source of truth: validate_booking_status_transition() in
+// 20260718_booking_status_transition_trigger.sql (the enforced sequence)
+// plus 'unmatched' from progress_booking_offer_batches(). Note: 'offered'/
+// 'expired'/'rejected' are booking_offers.status values, not bookings.status
+// — easy to conflate since both tables have a `status` column.
 export type BookingStatus =
   | 'pending'
-  | 'offered'
   | 'accepted'
+  | 'on_the_way'
+  | 'arrived'
   | 'in_progress'
   | 'completed'
   | 'cancelled'
-  | 'expired'
-  | 'rejected'
-  | 'worker_cancelled'
-  | 'customer_cancelled';
+  | 'unmatched';
 
 export interface Booking {
   id: string;
@@ -136,8 +142,6 @@ export interface Booking {
   commission_amount: number;
   worker_earning: number;
   status: BookingStatus;
-  scheduled_date: string | null; // ISO date string 'YYYY-MM-DD'
-  scheduled_time_slot: 'morning' | 'afternoon' | 'evening' | null;
   created_at: string;
   updated_at: string;
   started_at: string | null;
@@ -166,8 +170,6 @@ export interface CreateBookingData {
   commission_amount: number;
   worker_earning: number;
   status: 'pending';
-  scheduled_date: string | null;
-  scheduled_time_slot: 'morning' | 'afternoon' | 'evening' | null;
 }
 
 // ============================================================
@@ -242,9 +244,8 @@ export interface AuthStackParams {
   NameScreen: { userId: string; phone: string | null; email: string; serviceType: string; isNewUser: boolean };
   AgeScreen: { userId: string; phone: string | null; email: string; serviceType: string; name: string; isNewUser: boolean };
   CitySelection: { userId: string; phone: string | null; email: string; serviceType: string; name: string; age: number; isNewUser: boolean; role?: 'customer' | 'worker' };
-  CnicScreen: { userId: string; phone: string | null; email: string; serviceType: string; name: string; age: number; city: string; isNewUser: boolean };
   CompleteProfileCustomer: { userId: string; phone: string | null; email: string; name: string; city: string; isNewUser: boolean };
-  CompleteProfile: { userId: string; name: string; email: string; city: string; role: 'customer' | 'worker'; serviceType?: string; provider: 'google' | 'facebook' | 'email' };
+  CompleteProfile: { userId: string; name: string; email: string; city?: string; role: 'customer' | 'worker'; serviceType?: string; provider: 'google' | 'email' };
   VerifyOtp: { email: string; flow: 'signup' | 'login' };
 }
 

@@ -1,5 +1,5 @@
 // ProfileProvider — Profile CRUD operations
-import React, { createContext, useContext, useCallback } from 'react';
+import React, { createContext, useContext, useCallback, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import type { ProfileAPI, Profile, ProfileData, CompleteOAuthProfileData } from './AuthTypes';
 import { useCoreAuth } from './AuthProvider';
@@ -27,8 +27,11 @@ export const ProfileProvider = ({ children }: { children: React.ReactNode }) => 
       is_verified: false,
       verification_status: profileData.cnic ? 'pending' : 'not_started',
       auto_assign_enabled: false,
-      show_phone: true,
-      auth_provider: 'phone',
+      show_phone: !!profileData.phone,
+      // Defaults to 'phone' for the original phone-signup wizard; workers
+      // who reach this same wizard after Google OAuth (see
+      // CompleteProfileScreen) pass their real provider through instead.
+      auth_provider: profileData.provider || 'phone',
     });
     if (error) throw error;
     await fetchProfile(userId);
@@ -50,7 +53,7 @@ export const ProfileProvider = ({ children }: { children: React.ReactNode }) => 
       service_type: data.role === 'worker' ? data.serviceType : null,
       is_available: false,
       is_verified: false,
-      city: data.city,
+      city: data.city || null,
       auto_assign_enabled: false,
       show_phone: false,
       auth_provider: data.provider,
@@ -59,14 +62,14 @@ export const ProfileProvider = ({ children }: { children: React.ReactNode }) => 
     await fetchProfile(userId);
   }, [fetchProfile]);
 
+  const value = useMemo(() => ({
+    createProfileStep,
+    updateProfileStep,
+    completeOAuthProfile,
+  }), [createProfileStep, updateProfileStep, completeOAuthProfile]);
+
   return (
-    <ProfileContext.Provider
-      value={{
-        createProfileStep,
-        updateProfileStep,
-        completeOAuthProfile,
-      }}
-    >
+    <ProfileContext.Provider value={value}>
       {children}
     </ProfileContext.Provider>
   );

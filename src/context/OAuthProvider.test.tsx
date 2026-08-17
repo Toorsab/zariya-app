@@ -15,10 +15,10 @@ const mockSupabase = vi.hoisted(() => ({
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
     single: vi.fn(),
+    maybeSingle: vi.fn(),
     insert: vi.fn().mockReturnThis(),
     update: vi.fn().mockReturnThis(),
     delete: vi.fn().mockReturnThis(),
-    maybeSingle: vi.fn(),
   })),
   rpc: vi.fn(),
 }));
@@ -41,6 +41,12 @@ vi.mock('../lib/supabase', () => ({
 
 vi.mock('../lib/notifications', () => ({
   registerForPushNotifications: vi.fn().mockResolvedValue('test-push-token'),
+  setNotificationHandler: vi.fn(),
+  configureNotificationChannels: vi.fn().mockResolvedValue(undefined),
+  addNotificationResponseReceivedListener: vi.fn(() => ({ remove: vi.fn() })),
+  getInitialNotification: vi.fn().mockResolvedValue(null),
+  getScreenFromNotification: vi.fn().mockReturnValue(null),
+  getBookingIdFromNotification: vi.fn().mockReturnValue(null),
 }));
 
 vi.mock('../utils/errors', () => ({
@@ -109,7 +115,11 @@ describe('OAuthProvider', () => {
       mockSupabase.from.mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
         maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+        insert: vi.fn().mockReturnThis(),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
       mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'google-user', name: 'Google User' }], error: null });
 
@@ -179,71 +189,6 @@ describe('OAuthProvider', () => {
     });
   });
 
-  describe('signInWithFacebook', () => {
-    it('initiates Facebook OAuth flow', async () => {
-      mockSupabase.auth.signInWithOAuth.mockResolvedValue({
-        data: { url: 'https://www.facebook.com/v12.0/dialog/oauth?...' },
-        error: null,
-      });
-
-      mockWebBrowser.openAuthSessionAsync.mockResolvedValue({
-        type: 'success',
-        url: 'zariya://google-auth#access_token=test-token&refresh_token=test-refresh',
-      });
-
-      mockSupabase.auth.setSession.mockResolvedValue({ error: null });
-      mockSupabase.auth.getSession.mockResolvedValue({
-        data: { session: { user: { id: 'facebook-user', email: 'facebook@example.com', user_metadata: { full_name: 'Facebook User' } } } },
-        error: null,
-      });
-      mockSupabase.from.mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
-      });
-      mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'facebook-user', name: 'Facebook User' }], error: null });
-
-      const { result } = renderHook(() => useOAuth(), { wrapper });
-
-      await act(async () => {
-        const oauthResult = await result.current.signInWithFacebook();
-        expect(oauthResult.success).toBe(true);
-        expect(oauthResult.needsProfile).toBe(true);
-        expect(oauthResult.userId).toBe('facebook-user');
-        expect(oauthResult.provider).toBe('facebook');
-        expect(oauthResult.name).toBe('Facebook User');
-        expect(oauthResult.email).toBe('facebook@example.com');
-      });
-
-      expect(mockSupabase.auth.signInWithOAuth).toHaveBeenCalledWith(expect.objectContaining({
-        provider: 'facebook',
-        options: expect.objectContaining({
-          redirectTo: 'zariya://google-auth',
-          skipBrowserRedirect: true,
-        }),
-      }));
-    });
-
-    it('handles cancelled Facebook OAuth', async () => {
-      mockSupabase.auth.signInWithOAuth.mockResolvedValue({
-        data: { url: 'https://www.facebook.com/v12.0/dialog/oauth?...' },
-        error: null,
-      });
-
-      mockWebBrowser.openAuthSessionAsync.mockResolvedValue({
-        type: 'cancel',
-      });
-
-      const { result } = renderHook(() => useOAuth(), { wrapper });
-
-      await act(async () => {
-        const oauthResult = await result.current.signInWithFacebook();
-        expect(oauthResult.success).toBe(false);
-        expect(oauthResult.cancelled).toBe(true);
-      });
-    });
-  });
-
   describe('existing user handling', () => {
     it('fetches profile for existing OAuth user', async () => {
       mockSupabase.auth.signInWithOAuth.mockResolvedValue({
@@ -264,7 +209,11 @@ describe('OAuthProvider', () => {
       mockSupabase.from.mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
         maybeSingle: vi.fn().mockResolvedValue({ data: { id: 'existing-oauth-user', role: 'customer' }, error: null }),
+        insert: vi.fn().mockReturnThis(),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
       mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'existing-oauth-user', name: 'Existing OAuth User' }], error: null });
 
@@ -284,7 +233,11 @@ describe('OAuthProvider', () => {
       mockSupabase.from.mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
         maybeSingle: vi.fn().mockResolvedValue({ data: { id: 'existing-user', role: 'customer' }, error: null }),
+        insert: vi.fn().mockReturnThis(),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
       mockSupabase.rpc.mockResolvedValue({ data: [{ id: 'existing-user', name: 'Existing' }], error: null });
 
@@ -319,7 +272,11 @@ describe('OAuthProvider', () => {
       mockSupabase.from.mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
+        single: vi.fn(),
         maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+        insert: vi.fn().mockReturnThis(),
+        update: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
       });
 
       const { result } = renderHook(() => useOAuth(), { wrapper });

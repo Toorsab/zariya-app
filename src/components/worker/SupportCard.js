@@ -1,27 +1,38 @@
 import React from 'react';
-import { TouchableOpacity, Linking, StyleSheet } from 'react-native';
-import { Text, Card } from '../ui';
-import { colors, spacing, radii } from '../../theme/tokens';
+import { Linking } from 'react-native';
+import { Card, Text, ListItem, Divider } from '../ui';
+import { spacing } from '../../theme/tokens';
+import { useTheme } from "../../theme/ThemeContext";
+import { LEGAL_URL } from '../../config/legal';
 
-export default function SupportCard({ whatsappNumber }) {
-  return (
-    <Card variant="dark" style={styles.card}>
+// SUPPORT — Help (WhatsApp) + Legal & Privacy (opens the website page in
+// the browser). See src/config/legal.js to change the URL.
+export default function SupportCard({
+  whatsappNumber,
+  style
+}) {
+  const {
+    colors
+  } = useTheme();
+  const styles = createStyles(colors);
+  return <Card variant="dark" style={[styles.card, style]}>
       <Text style={styles.cardLabel}>SUPPORT</Text>
-      <Text style={styles.desc}>Kaam ya payment mein masla? Hum se baat karein.</Text>
-      <TouchableOpacity
-        style={styles.whatsappBtn}
-        onPress={() => Linking.openURL(`https://wa.me/${whatsappNumber}?text=Zariya+app+mein+madad+chahiye`)}
-      >
-        <Text style={styles.whatsappBtnText}>💬 WhatsApp pe Rabta Karein</Text>
-      </TouchableOpacity>
-    </Card>
-  );
+      <ListItem dark icon="message-circle" label="Help & Support" onPress={() => Linking.openURL(`https://wa.me/${whatsappNumber}?text=Warkin+app+mein+madad+chahiye`)} />
+      <Divider inset />
+      <ListItem dark icon="file-text" label="Legal & Privacy" showChevron onPress={() => Linking.openURL(LEGAL_URL)} />
+    </Card>;
 }
-
-const styles = StyleSheet.create({
-  card: { marginHorizontal: spacing.lg, marginTop: spacing.md, marginBottom: spacing.xl },
-  cardLabel: { fontSize: 11, fontWeight: '700', color: colors.text.muted, letterSpacing: 1, textTransform: 'uppercase', marginBottom: spacing.md },
-  desc: { fontSize: 13, color: colors.text.muted, marginBottom: spacing.md, lineHeight: 20 },
-  whatsappBtn: { backgroundColor: colors.brand.whatsapp, borderRadius: radii.pill, padding: spacing.lg, alignItems: 'center' },
-  whatsappBtnText: { color: colors.text.inverse, fontWeight: '700', fontSize: 14 },
+const createStyles = colors => ({
+  card: {
+    marginHorizontal: spacing.lg,
+    marginTop: 14
+  },
+  cardLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.text.muted,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    marginBottom: spacing.xs
+  }
 });

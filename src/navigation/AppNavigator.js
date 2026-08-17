@@ -8,82 +8,101 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Text } from 'react-native';
-import { useAuth } from '../context/AuthContext';
-import { colors } from '../theme/tokens';
-
+import { useAuth } from '../context';
+import { useTheme } from "../theme/ThemeContext";
 import LoginScreen from '../screens/auth/LoginScreen';
 import CustomerHomeScreen from '../screens/customer/CustomerHomeScreen';
 import CustomerBookingsScreen from '../screens/customer/CustomerBookingsScreen';
 import WorkerHomeScreen from '../screens/worker/WorkerHomeScreen';
 import WorkerHistoryScreen from '../screens/worker/WorkerHistoryScreen';
-
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
-
 function CustomerTabs() {
-  return (
-    <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: { backgroundColor: colors.surface.darkBg, borderTopColor: colors.surface.darkAlt, paddingBottom: 5, height: 60 },
-        tabBarActiveTintColor: colors.brand.default,
-        tabBarInactiveTintColor: colors.text.muted,
-      }}>
-      <Tab.Screen
-        name="Home"
-        component={CustomerHomeScreen}
-        options={{ tabBarLabel: 'Home', tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>🏠</Text> }}
-      />
-      <Tab.Screen
-        name="Bookings"
-        component={CustomerBookingsScreen}
-        options={{ tabBarLabel: 'Bookings', tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📋</Text> }}
-      />
-    </Tab.Navigator>
-  );
+  const {
+    colors
+  } = useTheme();
+  return <Tab.Navigator screenOptions={{
+    headerShown: false,
+    tabBarStyle: {
+      backgroundColor: colors.surface.darkBg,
+      borderTopColor: colors.surface.darkAlt,
+      paddingBottom: 5,
+      height: 60
+    },
+    tabBarActiveTintColor: colors.brand.default,
+    tabBarInactiveTintColor: colors.text.muted
+  }}>
+      <Tab.Screen name="Home" component={CustomerHomeScreen} options={{
+      tabBarLabel: 'Home',
+      tabBarIcon: ({
+        color
+      }) => <Text style={{
+        fontSize: 20,
+        color
+      }}>🏠</Text>
+    }} />
+      <Tab.Screen name="Bookings" component={CustomerBookingsScreen} options={{
+      tabBarLabel: 'Bookings',
+      tabBarIcon: ({
+        color
+      }) => <Text style={{
+        fontSize: 20,
+        color
+      }}>📋</Text>
+    }} />
+    </Tab.Navigator>;
 }
-
 function WorkerTabs() {
-  return (
-    <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: { backgroundColor: colors.surface.darkBg, borderTopColor: colors.surface.darkAlt, paddingBottom: 5, height: 60 },
-        tabBarActiveTintColor: colors.brand.default,
-        tabBarInactiveTintColor: colors.text.muted,
-      }}>
-      <Tab.Screen
-        name="Requests"
-        component={WorkerHomeScreen}
-        options={{ tabBarLabel: 'Requests', tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📥</Text> }}
-      />
-      <Tab.Screen
-        name="History"
-        component={WorkerHistoryScreen}
-        options={{ tabBarLabel: 'History', tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>📊</Text> }}
-      />
-    </Tab.Navigator>
-  );
+  const {
+    colors
+  } = useTheme();
+  return <Tab.Navigator screenOptions={{
+    headerShown: false,
+    tabBarStyle: {
+      backgroundColor: colors.surface.darkBg,
+      borderTopColor: colors.surface.darkAlt,
+      paddingBottom: 5,
+      height: 60
+    },
+    tabBarActiveTintColor: colors.brand.default,
+    tabBarInactiveTintColor: colors.text.muted
+  }}>
+      <Tab.Screen name="Requests" component={WorkerHomeScreen} options={{
+      tabBarLabel: 'Requests',
+      tabBarIcon: ({
+        color
+      }) => <Text style={{
+        fontSize: 20,
+        color
+      }}>📥</Text>
+    }} />
+      <Tab.Screen name="History" component={WorkerHistoryScreen} options={{
+      tabBarLabel: 'History',
+      tabBarIcon: ({
+        color
+      }) => <Text style={{
+        fontSize: 20,
+        color
+      }}>📊</Text>
+    }} />
+    </Tab.Navigator>;
 }
-
 function AuthStack() {
-  return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+  return <Stack.Navigator screenOptions={{
+    headerShown: false
+  }}>
       <Stack.Screen name="Login" component={LoginScreen} />
-    </Stack.Navigator>
-  );
+    </Stack.Navigator>;
 }
-
 export default function AppNavigator() {
-  const { user, profile, loading } = useAuth();
-
+  const {
+    user,
+    profile,
+    loading
+  } = useAuth();
   if (loading) return null;
-
   if (!user) return <AuthStack />;
-
-  return (
-    <NavigationContainer>
+  return <NavigationContainer>
       {profile?.role === 'worker' ? <WorkerTabs /> : <CustomerTabs />}
-    </NavigationContainer>
-  );
+    </NavigationContainer>;
 }

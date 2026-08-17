@@ -5,10 +5,11 @@ import {
 import Mapbox from '@rnmapbox/maps';
 import * as Location from 'expo-location';
 import { logSupabaseError } from '../../utils/errors';
-import { fetchRoute } from '../../lib/mapbox';
-import { Text, Card } from '../../components/ui';
+import { fetchRoute, MAPBOX_STYLE_URL } from '../../lib/mapbox';
+import { Text, Card, Icon } from '../../components/ui';
 import OfflineBanner from '../../components/OfflineBanner';
 import { colors, spacing, radii } from '../../theme/tokens';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 const LOCATION_WATCH_INTERVAL_MS = 3000; // worker's own dot on this screen — a bit less frequent than the customer's, this is a focused single-purpose screen
 const ROUTE_REFRESH_INTERVAL_MS = 15000; // matches the polling cadence used elsewhere for worker→customer tracking
@@ -21,6 +22,12 @@ const ROUTE_REFRESH_INTERVAL_MS = 15000; // matches the polling cadence used els
 export default function WorkerNavigationMap({ route, navigation }) {
   const { customerName, destLat, destLng, address } = route.params || {};
   const hasDestination = typeof destLat === 'number' && typeof destLng === 'number';
+  // route.params here is customerName/destLat/destLng/address only —
+  // WorkerHomeScreen never passes a bookingId to this screen — so there is
+  // no real booking id to report. Previously this sent the customer's raw
+  // street address mislabeled as `booking_id`, which was both a wrong
+  // value and a privacy leak into analytics.
+  const { reportLoaded } = useScreenTracking('WorkerNavigationMap');
 
   const [myLocation, setMyLocation] = useState(null);
   // BUG FIX (verified-bugs pass): updateRoute below was only recreated when
@@ -70,7 +77,10 @@ export default function WorkerNavigationMap({ route, navigation }) {
       isMounted = false;
       watchRef.current?.remove();
     };
-  }, []);
+    // hasDestination derives from route.params, which never change after
+    // this screen is pushed (no setParams call anywhere) — safe to omit
+    // functionally, included here only to satisfy the lint rule.
+  }, [hasDestination]);
 
   // Fetch/refresh the route + frame the camera whenever we have both points.
   useEffect(() => {
@@ -114,7 +124,7 @@ export default function WorkerNavigationMap({ route, navigation }) {
 
   return (
     <View style={styles.container}>
-      <Mapbox.MapView style={StyleSheet.absoluteFill} styleURL={Mapbox.StyleURL.Dark} logoEnabled={false} attributionEnabled={false} compassEnabled={false}>
+      <Mapbox.MapView style={StyleSheet.absoluteFill} styleURL={MAPBOX_STYLE_URL || Mapbox.StyleURL.Dark} logoEnabled={false} attributionEnabled={false} compassEnabled={false}>
         <Mapbox.Camera ref={cameraRef} centerCoordinate={destCoordinate || [67.0011, 24.8607]} zoomLevel={hasDestination ? 12 : 5} />
 
         {myLocation && (
@@ -128,7 +138,7 @@ export default function WorkerNavigationMap({ route, navigation }) {
         {destCoordinate && (
           <Mapbox.PointAnnotation id="destination-pin" coordinate={destCoordinate}>
             <View style={styles.destPinOuter}>
-              <Text style={styles.destPinIcon}>📍</Text>
+              <Icon name="map-pin" size="lg" color="danger" />
             </View>
           </Mapbox.PointAnnotation>
         )}
@@ -148,8 +158,8 @@ export default function WorkerNavigationMap({ route, navigation }) {
       </View>
 
       <SafeAreaView style={styles.topBar} pointerEvents="box-none">
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Text style={styles.backBtnText}>‹</Text>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <Icon name="chevron-left" size="md" color="primary" />
         </TouchableOpacity>
       </SafeAreaView>
 
@@ -157,17 +167,23 @@ export default function WorkerNavigationMap({ route, navigation }) {
         <Card variant="dark" style={styles.card}>
           {!hasDestination ? (
             <Text variant="body" style={{ color: colors.text.muted, lineHeight: 20 }}>
-              Is booking ke liye exact coordinates save nahi hain (customer ne address manually likha tha) —
-              address neeche dekh kar khud navigate karein: {address || '—'}
+              Exact coordinates aren't saved for this booking (the customer entered the address manually) —
+              please navigate using the address below: {address || '—'}
             </Text>
           ) : (
             <>
-              <Text variant="bodyStrong" style={{ color: colors.text.inverse, marginBottom: spacing.xs }}>
-                👤 {customerName || 'Customer'} ki taraf
-              </Text>
-              <Text variant="caption" style={{ color: colors.text.muted, lineHeight: 18 }} numberOfLines={2}>
-                📍 {address}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: spacing.xs }}>
+                <Icon name="user" size="xs" color="muted" />
+                <Text variant="bodyStrong" style={{ color: colors.text.inverse }}>
+                  {' '}{customerName || 'Customer'} ki taraf
+                </Text>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+                <Icon name="map-pin" size="xs" color="muted" />
+                <Text variant="caption" style={{ color: colors.text.muted, lineHeight: 18, flex: 1 }} numberOfLines={2}>
+                  {' '}{address}
+                </Text>
+              </View>
               {loadingRoute ? (
                 <ActivityIndicator color={colors.brand.default} style={{ marginTop: spacing.md }} />
               ) : etaMinutes != null ? (
@@ -185,7 +201,7 @@ export default function WorkerNavigationMap({ route, navigation }) {
                 </View>
               ) : (
                 <Text variant="caption" style={{ color: colors.text.muted, marginTop: spacing.md }}>
-                  Route load nahi ho saka — thodi dair mein dobara try hoga.
+                  Could not load route — will retry shortly.
                 </Text>
               )}
             </>
@@ -211,7 +227,6 @@ const styles = StyleSheet.create({
   destPinOuter: {
     width: 34, height: 34, alignItems: 'center', justifyContent: 'center',
   },
-  destPinIcon: { fontSize: 28 },
   topBar: { position: 'absolute', top: 0, left: 0, right: 0 },
   backBtn: {
     marginTop: spacing.sm, marginLeft: spacing.lg, width: 42, height: 42, borderRadius: 21,

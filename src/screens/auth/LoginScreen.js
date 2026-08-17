@@ -1,55 +1,89 @@
-import React, { useState } from 'react';
-import {
-  View, TextInput, TouchableOpacity,
-  StyleSheet, Alert, ActivityIndicator,
-  KeyboardAvoidingView, Platform, ScrollView
-} from 'react-native';
-import { useAuth } from '../../context/AuthContext';
+import React, { useState, useRef, useEffect } from 'react';
+import { View, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Animated, Linking } from 'react-native';
+import { useAuth } from '../../context';
 import { getUserFriendlyMessage } from '../../utils/errors';
-import { Text, Card, Button } from '../../components/ui';
+import { Text, Input, Button } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
+import GoogleIcon from '../../components/auth/GoogleIcon';
 import PasswordField from '../../components/auth/PasswordField';
 import OfflineBanner from '../../components/OfflineBanner';
-import { colors, spacing, radii } from '../../theme/tokens';
+import { spacing, radii, motion } from '../../theme/tokens';
+import { useTheme } from "../../theme/ThemeContext";
+import { LEGAL_URL } from '../../config/legal';
+import { useTranslation } from '../../i18n';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
 
 // Same "03XXXXXXXXX" phone validation used everywhere else in the app
-// (RegisterScreen, VerificationScreen). Anything with "@" is treated as
-// email; otherwise we validate it as a Pakistani mobile number.
+// (PhoneEntryScreen, VerificationScreen). Login is phone-only now — no
+// email identifier — same as signup.
 const PHONE_REGEX = /^03\d{9}$/;
-
-export default function LoginScreen({ navigation }) {
-  const [identifier, setIdentifier] = useState('');
+export default function LoginScreen({
+  navigation
+}) {
+  const {
+    colors,
+    elevation
+  } = useTheme();
+  const styles = createStyles(colors, elevation);
+  const {
+    t
+  } = useTranslation();
+  const {
+    reportLoaded
+  } = useScreenTracking('Login');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [fbLoading, setFbLoading] = useState(false);
   const {
-    signInWithEmailOrPhone, signInWithGoogle, signInWithFacebook,
+    signInWithPhone,
+    signInWithGoogle
   } = useAuth();
+  const trimmed = phone.trim();
+  const showPassword = trimmed.length > 0;
+  const anyLoading = loading || googleLoading;
 
-  const trimmed = identifier.trim();
-  const isEmail = trimmed.includes('@');
-  const anyLoading = loading || googleLoading || fbLoading;
-
+  // The interface adapts to what the user is doing, not the other way
+  // around: as soon as they start typing a phone number, "Continue with
+  // Google" fades out of the way and the password field settles in below
+  // — driven purely by whether the phone field has content, so it also
+  // reverses cleanly if they clear it back to empty.
+  const socialAnim = useRef(new Animated.Value(1)).current;
+  const passwordAnim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(socialAnim, {
+      toValue: showPassword ? 0 : 1,
+      duration: showPassword ? motion.fast : motion.base,
+      useNativeDriver: false
+    }).start();
+    Animated.timing(passwordAnim, {
+      toValue: showPassword ? 1 : 0,
+      duration: motion.base,
+      useNativeDriver: true
+    }).start();
+  }, [showPassword]);
   const handleSubmit = async () => {
     if (!trimmed) {
-      Alert.alert('Zariya', 'Email ya phone number likhein'); return;
+      Alert.alert(t('common.appName'), t('auth.errors.enterPhone'));
+      return;
     }
-    if (isEmail && !/^\S+@\S+\.\S+$/.test(trimmed)) {
-      Alert.alert('Zariya', 'Sahi email address likhein'); return;
-    }
-    if (!isEmail && !PHONE_REGEX.test(trimmed)) {
-      Alert.alert('Zariya', 'Phone number 03 se shuru aur 11 digits ka hona chahiye'); return;
+    if (!PHONE_REGEX.test(trimmed)) {
+      Alert.alert(t('common.appName'), t('auth.errors.validPhone'));
+      return;
     }
     if (!password) {
-      Alert.alert('Zariya', 'Password likhein'); return;
+      Alert.alert(t('common.appName'), t('auth.errors.enterPassword'));
+      return;
     }
     setLoading(true);
-    try { await signInWithEmailOrPhone(trimmed, password); }
-    catch (error) { Alert.alert('Login Nahi Hua', getUserFriendlyMessage(error)); }
-    finally { setLoading(false); }
+    try {
+      await signInWithPhone(trimmed, password);
+    } catch (error) {
+      Alert.alert(t('auth.errors.loginFailed'), getUserFriendlyMessage(error));
+    } finally {
+      setLoading(false);
+    }
   };
-
   const handleGoogleLogin = async () => {
     setGoogleLoading(true);
     try {
@@ -62,170 +96,141 @@ export default function LoginScreen({ navigation }) {
           userId: result.userId,
           name: result.name,
           email: result.email,
-          provider: result.provider,
+          provider: result.provider
         });
       }
       // Agar needsProfile false hai to RootNavigation automatically sahi stack show karega
     } catch (error) {
-      Alert.alert('Google Login Error', getUserFriendlyMessage(error));
+      Alert.alert(t('auth.errors.googleLoginError'), getUserFriendlyMessage(error));
     } finally {
       setGoogleLoading(false);
     }
   };
-
-  const handleFacebookLogin = async () => {
-    setFbLoading(true);
-    try {
-      // App ID/Secret configured server-side in Supabase Dashboard
-      // (Authentication → Providers → Facebook) — not passed from the app.
-      const result = await signInWithFacebook();
-      if (result.cancelled) return;
-      if (result.needsProfile) {
-        navigation.navigate('CompleteProfile', {
-          userId: result.userId,
-          name: result.name,
-          email: result.email,
-          provider: result.provider,
-        });
-      }
-    } catch (error) {
-      Alert.alert('Facebook Login Error', getUserFriendlyMessage(error));
-    } finally {
-      setFbLoading(false);
-    }
-  };
-
-  return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+  return <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <OfflineBanner />
       <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
-        <AuthLogo tagline="Kaam dhundna ab aasaan hai" />
+        <AuthLogo />
 
-        <Card style={styles.card}>
-          <Text variant="h3" style={styles.cardTitle}>Login Karein</Text>
-
-          {/* ── Google Sign In ─────────────────────────────────────────── */}
-          <TouchableOpacity
-            style={styles.googleBtn}
-            onPress={handleGoogleLogin}
-            disabled={anyLoading}>
-            {googleLoading ? (
-              <ActivityIndicator color={colors.text.primary} size="small" />
-            ) : (
-              <>
-                <Text style={styles.googleIcon}>G</Text>
-                <Text variant="bodyStrong">Google se Login Karein</Text>
-              </>
-            )}
+        {/* ── Continue with Google + divider — fades out as soon as the
+            user starts entering their phone number, so the interface
+            reads as adapting to their task rather than an animation
+            playing on top of it. ──────────────────────────────────── */}
+        <Animated.View style={{
+        opacity: socialAnim,
+        maxHeight: socialAnim.interpolate({
+          inputRange: [0, 1],
+          outputRange: [0, 160]
+        }),
+        overflow: 'hidden'
+      }}>
+          <TouchableOpacity style={styles.googleBtn} onPress={handleGoogleLogin} disabled={anyLoading}>
+            {googleLoading ? <ActivityIndicator color={colors.text.primary} size="small" /> : <>
+                <GoogleIcon size={20} />
+                <Text variant="bodyStrong">{t('auth.googleLogin')}</Text>
+              </>}
           </TouchableOpacity>
 
-          {/* ── Facebook Sign In ───────────────────────────────────────── */}
-          <TouchableOpacity
-            style={styles.fbBtn}
-            onPress={handleFacebookLogin}
-            disabled={anyLoading}>
-            {fbLoading ? (
-              <ActivityIndicator color={colors.text.inverse} size="small" />
-            ) : (
-              <>
-                <Text style={styles.fbIcon}>f</Text>
-                <Text style={{ color: colors.text.inverse, fontSize: 14, fontWeight: '700' }}>
-                  Facebook se Login Karein
-                </Text>
-              </>
-            )}
-          </TouchableOpacity>
-
-          {/* Divider */}
           <View style={styles.dividerRow}>
             <View style={styles.dividerLine} />
-            <Text variant="caption" color="muted">ya email/phone se</Text>
+            <Text variant="caption" color="invertedSecondary">{t('auth.orDivider')}</Text>
             <View style={styles.dividerLine} />
           </View>
+        </Animated.View>
 
-          {/* ── Unified Email / Phone Input ─────────────────────────────── */}
-          <Text variant="label" style={styles.label}>Email ya Phone Number</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="email@example.com ya 03XXXXXXXXX"
-            value={identifier}
-            onChangeText={setIdentifier}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            placeholderTextColor={colors.text.muted}
-          />
+        {/* ── Phone Input ──────────────────────────────────────────────── */}
+        <Input variant="dark" placeholder={t('auth.phonePlaceholder')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={11} />
 
-          {/* Password shown for both email and phone now — both are
-              password-based login. (Email accounts created before this
-              change, if any, won't have a password; there were none in
-              production as of this change.) */}
-          {trimmed.length > 0 && (
-            <PasswordField
-              label="Password"
-              placeholder="••••••••"
-              value={password}
-              onChangeText={setPassword}
-            />
-          )}
+        {/* ── Password — hidden until the phone number entry begins ──── */}
+        {showPassword && <Animated.View style={{
+        opacity: passwordAnim,
+        transform: [{
+          translateY: passwordAnim.interpolate({
+            inputRange: [0, 1],
+            outputRange: [8, 0]
+          })
+        }]
+      }}>
+            <PasswordField variant="dark" placeholder={t('auth.passwordPlaceholder')} value={password} onChangeText={setPassword} />
+          </Animated.View>}
 
-          <Button loading={loading} disabled={anyLoading} onPress={handleSubmit} style={styles.submitBtn}>
-            Login Karein →
-          </Button>
+        <Button loading={loading} disabled={anyLoading} onPress={handleSubmit} style={styles.submitBtn}>
+          {t('auth.loginButton')}
+        </Button>
 
-          <TouchableOpacity style={styles.linkRow} onPress={() => navigation.navigate('PhoneEntry')}>
-            <Text variant="body" color="secondary">Naya account? </Text>
-            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>Account Banayein</Text>
-          </TouchableOpacity>
-        </Card>
+        <TouchableOpacity style={styles.linkRow} onPress={() => navigation.navigate('PhoneEntry')}>
+          <Text variant="body" color="invertedSecondary">{t('auth.newAccountPrompt')}</Text>
+          <Text variant="bodyStrong" style={{
+          color: colors.brand.default
+        }}>{t('auth.newAccountLink')}</Text>
+        </TouchableOpacity>
+
+        {/* ── Terms & privacy reminder — same LEGAL_URL used across the
+            app (profile/support screens), so it stays a single source
+            of truth once the real website page is live. ────────────── */}
+        <Text variant="caption" color="invertedSecondary" style={styles.legalNote}>
+          By continuing, you agree to our{' '}
+          <Text variant="caption" style={{
+          color: colors.brand.default
+        }} onPress={() => Linking.openURL(LEGAL_URL)}>
+            Terms & Privacy Policy
+          </Text>
+        </Text>
       </ScrollView>
-    </KeyboardAvoidingView>
-  );
+    </KeyboardAvoidingView>;
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface.dark },
-  inner: { flexGrow: 1, justifyContent: 'center', padding: spacing.xxl },
-  card: { borderRadius: radii.xl, padding: spacing.xxl },
-  cardTitle: { marginBottom: spacing.lg },
-
+const createStyles = (colors, elevation) => StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.surface.dark
+  },
+  inner: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    padding: spacing.xxl
+  },
   // Google button
   googleBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.md, justifyContent: 'center',
-    backgroundColor: colors.surface.card, borderRadius: radii.lg, padding: spacing.lg,
-    borderWidth: 2, borderColor: colors.surface.border, marginBottom: spacing.md,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08, shadowRadius: 4, elevation: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    justifyContent: 'center',
+    backgroundColor: colors.surface.card,
+    borderRadius: radii.pill,
+    padding: spacing.lg,
+    marginBottom: spacing.xl,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2
+    },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 2
   },
-  googleIcon: {
-    width: 28, height: 28, borderRadius: 14,
-    backgroundColor: colors.semantic.info, color: colors.text.inverse,
-    fontSize: 16, fontWeight: '800',
-    textAlign: 'center', lineHeight: 28,
-  },
-
-  // Facebook button
-  fbBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.md, justifyContent: 'center',
-    backgroundColor: colors.brand.facebook, borderRadius: radii.lg, padding: spacing.lg,
-    marginBottom: spacing.lg,
-  },
-  fbIcon: {
-    width: 28, height: 28, borderRadius: 14,
-    backgroundColor: colors.surface.card, color: colors.brand.facebook,
-    fontSize: 16, fontWeight: '800',
-    textAlign: 'center', lineHeight: 28,
-  },
-
   // Divider
-  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.lg },
-  dividerLine: { flex: 1, height: 1, backgroundColor: colors.surface.border },
-
-  label: { marginBottom: spacing.xs },
-  input: {
-    backgroundColor: colors.surface.background, borderRadius: radii.md, padding: spacing.lg,
-    fontSize: 15, color: colors.text.primary, marginBottom: spacing.lg,
-    borderWidth: 1, borderColor: colors.surface.border,
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginBottom: spacing.xl
   },
-  submitBtn: { marginTop: spacing.xs, marginBottom: spacing.lg },
-  linkRow: { flexDirection: 'row', justifyContent: 'center' },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: 'rgba(255,255,255,0.14)'
+  },
+  submitBtn: {
+    marginTop: spacing.sm,
+    marginBottom: spacing.xl
+  },
+  linkRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: spacing.xs
+  },
+  legalNote: {
+    textAlign: 'center',
+    marginTop: spacing.lg,
+    paddingHorizontal: spacing.md
+  }
 });

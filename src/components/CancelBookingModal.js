@@ -1,45 +1,45 @@
 import React, { useState } from 'react';
-import {
-  View, Text, StyleSheet, Modal, TouchableOpacity, ActivityIndicator,
-} from 'react-native';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { supabase } from '../lib/supabase';
 import { handleSupabaseError } from '../utils/errors';
-import { colors, spacing, radii } from '../theme/tokens';
-
-const CANCEL_REASONS = [
-  'Worker nahi aaya',
-  'Ghalat price tha',
-  'Meri zaroorat nahi rahi',
-  'Kuch aur',
-];
-
-export default function CancelBookingModal({ visible, onClose, booking, onCancelled }) {
+import Icon from './ui/Icon';
+import { spacing, radii } from '../theme/tokens';
+import { useTheme } from "../theme/ThemeContext";
+import { CANCELLABLE_STATUSES } from '../lib/bookingStatuses';
+const CANCEL_REASONS = ['Worker did not show up', 'Price was wrong', 'No longer needed', 'Other'];
+export default function CancelBookingModal({
+  visible,
+  onClose,
+  booking,
+  onCancelled
+}) {
+  const {
+    colors
+  } = useTheme();
+  const styles = createStyles(colors);
   const [reason, setReason] = useState(null);
   const [loading, setLoading] = useState(false);
-
   const reset = () => setReason(null);
-
   const handleClose = () => {
     reset();
     onClose();
   };
-
   const confirmCancel = async () => {
     if (!reason || !booking?.id) return;
     setLoading(true);
-    const { data: updated, error } = await supabase
-      .from('bookings')
-      .update({ status: 'cancelled', cancellation_reason: reason })
-      .eq('id', booking.id)
-      .in('status', ['pending', 'accepted'])
-      .select('id');
+    const {
+      data: updated,
+      error
+    } = await supabase.from('bookings').update({
+      status: 'cancelled',
+      cancellation_reason: reason
+    }).eq('id', booking.id).in('status', CANCELLABLE_STATUSES).select('id');
     setLoading(false);
     if (handleSupabaseError(error, 'Booking cancel karte waqt')) return;
     if (!updated || updated.length === 0) {
-      handleSupabaseError(
-        { message: 'Booking ab cancel nahi ho sakti — status pehle hi change ho chuka hai.' },
-        'Cancel race condition'
-      );
+      handleSupabaseError({
+        message: 'This booking can no longer be cancelled — its status has already changed.'
+      }, 'Cancel race condition');
       onClose();
       return;
     }
@@ -47,58 +47,98 @@ export default function CancelBookingModal({ visible, onClose, booking, onCancel
     onCancelled?.();
     onClose();
   };
-
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose}>
+  return <Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose}>
       <View style={styles.overlay}>
         <View style={styles.card}>
-          <Text style={styles.title}>Booking Cancel Karna Chahte Hain?</Text>
-          <Text style={styles.subtitle}>Wajah batayein</Text>
+          <Text style={styles.title}>Cancel This Booking?</Text>
+          <Text style={styles.subtitle}>Please tell us why</Text>
 
-          {CANCEL_REASONS.map(r => (
-            <TouchableOpacity
-              key={r}
-              style={[styles.reasonCard, reason === r && styles.reasonCardActive]}
-              onPress={() => setReason(r)}>
+          {CANCEL_REASONS.map(r => <TouchableOpacity key={r} style={[styles.reasonCard, reason === r && styles.reasonCardActive]} onPress={() => setReason(r)}>
               <Text style={[styles.reasonText, reason === r && styles.reasonTextActive]}>{r}</Text>
-              {reason === r && <Text style={styles.checkmark}>✓</Text>}
-            </TouchableOpacity>
-          ))}
+              {reason === r && <Icon name="check" size="sm" color="default" />}
+            </TouchableOpacity>)}
 
-          <TouchableOpacity
-            style={[styles.confirmBtn, !reason && styles.confirmBtnDisabled]}
-            onPress={confirmCancel}
-            disabled={!reason || loading}>
-            {loading
-              ? <ActivityIndicator color={colors.text.inverse} />
-              : <Text style={styles.confirmBtnText}>Confirm Cancel</Text>
-            }
+          <TouchableOpacity style={[styles.confirmBtn, !reason && styles.confirmBtnDisabled]} onPress={confirmCancel} disabled={!reason || loading}>
+            {loading ? <ActivityIndicator color={colors.text.inverse} /> : <Text style={styles.confirmBtnText}>Confirm Cancel</Text>}
           </TouchableOpacity>
-          <TouchableOpacity onPress={handleClose} style={{ alignItems: 'center', padding: 10 }}>
-            <Text style={styles.dismissText}>Wapas Jao</Text>
+          <TouchableOpacity onPress={handleClose} style={{
+          alignItems: 'center',
+          padding: 10
+        }}>
+            <Text style={styles.dismissText}>Go Back</Text>
           </TouchableOpacity>
         </View>
       </View>
-    </Modal>
-  );
+    </Modal>;
 }
-
-const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  card: { backgroundColor: colors.surface.card, borderTopLeftRadius: radii.xl + 4, borderTopRightRadius: radii.xl + 4, padding: spacing.xxl, paddingBottom: 36 },
-  title: { fontSize: 18, fontWeight: '800', color: colors.text.primary, marginBottom: spacing.xs },
-  subtitle: { fontSize: 12, color: colors.text.secondary, marginBottom: spacing.xl },
-  reasonCard: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    backgroundColor: colors.surface.background, borderRadius: radii.md, padding: 13, marginBottom: spacing.sm,
-    borderWidth: 1.5, borderColor: colors.surface.border,
+const createStyles = colors => StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end'
   },
-  reasonCardActive: { borderColor: colors.semantic.danger, backgroundColor: colors.semantic.dangerLight },
-  reasonText: { fontSize: 13, color: colors.text.primary },
-  reasonTextActive: { color: colors.semantic.danger, fontWeight: '700' },
-  checkmark: { color: colors.semantic.danger, fontWeight: '800' },
-  confirmBtn: { backgroundColor: colors.semantic.danger, borderRadius: radii.lg, padding: spacing.xl, alignItems: 'center', marginTop: spacing.lg },
-  confirmBtnDisabled: { opacity: 0.4 },
-  confirmBtnText: { color: colors.text.inverse, fontWeight: '700', fontSize: 15 },
-  dismissText: { color: colors.text.muted, fontSize: 13 },
+  card: {
+    backgroundColor: colors.surface.card,
+    borderTopLeftRadius: radii.xl + 4,
+    borderTopRightRadius: radii.xl + 4,
+    padding: spacing.xxl,
+    paddingBottom: 36
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: colors.text.primary,
+    marginBottom: spacing.xs
+  },
+  subtitle: {
+    fontSize: 12,
+    color: colors.text.secondary,
+    marginBottom: spacing.xl
+  },
+  reasonCard: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: colors.surface.background,
+    borderRadius: radii.md,
+    padding: 13,
+    marginBottom: spacing.sm,
+    borderWidth: 1.5,
+    borderColor: colors.surface.border
+  },
+  reasonCardActive: {
+    borderColor: colors.semantic.danger,
+    backgroundColor: colors.semantic.dangerLight
+  },
+  reasonText: {
+    fontSize: 13,
+    color: colors.text.primary
+  },
+  reasonTextActive: {
+    color: colors.semantic.danger,
+    fontWeight: '700'
+  },
+  checkmark: {
+    color: colors.semantic.danger,
+    fontWeight: '800'
+  },
+  confirmBtn: {
+    backgroundColor: colors.semantic.danger,
+    borderRadius: radii.lg,
+    padding: spacing.xl,
+    alignItems: 'center',
+    marginTop: spacing.lg
+  },
+  confirmBtnDisabled: {
+    opacity: 0.4
+  },
+  confirmBtnText: {
+    color: colors.text.inverse,
+    fontWeight: '700',
+    fontSize: 15
+  },
+  dismissText: {
+    color: colors.text.muted,
+    fontSize: 13
+  }
 });

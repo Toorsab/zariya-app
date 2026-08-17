@@ -27,6 +27,31 @@ function format(level, args) {
   return [`[${timestamp}] [${level}]`, ...args];
 }
 
+// BUG FIX: `Error.prototype.message` / `.stack` are non-enumerable, so
+// `JSON.stringify(someError)` returns "{}" — every real Error instance
+// passed to logger.error() (thrown fetch errors, Supabase Realtime
+// channel errors, etc.) was losing 100% of its useful info both in the
+// console output and in what got sent to Sentry (e.g. Sentry issue
+// REACT-NATIVE-K: "Worker bookings realtime subscription: {}"). This
+// pulls the real fields out first so Error instances serialize properly;
+// plain objects/strings behave exactly as before.
+function serializeForLog(a) {
+  if (typeof a === 'string') return a;
+  if (a instanceof Error) {
+    return JSON.stringify({
+      name: a.name,
+      message: a.message,
+      stack: a.stack,
+      ...a, // preserve any custom enumerable props (e.g. .code)
+    });
+  }
+  try {
+    return JSON.stringify(a);
+  } catch (_) {
+    return String(a);
+  }
+}
+
 export const logger = {
   info: (...args) => {
     if (isDev) console.log(...format('INFO', args));
@@ -40,7 +65,7 @@ export const logger = {
     console.error(...format('ERROR', args));
     try {
       Sentry.captureMessage(
-        args.map(a => (typeof a === 'string' ? a : JSON.stringify(a))).join(' '),
+        args.map(serializeForLog).join(' '),
         'error'
       );
     } catch (_) {

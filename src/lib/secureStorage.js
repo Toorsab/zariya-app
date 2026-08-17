@@ -53,6 +53,12 @@ export const secureStorage = {
     if (approxByteLength > SECURE_STORE_SAFE_BYTE_LIMIT) {
       logger.warn('secureStorage.setItem: value exceeds SecureStore safe size, using AsyncStorage fallback for this key', safeKey);
       await AsyncStorage.setItem(`fallback:${safeKey}`, value);
+      // BUG FIX: also clear any older value already sitting in SecureStore
+      // for this key. getItem() checks SecureStore first and returns it if
+      // non-null — without this, a stale/outdated token left behind in
+      // SecureStore would keep being returned instead of the fresh one
+      // that was just written to the fallback location.
+      await SecureStore.deleteItemAsync(safeKey).catch(() => {});
       return;
     }
     try {
@@ -62,6 +68,10 @@ export const secureStorage = {
     } catch (e) {
       logger.warn('secureStorage.setItem: SecureStore write failed, using AsyncStorage fallback', e?.message);
       await AsyncStorage.setItem(`fallback:${safeKey}`, value);
+      // BUG FIX: same stale-value problem as above — a previous successful
+      // SecureStore write for this key must not be left behind to shadow
+      // the newer value we just wrote to the fallback.
+      await SecureStore.deleteItemAsync(safeKey).catch(() => {});
     }
   },
 

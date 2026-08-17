@@ -1,0 +1,13 @@
+-- profiles uses a strict column-level SELECT whitelist for anon/authenticated
+-- (20260723092252_fix_profiles_column_select_grant.sql) — table-level SELECT
+-- is fully revoked, so every column the app queries or filters on must be
+-- explicitly granted, or the ENTIRE query fails with "permission denied for
+-- table profiles" (not just that field silently coming back null).
+--
+-- Caught before shipping: active_booking_count (added to selectBestWorker's
+-- .select() list in this same change) and city_id (new column, this
+-- migration) were both missing from the whitelist. Verified live as
+-- authenticated role before this fix: SELECT active_booking_count FROM
+-- profiles -> permission denied. This would have broken every "Abhi
+-- Chahiye" auto-assign tap.
+GRANT SELECT (active_booking_count, city_id) ON public.profiles TO anon, authenticated;

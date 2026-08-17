@@ -3,9 +3,16 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import * as Sentry from '@sentry/react-native';
 import { logSupabaseError } from '../utils/errors';
 import { goBack } from '../navigation/navigationRef';
-import { colors, spacing, radii } from '../theme/tokens';
+import Icon from './ui/Icon';
+import { spacing, radii } from '../theme/tokens';
+import { ThemeContext } from '../theme/ThemeContext';
 
 export default class ErrorBoundary extends React.Component {
+  // Class components can't use the useTheme() hook, so this reads the raw
+  // ThemeContext directly via `this.context` (React's built-in pattern for
+  // class components) instead.
+  static contextType = ThemeContext;
+
   constructor(props) {
     super(props);
     this.state = { hasError: false, errorMessage: '' };
@@ -40,6 +47,8 @@ export default class ErrorBoundary extends React.Component {
   };
 
   render() {
+    const { colors } = this.context;
+    const styles = createStyles(colors);
     if (this.state.hasError) {
       // RELIABILITY: when used to wrap a single screen (screenLevel prop),
       // also offer a "go back" option — a crash caused by bad route params
@@ -47,19 +56,22 @@ export default class ErrorBoundary extends React.Component {
       // Karein" alone, leaving the user stuck with no way out of that screen.
       return (
         <View style={styles.container}>
-          <Text style={styles.icon}>⚠️</Text>
-          <Text style={styles.title}>Kuch Masla Ho Gaya</Text>
+          <Icon name="alert-triangle" size="xl" color="muted" style={styles.icon} />
+          <Text style={styles.title}>Something Went Wrong</Text>
           <Text style={styles.desc}>
             {this.props.screenLevel
-              ? 'Is screen par ek unexpected error aaya. Dobara try karein ya wapas jayein.'
-              : 'App mein ek unexpected error aaya. Dobara try karein.'}
+              ? 'An unexpected error occurred on this screen. Please try again or go back.'
+              : 'An unexpected error occurred in the app. Please try again.'}
           </Text>
           <TouchableOpacity style={styles.btn} onPress={this.handleReset}>
-            <Text style={styles.btnText}>Dobara Try Karein</Text>
+            <Text style={styles.btnText}>Try Again</Text>
           </TouchableOpacity>
           {this.props.screenLevel && (
             <TouchableOpacity style={styles.secondaryBtn} onPress={this.handleGoBack}>
-              <Text style={styles.secondaryBtnText}>← Wapas Jayein</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Icon name="chevron-left" size="sm" color="secondary" />
+                <Text style={styles.secondaryBtnText}> Go Back</Text>
+              </View>
             </TouchableOpacity>
           )}
         </View>
@@ -90,12 +102,12 @@ export function withErrorBoundary(ScreenComponent) {
   return ScreenWithErrorBoundary;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1, backgroundColor: colors.surface.background,
     alignItems: 'center', justifyContent: 'center', padding: spacing.xxxl,
   },
-  icon: { fontSize: 56, marginBottom: spacing.lg },
+  icon: { marginBottom: spacing.lg },
   title: { fontSize: 20, fontWeight: '800', color: colors.text.primary, marginBottom: spacing.md, textAlign: 'center' },
   desc: { fontSize: 14, color: colors.text.secondary, textAlign: 'center', lineHeight: 22, marginBottom: spacing.xxxl - 4 },
   btn: { backgroundColor: colors.brand.default, borderRadius: radii.lg, paddingVertical: spacing.lg, paddingHorizontal: spacing.xxxl },

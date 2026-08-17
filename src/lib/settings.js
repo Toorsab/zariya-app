@@ -32,6 +32,18 @@ export async function fetchPlatformSettings(forceRefresh = false) {
     city_islamabad_rawalpindi: 'true',
     city_faisalabad: 'false',
     city_peshawar: 'false',
+    // UX/Performance settings (Phase 4)
+    location_watch_interval_ms: '1500',
+    tracking_poll_interval_ms: '15000',
+    queue_threshold_ms: '7200000', // 2 hours for scheduled bookings
+    fallback_zoom: '11',
+    live_zoom: '16',
+    cache_ttl_ms: '300000', // 5 minutes
+    upload_timeout_ms: '60000',
+    api_timeout_ms: '15000',
+    realtime_events_per_second: '10',
+    startup_timeout_ms: '6000',
+    onboarding_key: 'zariya_onboarding_done',
   };
 
   try {

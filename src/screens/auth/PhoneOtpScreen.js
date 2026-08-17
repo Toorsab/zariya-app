@@ -1,161 +1,208 @@
 import React, { useState } from 'react';
-import {
-  TextInput, TouchableOpacity,
-  StyleSheet, Alert,
-  KeyboardAvoidingView, Platform, ScrollView
-} from 'react-native';
-import { useAuth } from '../../context/AuthContext';
+import { TextInput, TouchableOpacity, StyleSheet, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { useAuth } from '../../context';
+import { supabase } from '../../lib/supabase';
+import { logSupabaseError } from '../../utils/errors';
 import { getUserFriendlyMessage } from '../../utils/errors';
 import { Text, Card, Button } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
 import OfflineBanner from '../../components/OfflineBanner';
-import { colors, spacing, radii } from '../../theme/tokens';
+import { spacing, radii } from '../../theme/tokens';
+import { useTheme } from "../../theme/ThemeContext";
+import { useTranslation } from '../../i18n';
+import { useScreenTracking } from '../../hooks/useScreenTracking';
 
-export default function PhoneOtpScreen({ route, navigation }) {
-  const { phone, flow = 'signup', role, userId: existingUserId } = route.params || {};
+// Signup-only screen — login never routes here (LoginScreen is phone +
+// password straight to signInWithPhone, no OTP step). OTP is only ever
+// asked once, the first time an account is created.
+export default function PhoneOtpScreen({
+  route,
+  navigation
+}) {
+  const {
+    colors
+  } = useTheme();
+  const styles = createStyles(colors);
+  const {
+    t
+  } = useTranslation();
+  const {
+    reportLoaded
+  } = useScreenTracking('PhoneOtp', {
+    flow: 'signup'
+  });
+  const {
+    phone,
+    password,
+    role
+  } = route.params || {};
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
-  const { verifyPhoneOtp, signInWithPhone, sendPhoneOtp } = useAuth();
-
+  const {
+    verifyPhoneOtp,
+    sendPhoneOtp
+  } = useAuth();
   const handleVerify = async () => {
     const trimmed = code.trim();
     if (trimmed.length < 6) {
-      Alert.alert('Zariya', '6-digit code likhein');
+      Alert.alert(t('common.appName'), t('auth.errors.enterCode'));
       return;
     }
     setLoading(true);
     try {
-      if (flow === 'login') {
-        // For login, use phone + password (password is the OTP in this case)
-        // Actually, for login we should verify the OTP and sign in
-        const result = await verifyPhoneOtp(phone, trimmed);
-        if (result.success && !result.needsProfile) {
-          // Already has profile, RootNavigation will handle routing
-          return;
+      const result = await verifyPhoneOtp(phone, trimmed);
+
+      // Save the password chosen on PhoneEntryScreen onto the freshly
+      // verified auth user — this is what lets the same phone number +
+      // password log back in later without another OTP (signInWithPhone
+      // in context/index.tsx). Verifying the OTP already established a
+      // session for this user, so updateUser can set it directly.
+      if (password) {
+        const {
+          error: pwError
+        } = await supabase.auth.updateUser({
+          password
+        });
+        if (pwError) {
+          logSupabaseError(pwError, 'PhoneOtpScreen: setting signup password');
+          // Not fatal to the signup flow itself — surface it, but still
+          // let the user continue completing their profile. They can set
+          // a password later from their profile if this failed.
+          Alert.alert(t('common.error'), getUserFriendlyMessage(pwError));
         }
-        // New user from login flow - shouldn't happen but handle
-        if (result.needsProfile) {
-          navigation.navigate('ServiceSelection', {
+      }
+      if (result.success && !result.needsProfile) {
+        // Existing user - RootNavigation handles routing
+        return;
+      }
+      if (result.needsProfile) {
+        // New user - go to service selection (worker) or complete-profile (customer)
+        // We need to know the role. If not provided, ask for it.
+        if (role) {
+          if (role === 'worker') {
+            navigation.navigate('ServiceSelection', {
+              userId: result.userId,
+              phone: result.phone,
+              email: result.email,
+              isNewUser: true
+            });
+          } else {
+            // Deferred city — see RoleSelectionScreen.js for the same
+            // change and its rationale. Keep both entry points in sync.
+            navigation.navigate('CompleteProfileCustomer', {
+              userId: result.userId,
+              phone: result.phone,
+              email: result.email,
+              role: 'customer',
+              isNewUser: true
+            });
+          }
+        } else {
+          // No role selected yet - go to role selection
+          navigation.navigate('RoleSelection', {
             userId: result.userId,
             phone: result.phone,
             email: result.email,
             isNewUser: true
           });
         }
-      } else {
-        // Signup flow
-        const result = await verifyPhoneOtp(phone, trimmed);
-        if (result.success && !result.needsProfile) {
-          // Existing user - RootNavigation handles routing
-          return;
-        }
-        if (result.needsProfile) {
-          // New user - go to service selection (worker) or city selection (customer)
-          // We need to know the role. If not provided, ask for it.
-          if (role) {
-            if (role === 'worker') {
-              navigation.navigate('ServiceSelection', {
-                userId: result.userId,
-                phone: result.phone,
-                email: result.email,
-                isNewUser: true
-              });
-            } else {
-              navigation.navigate('CitySelection', {
-                userId: result.userId,
-                phone: result.phone,
-                email: result.email,
-                role: 'customer',
-                isNewUser: true
-              });
-            }
-          } else {
-            // No role selected yet - go to role selection
-            navigation.navigate('RoleSelection', {
-              userId: result.userId,
-              phone: result.phone,
-              email: result.email,
-              isNewUser: true
-            });
-          }
-        }
       }
     } catch (error) {
-      Alert.alert('Code Ghalat Hai', getUserFriendlyMessage(error));
+      Alert.alert(t('auth.errors.codeWrong'), getUserFriendlyMessage(error));
     } finally {
       setLoading(false);
     }
   };
-
   const handleResend = async () => {
     setResending(true);
     try {
       await sendPhoneOtp(phone);
-      Alert.alert('Zariya', 'Naya code bhej diya gaya');
+      Alert.alert(t('common.appName'), t('auth.codeSent'));
     } catch (error) {
-      Alert.alert('Error', getUserFriendlyMessage(error));
+      Alert.alert(t('common.error'), getUserFriendlyMessage(error));
     } finally {
       setResending(false);
     }
   };
-
-  return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+  return <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <OfflineBanner />
       <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
         <AuthLogo size="sm" />
 
         <Card style={styles.card}>
-          <Text variant="h3" style={styles.cardTitle}>Code Verify Karein</Text>
+          <Text variant="h3" style={styles.cardTitle}>{t('auth.verifyCodeTitle')}</Text>
           <Text variant="body" color="secondary" style={styles.cardSub}>
-            {phone} par 6-digit code bheja gaya hai
+            {t('auth.codeSentToPhone', {
+            phone
+          })}
           </Text>
 
-          <Text variant="label" style={styles.label}>Code</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="000000"
-            value={code}
-            onChangeText={setCode}
-            keyboardType="number-pad"
-            maxLength={6}
-            placeholderTextColor={colors.text.muted}
-            autoFocus
-          />
+          <Text variant="label" style={styles.label}>{t('auth.codeLabel')}</Text>
+          <TextInput style={styles.input} placeholder={t('auth.codePlaceholder')} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholderTextColor={colors.text.muted} autoFocus textContentType="oneTimeCode" autoComplete="sms-otp" />
 
           <Button loading={loading} disabled={loading} onPress={handleVerify} style={styles.submitBtn}>
-            Verify Karein →
+            {t('auth.verifyButton')}
           </Button>
 
           <TouchableOpacity style={styles.linkRow} onPress={handleResend} disabled={resending}>
-            <Text variant="body" color="secondary">Code nahi mila? </Text>
-            <Text variant="bodyStrong" style={{ color: colors.brand.default }}>
-              {resending ? 'Bhej rahe hain...' : 'Dobara Bhejein'}
+            <Text variant="body" color="secondary">{t('auth.codeNotReceived')}</Text>
+            <Text variant="bodyStrong" style={{
+            color: colors.brand.default
+          }}>
+              {resending ? t('auth.resendingCode') : t('auth.resendCode')}
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.linkRow} onPress={() => navigation.goBack()}>
-            <Text variant="body" color="secondary">← Wapas</Text>
+            <Text variant="body" color="secondary">{t('auth.backButton')}</Text>
           </TouchableOpacity>
         </Card>
       </ScrollView>
-    </KeyboardAvoidingView>
-  );
+    </KeyboardAvoidingView>;
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface.dark },
-  inner: { flexGrow: 1, justifyContent: 'center', padding: spacing.xxl },
-  card: { borderRadius: radii.xl, padding: spacing.xxl },
-  cardTitle: { marginBottom: spacing.xs },
-  cardSub: { marginBottom: spacing.xl, lineHeight: 20 },
-  label: { marginBottom: spacing.xs },
-  input: {
-    backgroundColor: colors.surface.background, borderRadius: radii.md, padding: spacing.lg,
-    fontSize: 20, letterSpacing: 6, textAlign: 'center', color: colors.text.primary,
-    marginBottom: spacing.xl, borderWidth: 1, borderColor: colors.surface.border,
+const createStyles = colors => StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.surface.dark
   },
-  submitBtn: { marginBottom: spacing.lg },
-  linkRow: { flexDirection: 'row', justifyContent: 'center', marginTop: spacing.md },
+  inner: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    padding: spacing.xxl
+  },
+  card: {
+    borderRadius: radii.xl,
+    padding: spacing.xxl
+  },
+  cardTitle: {
+    marginBottom: spacing.xs
+  },
+  cardSub: {
+    marginBottom: spacing.xl,
+    lineHeight: 20
+  },
+  label: {
+    marginBottom: spacing.xs
+  },
+  input: {
+    backgroundColor: colors.surface.background,
+    borderRadius: radii.md,
+    padding: spacing.lg,
+    fontSize: 20,
+    letterSpacing: 6,
+    textAlign: 'center',
+    color: colors.text.primary,
+    marginBottom: spacing.xl,
+    borderWidth: 1,
+    borderColor: colors.surface.border
+  },
+  submitBtn: {
+    marginBottom: spacing.lg
+  },
+  linkRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: spacing.md
+  }
 });

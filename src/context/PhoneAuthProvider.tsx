@@ -1,7 +1,8 @@
 // PhoneAuthProvider — Phone & Email OTP flows
-import React, { createContext, useContext, useCallback } from 'react';
+import React, { createContext, useContext, useCallback, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { logSupabaseError } from '../utils/errors';
+import { toE164 } from '../utils/phone';
 import type { PhoneAuthAPI, PhoneOtpResult, EmailOtpResult } from './AuthTypes';
 import { useCoreAuth } from './AuthProvider';
 
@@ -12,11 +13,9 @@ export const PhoneAuthProvider = ({ children }: { children: React.ReactNode }) =
 
   const sendPhoneOtp = useCallback(async (phone: string): Promise<string> => {
     const trimmed = (phone || '').trim();
-    if (!/^03\d{9}$/.test(trimmed)) {
-      throw new Error('Phone number 03 se shuru aur 11 digits ka hona chahiye');
-    }
+    const e164 = toE164(trimmed); // throws the friendly validation error itself
     const { error } = await supabase.auth.signInWithOtp({
-      phone: trimmed,
+      phone: e164,
       options: { shouldCreateUser: true },
     });
     if (error) throw error;
@@ -25,8 +24,9 @@ export const PhoneAuthProvider = ({ children }: { children: React.ReactNode }) =
 
   const verifyPhoneOtp = useCallback(async (phone: string, token: string): Promise<PhoneOtpResult> => {
     const trimmed = (phone || '').trim();
+    const e164 = toE164(trimmed);
     const { data, error } = await supabase.auth.verifyOtp({
-      phone: trimmed,
+      phone: e164,
       token: (token || '').trim(),
       type: 'sms',
     });
@@ -41,13 +41,16 @@ export const PhoneAuthProvider = ({ children }: { children: React.ReactNode }) =
       .maybeSingle();
 
     if (existingProfile) {
-      await fetchProfile(authUser.id);
+      // BUG FIX: dropped the redundant `await fetchProfile(authUser.id)`
+      // here — verifyOtp() above already fires Supabase's
+      // onAuthStateChange listener, which independently triggers its own
+      // fetchProfile. Calling it again doubled the network load at login.
       return { success: true, needsProfile: false, userId: authUser.id };
     }
 
     const autoEmail = `${trimmed}@zariya.app`;
     return { success: true, needsProfile: true, userId: authUser.id, phone: trimmed, email: autoEmail };
-  }, [fetchProfile]);
+  }, []);
 
   const sendEmailOtp = useCallback(async (email: string): Promise<string> => {
     const trimmed = (email || '').trim().toLowerCase();
@@ -76,7 +79,9 @@ export const PhoneAuthProvider = ({ children }: { children: React.ReactNode }) =
       .maybeSingle();
 
     if (existingProfile) {
-      await fetchProfile(authUser.id);
+      // BUG FIX: same redundant-refetch issue as verifyPhoneOtp above —
+      // onAuthStateChange already handles it once verifyOtp() sets the
+      // session.
       return { success: true, needsProfile: false, userId: authUser.id };
     }
 
@@ -88,7 +93,7 @@ export const PhoneAuthProvider = ({ children }: { children: React.ReactNode }) =
       name: authUser.user_metadata?.full_name || authUser.user_metadata?.name || '',
       email: authUser.email,
     };
-  }, [fetchProfile]);
+  }, []);
 
   const signUpWithEmail = useCallback(async (
     email: string,
@@ -139,7 +144,12 @@ export const PhoneAuthProvider = ({ children }: { children: React.ReactNode }) =
       .eq('id', authUser.id)
       .maybeSingle();
     if (existing) {
-      await fetchProfile(authUser.id);
+      // BUG FIX: dropped the redundant `await fetchProfile(authUser.id)`
+      // here — same reasoning as verifyPhoneOtp/verifyEmailOtp above.
+      // (The refetch further below, after inserting a brand-new profile
+      // row, is NOT redundant and stays — the automatic fetch triggered by
+      // onAuthStateChange can run before that insert completes and find
+      // nothing, so an explicit refetch afterwards is genuinely needed.)
       return;
     }
 
@@ -162,18 +172,18 @@ export const PhoneAuthProvider = ({ children }: { children: React.ReactNode }) =
     await fetchProfile(authUser.id);
   }, [fetchProfile]);
 
+  const value = useMemo(() => ({
+    sendPhoneOtp,
+    verifyPhoneOtp,
+    sendEmailOtp,
+    verifyEmailOtp,
+    signUpWithEmail,
+    resendSignupOtp,
+    verifySignupOtp,
+  }), [sendPhoneOtp, verifyPhoneOtp, sendEmailOtp, verifyEmailOtp, signUpWithEmail, resendSignupOtp, verifySignupOtp]);
+
   return (
-    <PhoneAuthContext.Provider
-      value={{
-        sendPhoneOtp,
-        verifyPhoneOtp,
-        sendEmailOtp,
-        verifyEmailOtp,
-        signUpWithEmail,
-        resendSignupOtp,
-        verifySignupOtp,
-      }}
-    >
+    <PhoneAuthContext.Provider value={value}>
       {children}
     </PhoneAuthContext.Provider>
   );

@@ -1,10 +1,9 @@
-// OAuthProvider — Google & Facebook OAuth
-import React, { createContext, useContext, useCallback, useRef, useEffect } from 'react';
+// OAuthProvider — Google OAuth
+import React, { createContext, useContext, useCallback, useRef, useEffect, useMemo } from 'react';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '../lib/supabase';
 import { logSupabaseError } from '../utils/errors';
 import type { OAuthAPI, OAuthResult } from './AuthTypes';
-import { useCoreAuth } from './AuthProvider';
 import { useProfile } from './ProfileProvider';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -14,18 +13,15 @@ const OAUTH_REDIRECT_URI = 'zariya://google-auth';
 const OAuthContext = createContext<OAuthAPI | null>(null);
 
 export const OAuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const { fetchProfile } = useCoreAuth();
   const { completeOAuthProfile } = useProfile();
 
-  const _signInWithOAuthProvider = useCallback(async (provider: 'google' | 'facebook'): Promise<OAuthResult> => {
+  const _signInWithOAuthProvider = useCallback(async (provider: 'google'): Promise<OAuthResult> => {
     try {
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
           redirectTo: OAUTH_REDIRECT_URI,
-          queryParams: provider === 'google'
-            ? { access_type: 'offline', prompt: 'consent' }
-            : undefined,
+          queryParams: { access_type: 'offline', prompt: 'consent' },
           skipBrowserRedirect: true,
         },
       });
@@ -56,7 +52,7 @@ export const OAuthProvider = ({ children }: { children: React.ReactNode }) => {
         await new Promise<void>(resolve => setTimeout(resolve, 1500));
         const { data: retryData } = await supabase.auth.getSession();
         authUser = retryData?.session?.user;
-        if (!authUser) throw new Error(`${provider === 'google' ? 'Google' : 'Facebook'} login ke baad session nahi mili`);
+        if (!authUser) throw new Error('Google login ke baad session nahi mili');
       }
 
       return await handleOAuthUser(authUser, provider);
@@ -66,7 +62,7 @@ export const OAuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [completeOAuthProfile]);
 
-  const handleOAuthUser = useCallback(async (authUser: { id: string; email?: string; user_metadata?: { full_name?: string; name?: string } }, provider: 'google' | 'facebook'): Promise<OAuthResult> => {
+  const handleOAuthUser = useCallback(async (authUser: { id: string; email?: string; user_metadata?: { full_name?: string; name?: string } }, provider: 'google'): Promise<OAuthResult> => {
     const { data: existingProfile } = await supabase
       .from('profiles')
       .select('id, role')
@@ -74,7 +70,15 @@ export const OAuthProvider = ({ children }: { children: React.ReactNode }) => {
       .maybeSingle();
 
     if (existingProfile) {
-      await fetchProfile(authUser.id);
+      // BUG FIX: this used to also call `await fetchProfile(authUser.id)`
+      // here — redundant. The setSession()/getSession() calls above
+      // already fire Supabase's onAuthStateChange listener, which
+      // (AuthProvider.tsx) independently triggers its own fetchProfile.
+      // Calling it again here forced a second concurrent RPC request right
+      // at login time, doubling network load exactly when the app is most
+      // likely to hit a slow-network edge case. RootNavigation reacts to
+      // the profile state as soon as the automatic fetch resolves — no
+      // explicit call needed.
       return { success: true, needsProfile: false };
     }
 
@@ -86,18 +90,16 @@ export const OAuthProvider = ({ children }: { children: React.ReactNode }) => {
       name: authUser.user_metadata?.full_name || authUser.user_metadata?.name || '',
       email: authUser.email,
     };
-  }, [fetchProfile]);
+  }, []);
 
   const signInWithGoogle = useCallback(() => _signInWithOAuthProvider('google'), [_signInWithOAuthProvider]);
-  const signInWithFacebook = useCallback(() => _signInWithOAuthProvider('facebook'), [_signInWithOAuthProvider]);
+
+  const value = useMemo(() => ({
+    signInWithGoogle,
+  }), [signInWithGoogle]);
 
   return (
-    <OAuthContext.Provider
-      value={{
-        signInWithGoogle,
-        signInWithFacebook,
-      }}
-    >
+    <OAuthContext.Provider value={value}>
       {children}
     </OAuthContext.Provider>
   );

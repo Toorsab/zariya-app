@@ -17,6 +17,7 @@ const mockSupabase = vi.hoisted(() => ({
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
     single: vi.fn(),
+    maybeSingle: vi.fn(),
     insert: vi.fn().mockReturnThis(),
     update: vi.fn().mockReturnThis(),
     delete: vi.fn().mockReturnThis(),
@@ -30,6 +31,12 @@ vi.mock('../lib/supabase', () => ({
 
 vi.mock('../lib/notifications', () => ({
   registerForPushNotifications: vi.fn().mockResolvedValue('test-push-token'),
+  setNotificationHandler: vi.fn(),
+  configureNotificationChannels: vi.fn().mockResolvedValue(undefined),
+  addNotificationResponseReceivedListener: vi.fn(() => ({ remove: vi.fn() })),
+  getInitialNotification: vi.fn().mockResolvedValue(null),
+  getScreenFromNotification: vi.fn().mockReturnValue(null),
+  getBookingIdFromNotification: vi.fn().mockReturnValue(null),
 }));
 
 vi.mock('../utils/errors', () => ({
@@ -43,6 +50,9 @@ vi.mock('react-native', () => ({
   AppState: {
     addEventListener: vi.fn(() => ({ remove: vi.fn() })),
     removeEventListener: vi.fn(),
+  },
+  Linking: {
+    openURL: vi.fn().mockResolvedValue(undefined),
   },
 }));
 
@@ -81,8 +91,13 @@ describe('AuthProvider', () => {
   it('handles signOut correctly', async () => {
     mockSupabase.auth.signOut.mockResolvedValue({ error: null });
     mockSupabase.from.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      single: vi.fn(),
+      maybeSingle: vi.fn(),
+      insert: vi.fn().mockReturnThis(),
       update: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockResolvedValue({ error: null }),
+      delete: vi.fn().mockReturnThis(),
     });
 
     const wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -211,8 +226,15 @@ describe('AuthProvider', () => {
 
     mockSupabase.rpc.mockResolvedValue({ data: [mockSuspendedProfile], error: null });
     mockSupabase.from.mockReturnValue({
-      update: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockResolvedValue({ error: null }),
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      single: vi.fn(),
+      maybeSingle: vi.fn(),
+      insert: vi.fn().mockReturnThis(),
+      update: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue(Promise.resolve({ error: null })),
+      }),
+      delete: vi.fn().mockReturnThis(),
     });
     mockSupabase.auth.signOut.mockResolvedValue({ error: null });
 
