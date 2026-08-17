@@ -1,0 +1,50 @@
+name: Build Production APK
+
+# Manual trigger only — go to the Actions tab and click "Run workflow"
+# whenever you want a fresh APK. Not tied to every push, since builds cost
+# runner minutes and you don't need one on every commit.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # ubuntu-latest already ships with the Android SDK preinstalled —
+      # this just makes sure ANDROID_HOME is set for Gradle.
+      - name: Confirm Android SDK
+        run: echo "ANDROID_HOME=$ANDROID_HOME"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install EAS CLI
+        run: npm install -g eas-cli
+
+      # --local runs the build entirely on THIS runner's machine (not
+      # Expo's cloud servers), so it does not consume your EAS Build quota.
+      - name: Build APK locally on the runner
+        run: eas build --local --platform android --profile production-apk --non-interactive --output=./app-production.apk
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-apk
+          path: ./app-production.apk
+          retention-days: 14
