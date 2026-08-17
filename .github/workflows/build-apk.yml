@@ -32,7 +32,7 @@ jobs:
       - name: Install dependencies
         run: |
           rm -f package-lock.json
-          npm install --legacy-peer-deps
+          npm install
 
       - name: Install EAS CLI
         run: npm install -g eas-cli
