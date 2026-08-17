@@ -40,11 +40,25 @@ jobs:
 
       # --local runs the build entirely on THIS runner's machine (not
       # Expo's cloud servers), so it does not consume your EAS Build quota.
+      #
+      # MAPBOX_DOWNLOAD_TOKEN must be passed explicitly here, not relied on
+      # via `eas secret:create` — that auto-injection is for EAS *cloud*
+      # builds. For --local builds, EAS CLI computes a fingerprint of the
+      # resolved app config early (before this token would otherwise be
+      # available), then computes it again later during the actual build.
+      # If the token is only sometimes present, app.config.js resolves
+      # RNMapboxMapsDownloadToken differently each time, the two fingerprint
+      # hashes don't match, and the build fails at CONFIGURE_EXPO_UPDATES
+      # with "Runtime version calculated on local machine not equal to
+      # runtime version calculated during build." Setting it directly in
+      # this env: block makes it present and identical for every
+      # evaluation of app.config.js throughout the whole run.
       - name: Build APK locally on the runner
         run: eas build --local --platform android --profile production-apk --non-interactive --output=./app-production.apk
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          MAPBOX_DOWNLOAD_TOKEN: ${{ secrets.MAPBOX_DOWNLOAD_TOKEN }}
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
