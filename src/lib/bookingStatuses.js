@@ -46,6 +46,22 @@ export const CANCELLABLE_STATUSES = [
   BOOKING_STATUS.ACCEPTED,
 ];
 
+// Statuses a WORKER is allowed to cancel an already-accepted job from —
+// real-world operational risks (a genuine emergency, the address turning
+// out to be wrong/unreachable, vehicle trouble, etc.) don't stop happening
+// just because the worker already tapped Accept. Deliberately narrower
+// than CANCELLABLE_STATUSES (which is the customer's own list, and starts
+// from 'pending' — a worker can't cancel a job they haven't been assigned
+// yet, that's what declining an offer is for): scoped to 'accepted' and
+// 'on_the_way' only. Once a worker has reached 'arrived'/'in_progress' the
+// job is already physically underway — backing out at that point is a
+// dispute/support matter, not a self-serve cancel, so those statuses are
+// deliberately excluded here.
+export const WORKER_CANCELLABLE_STATUSES = [
+  BOOKING_STATUS.ACCEPTED,
+  BOOKING_STATUS.ON_THE_WAY,
+];
+
 // Drives the single rotating primary CTA on an active job (WorkerActiveJobScreen,
 // previously WorkerHomeScreen/WorkerJobCard) — what the NEXT status is, what
 // the button should say, and what it should look like. Only reaches
