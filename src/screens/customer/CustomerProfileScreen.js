@@ -183,13 +183,25 @@ export default function CustomerProfileScreen({
       paddingBottom: 40
     }}>
 
-      {/* ── Minimal top bar (sidebar trigger — keeps the drawer universal) ── */}
+      {/* ── Minimal top bar (sidebar trigger — keeps the drawer universal) ──
+          BUG FIX (customer-profile-duplication #Issueiii): this used to
+          show the user's Avatar as the sidebar trigger — right above the
+          HERO section below, which shows that exact same avatar (plus name
+          + phone). Since we're already on the Profile screen, repeating
+          the avatar here was a duplicate profile display. Swapped for a
+          plain menu icon so there's only one profile display on screen
+          (the hero), and the sidebar is still one tap away. */}
       <View style={styles.topBar}>
         <Text variant="bodyStrong" style={{
-          color: colors.text.inverse
+          color: colors.text.primary
         }}>Profile</Text>
-        <TouchableOpacity onPress={openSidebar}>
-          <Avatar name={profile?.name} size="sm" />
+        <TouchableOpacity onPress={openSidebar} hitSlop={{
+          top: 8,
+          bottom: 8,
+          left: 8,
+          right: 8
+        }}>
+          <Icon name="menu" size="md" color="primary" />
         </TouchableOpacity>
       </View>
 
@@ -198,7 +210,7 @@ export default function CustomerProfileScreen({
         {/* No camera — customers don't need a profile photo */}
         <Avatar name={profile?.name} size="xl" style={styles.avatar} />
         <Text variant="h2" numberOfLines={1} style={{
-          color: colors.text.inverse,
+          color: colors.text.primary,
           marginBottom: 4
         }}>{profile?.name}</Text>
         {profile?.phone ? <Text variant="body" numberOfLines={1} style={{
@@ -274,10 +286,12 @@ export default function CustomerProfileScreen({
     </ScrollView>
     </KeyboardAvoidingView>;
 }
+// THEME FIX (#Issueii): container/hero/form were pinned to the always-dark
+// surface.dark*/inverse tokens — now follow the active theme.
 const createStyles = (colors, elevation) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.surface.darkBg
+    backgroundColor: colors.surface.background
   },
   // ── Minimal top bar (sidebar trigger) ────────────────────────────────────
   topBar: {
@@ -290,13 +304,13 @@ const createStyles = (colors, elevation) => StyleSheet.create({
   },
   // ── Hero header ────────────────────────────────────────────────────────
   hero: {
-    backgroundColor: colors.surface.darkCard,
+    backgroundColor: colors.surface.card,
     paddingTop: spacing.md,
     paddingBottom: spacing.xl,
     alignItems: 'center',
     paddingHorizontal: spacing.xl,
     borderBottomWidth: 1,
-    borderBottomColor: colors.surface.darkAlt
+    borderBottomColor: colors.surface.border
   },
   avatar: {
     marginBottom: spacing.md,
@@ -333,23 +347,23 @@ const createStyles = (colors, elevation) => StyleSheet.create({
   },
   // Inline password form
   inlineForm: {
-    backgroundColor: colors.surface.dark,
+    backgroundColor: colors.surface.cardAlt,
     borderRadius: radii.lg,
     padding: spacing.md,
     marginTop: spacing.sm,
     marginBottom: spacing.xs,
     borderWidth: 1,
-    borderColor: colors.surface.darkAlt
+    borderColor: colors.surface.border
   },
   fieldInput: {
-    backgroundColor: colors.surface.darkCard,
+    backgroundColor: colors.surface.card,
     borderRadius: radii.md,
     padding: 13,
     fontSize: 14,
-    color: colors.text.inverse,
+    color: colors.text.primary,
     marginBottom: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.surface.darkAlt
+    borderColor: colors.surface.border
   },
   saveBtn: {
     backgroundColor: colors.brand.default,

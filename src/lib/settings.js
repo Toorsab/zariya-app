@@ -44,6 +44,14 @@ export async function fetchPlatformSettings(forceRefresh = false) {
     realtime_events_per_second: '10',
     startup_timeout_ms: '6000',
     onboarding_key: 'zariya_onboarding_done',
+    // Branding (admin panel → "Branding" tab). Empty string = "not set,
+    // use the bundled local asset/color instead" — see
+    // src/context/BrandingProvider.js and AuthLogo.js/BrandSplash.js.
+    branding_app_name: '',
+    branding_primary_color: '',
+    branding_bg_color: '',
+    branding_logo_url: '',
+    branding_icon_url: '',
   };
 
   try {

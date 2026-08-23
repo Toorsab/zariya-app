@@ -1,0 +1,2438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Warkin Admin Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  /* ── Warkin shared brand tokens ───────────────────────────────────── */
+  --bg:#0A0A0A;--bg2:#141422;--bg3:#1C1C2E;--bg4:#242438;
+  --border:#26263A;--border2:#2E2E46;
+  --amber:#F5A623;--amber2:#D4851A;--amber-dim:rgba(245,166,35,0.12);
+  --amber-glow:0 0 40px rgba(245,166,35,0.18);
+  --card-shadow:0 8px 30px rgba(0,0,0,0.35);
+  --green:#22C55E;--green-dim:rgba(34,197,94,0.12);
+  --red:#EF4444;--red-dim:rgba(239,68,68,0.12);
+  --blue:#60A5FA;--blue-dim:rgba(96,165,250,0.12);
+  --purple:#A78BFA;--purple-dim:rgba(167,139,250,0.12);
+  --text:#FFFFFF;--text2:#A09DB0;--text3:#6B6980;
+  --font:'Space Grotesk',sans-serif;--body-font:'Inter',sans-serif;--mono:'Inter',monospace;
+  --radius:16px;--pill:999px;--sidebar:220px;
+}
+html,body{height:100%;overflow:hidden;}
+body{font-family:var(--body-font);background:var(--bg);color:var(--text);display:flex;font-size:14px;line-height:1.5;}
+h1,h2,h3,.page-title,.logo-text,.kpi-value,.modal-title,.login-title,.table-title,.chart-card-title{font-family:var(--font);}
+#login-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:1000;}
+.login-card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:36px;width:360px;box-shadow:var(--card-shadow);}
+.login-logo{display:flex;align-items:center;gap:10px;margin-bottom:28px;justify-content:center;}
+.warkin-logo{display:inline-block;background-image:url(data:image/png;base64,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);background-size:contain;background-repeat:no-repeat;background-position:center center;}
+.warkin-logo.lg{width:150px;height:117px;}
+.warkin-logo.sm{width:92px;height:72px;}
+.login-title{font-size:20px;font-weight:800;text-align:center;margin-bottom:6px;}
+.login-sub{font-size:12px;color:var(--text2);text-align:center;margin-bottom:24px;}
+.login-field{margin-bottom:14px;}
+.login-field label{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.06em;display:block;margin-bottom:6px;}
+.login-field input{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:11px 12px;color:var(--text);font-family:var(--font);font-size:13px;}
+.login-field input:focus{outline:none;border-color:var(--amber);}
+.login-btn{width:100%;background:var(--amber);color:#000;border:none;border-radius:8px;padding:12px;font-weight:700;font-size:13px;cursor:pointer;margin-top:8px;font-family:var(--font);}
+.login-btn:disabled{opacity:0.5;}
+.login-error{background:var(--red-dim);color:var(--red);padding:10px 12px;border-radius:8px;font-size:12px;margin-bottom:14px;display:none;}
+.login-error.show{display:block;}
+.sidebar{width:var(--sidebar);height:100vh;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden;}
+.logo-area{padding:20px 18px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.logo-icon{width:32px;height:32px;background:var(--amber);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.logo-text{font-size:18px;font-weight:800;letter-spacing:-0.5px;}
+.logo-text span{color:var(--amber);}
+.logo-badge{font-size:9px;font-weight:700;background:var(--amber-dim);color:var(--amber);border:1px solid rgba(245,166,35,0.25);padding:2px 6px;border-radius:4px;letter-spacing:0.08em;margin-left:auto;}
+nav{flex:1;padding:12px 10px;overflow-y:auto;}
+.nav-section{font-size:9px;font-weight:700;color:var(--text3);letter-spacing:0.14em;text-transform:uppercase;padding:12px 8px 6px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;color:var(--text2);font-size:13px;font-weight:500;transition:all 0.15s;position:relative;margin-bottom:2px;user-select:none;}
+.nav-item:hover{background:var(--bg3);color:var(--text);}
+.nav-item.active{background:var(--amber-dim);color:var(--amber);}
+.nav-item.active::before{content:'';position:absolute;left:0;top:6px;bottom:6px;width:2px;background:var(--amber);border-radius:2px;}
+.nav-icon{font-size:15px;flex-shrink:0;}
+.nav-badge{margin-left:auto;font-size:10px;font-weight:700;background:var(--red);color:#fff;border-radius:10px;padding:1px 6px;min-width:18px;text-align:center;}
+.nav-badge.amber{background:var(--amber);color:#000;}
+.sidebar-footer{padding:12px 10px;border-top:1px solid var(--border);}
+.admin-chip{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:var(--bg3);cursor:pointer;}
+.admin-av{width:28px;height:28px;border-radius:7px;background:var(--purple-dim);border:1px solid rgba(167,139,250,0.3);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.admin-name{font-size:12px;font-weight:700;color:var(--text);}
+.admin-role{font-size:10px;color:var(--text2);}
+.main{flex:1;display:flex;flex-direction:column;min-width:0;height:100vh;overflow:hidden;}
+.topbar{height:56px;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;flex-shrink:0;background:var(--bg2);}
+.page-title-area{flex:1;}
+.page-title{font-size:16px;font-weight:800;letter-spacing:-0.3px;}
+.page-sub{font-size:11px;color:var(--text2);margin-top:1px;}
+.topbar-actions{display:flex;gap:10px;align-items:center;}
+.tb-btn{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font);transition:all 0.15s;}
+.tb-btn:hover{color:var(--text);background:var(--bg4);}
+.tb-btn.primary{background:var(--amber);border-color:var(--amber);color:#000;}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 1.4s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0.3;}}
+.content{flex:1;overflow-y:auto;padding:24px;scrollbar-width:thin;scrollbar-color:var(--bg4) transparent;}
+.panel{display:none;}.panel.active{display:block;}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+.kpi-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--card-shadow);}
+.kpi-label{font-size:11px;color:var(--text2);font-weight:600;margin-bottom:8px;}
+.kpi-value{font-size:24px;font-weight:800;font-family:var(--mono);}
+.kpi-sub{font-size:11px;color:var(--green);margin-top:4px;}
+.table-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px;box-shadow:var(--card-shadow);}
+.table-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;}
+.table-title{font-size:13px;font-weight:700;}
+table{width:100%;border-collapse:collapse;}
+th{text-align:left;padding:10px 18px;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;border-bottom:1px solid var(--border);}
+td{padding:12px 18px;font-size:12px;border-bottom:1px solid var(--border);}
+tr:last-child td{border-bottom:none;}
+.mono{font-family:var(--mono);}
+.av-row{display:flex;align-items:center;gap:10px;}
+.av{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;font-weight:800;}
+.av-name{font-weight:700;font-size:12px;}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:var(--pill);font-size:10px;font-weight:700;}
+.badge.green{background:var(--green-dim);color:var(--green);}
+.badge.amber{background:var(--amber-dim);color:var(--amber);}
+.badge.red{background:var(--red-dim);color:var(--red);}
+.badge.gray{background:var(--bg4);color:var(--text2);}
+.badge.blue{background:var(--blue-dim);color:var(--blue);}
+.action-btns{display:flex;gap:6px;flex-wrap:wrap;max-width:220px;}
+.filter-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--border);background:var(--bg3);}
+.filter-search{flex:1;min-width:180px;background:var(--bg4);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-family:var(--font);font-size:12px;}
+.filter-search:focus{outline:none;border-color:var(--amber);}
+.filter-select{background:var(--bg4);border:1px solid var(--border2);border-radius:8px;padding:8px 10px;color:var(--text2);font-family:var(--font);font-size:12px;cursor:pointer;}
+.filter-select:focus{outline:none;border-color:var(--amber);}
+.filter-count{font-size:11px;color:var(--text2);font-weight:600;white-space:nowrap;}
+.pagination{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-top:1px solid var(--border);background:var(--bg3);}
+.pagination-info{font-size:11px;color:var(--text2);}
+.pagination-btns{display:flex;gap:4px;align-items:center;}
+.pg-btn{padding:5px 10px;border-radius:6px;border:1px solid var(--border2);background:var(--bg4);color:var(--text2);font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font);}
+.pg-btn:hover{color:var(--text);background:var(--bg3);}
+.pg-btn.active{background:var(--amber);border-color:var(--amber);color:#000;}
+.pg-btn:disabled{opacity:0.3;cursor:not-allowed;}
+.rows-select{background:var(--bg4);border:1px solid var(--border2);border-radius:6px;padding:4px 6px;color:var(--text);font-family:var(--mono);font-size:11px;cursor:pointer;margin-right:10px;}
+.pagination-wrapper{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.chart-row{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:20px;}
+.chart-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--card-shadow);}
+.chart-card-title{font-size:13px;font-weight:700;margin-bottom:2px;}
+.chart-card-sub{font-size:11px;color:var(--text2);margin-bottom:12px;}
+.chart-wrap{height:220px;position:relative;}
+.donut-wrap{display:flex;gap:18px;align-items:center;}
+.donut-chart{position:relative;width:110px;height:110px;flex-shrink:0;}
+.donut-inner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.donut-val{font-size:18px;font-weight:800;font-family:var(--mono);}
+.donut-lbl{font-size:9px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:0.06em;}
+.legend-list{flex:1;display:flex;flex-direction:column;gap:8px;}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:11px;}
+.legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.legend-name{flex:1;color:var(--text2);}
+.legend-pct{font-family:var(--mono);font-weight:700;}
+.toggle{width:40px;height:22px;border-radius:11px;cursor:pointer;position:relative;transition:background 0.2s;}
+.toggle.on{background:var(--green);}
+.toggle.off{background:var(--bg4);}
+.toggle-knob{width:18px;height:18px;border-radius:50%;background:#fff;position:absolute;top:2px;transition:left 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.3);}
+.toggle.on .toggle-knob{left:18px;}
+.toggle.off .toggle-knob{left:2px;}
+.settings-input{background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:7px 12px;font-size:12px;color:var(--text);font-family:var(--mono);outline:none;width:90px;text-align:center;}
+.settings-section-title{font-size:12px;font-weight:700;color:var(--text2);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:10px;margin-top:20px;}
+.settings-section-title:first-child{margin-top:0;}
+.settings-section{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:4px;margin-bottom:16px;}
+.settings-row{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border);}
+.settings-row:last-child{border-bottom:none;}
+.settings-label{font-size:13px;font-weight:700;}
+.settings-sub{font-size:11px;color:var(--text2);margin-top:2px;}
+.mini-bar-wrap{display:flex;flex-direction:column;gap:10px;padding:16px 18px;}
+.mini-bar-item{display:flex;flex-direction:column;gap:5px;}
+.mini-bar-row{display:flex;justify-content:space-between;align-items:center;}
+.mini-bar-label{font-size:12px;font-weight:600;color:var(--text2);}
+.mini-bar-val{font-size:12px;font-weight:700;color:var(--text);font-family:var(--mono);}
+.mini-bar-track{height:5px;background:var(--bg4);border-radius:3px;overflow:hidden;}
+.mini-bar-fill{height:100%;border-radius:3px;transition:width 0.6s ease;}
+.city-row{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;border-bottom:1px solid var(--border);font-size:12px;}
+.city-row:last-child{border-bottom:none;}
+.city-name{font-weight:700;color:var(--text);}
+.city-stats{display:flex;gap:16px;}
+.city-stat{text-align:right;}
+.city-stat-val{font-weight:700;color:var(--text);font-family:var(--mono);}
+.city-stat-lbl{font-size:10px;color:var(--text3);}
+.act-btn{padding:5px 10px;border-radius:6px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font);}
+.act-btn:hover{color:var(--text);}
+.act-btn.danger{color:var(--red);border-color:rgba(239,68,68,0.3);}
+.act-btn.success{color:var(--green);border-color:rgba(34,197,94,0.3);}
+.act-btn.amber{color:var(--amber);border-color:rgba(245,166,35,0.3);}
+.empty-state{padding:40px;text-align:center;color:var(--text2);font-size:13px;}
+.trade-tabs{display:flex;gap:8px;}
+.trade-tab{padding:9px 16px;border-radius:8px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font);}
+.trade-tab.active{background:var(--amber-dim);border-color:rgba(245,166,35,0.4);color:var(--amber);}
+.service-row{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border);gap:12px;}
+.service-row:last-child{border-bottom:none;}
+.service-row.general{background:rgba(245,166,35,0.04);}
+.service-info{flex:1;}
+.service-name-row{display:flex;align-items:center;gap:8px;}
+.general-tag{font-size:9px;font-weight:700;background:var(--amber-dim);color:var(--amber);padding:2px 6px;border-radius:4px;}
+.service-actions{display:flex;align-items:center;gap:10px;}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:500;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:16px;padding:24px;width:420px;max-height:80vh;overflow-y:auto;}
+.modal-title{font-size:16px;font-weight:800;margin-bottom:16px;}
+.modal-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;}
+.modal-row .label{color:var(--text2);}
+.modal-row .value{font-weight:700;}
+.modal-close{margin-top:16px;width:100%;}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:14px 18px;font-size:13px;font-weight:600;z-index:999;display:none;}
+.toast.show{display:block;}
+.toast.success{border-color:rgba(34,197,94,0.4);color:var(--green);}
+.toast.error{border-color:rgba(239,68,68,0.4);color:var(--red);}
+.loading-spin{display:inline-block;width:14px;height:14px;border:2px solid var(--border2);border-top-color:var(--amber);border-radius:50%;animation:spin 0.7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+.notif-audience-btn{padding:8px 16px;border-radius:20px;border:2px solid var(--border);background:var(--bg2);color:var(--text2);font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;}
+.notif-audience-btn.active{border-color:#F5A623;background:#FEF3DC;color:#D4851A;}
+
+/* ── Brand splash / loading screen (SHARED BRANDING SPEC) ──────────────── */
+#brand-splash{position:fixed;inset:0;background:var(--bg);z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+#brand-splash .warkin-logo{width:180px;height:140px;}
+#brand-splash .splash-tagline{font-size:12px;color:var(--text2);margin-top:12px;letter-spacing:0.03em;}
+#brand-splash .splash-loader-wrap{position:absolute;bottom:64px;left:0;right:0;display:flex;justify-content:center;}
+.splash-bar{width:120px;height:3px;border-radius:var(--pill);background:var(--bg4);overflow:hidden;position:relative;}
+.splash-bar::after{content:'';position:absolute;top:0;left:0;height:100%;width:40%;border-radius:var(--pill);background:var(--amber);box-shadow:var(--amber-glow);animation:splashSlide 1.1s ease-in-out infinite;}
+@keyframes splashSlide{0%{left:-40%;}100%{left:100%;}}
+</style>
+</head>
+<body>
+
+<!-- BRAND SPLASH / LOADING SCREEN -->
+<div id="brand-splash">
+  <div class="warkin-logo lg"></div>
+  <div class="splash-tagline">Admin Panel</div>
+  <div class="splash-loader-wrap"><div class="splash-bar"></div></div>
+</div>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo" style="flex-direction:column;gap:4px;">
+      <div class="warkin-logo lg"></div>
+      <div class="logo-badge" style="margin-left:0;">ADMIN</div>
+    </div>
+    <div class="login-title">Admin Login</div>
+    <div class="login-sub">Apne admin account se login karein</div>
+    <div class="login-error" id="login-error"></div>
+    <div class="login-field"><label>Email</label><input type="email" id="login-email" placeholder="admin@warkin.app" /></div>
+    <div class="login-field"><label>Password</label><input type="password" id="login-password" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" /></div>
+    <button class="login-btn" id="login-btn" onclick="doLogin()">Login Karein</button>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="app-sidebar" style="display:none;">
+  <div class="logo-area">
+    <div class="warkin-logo sm"></div>
+    <div class="logo-badge">ADMIN</div>
+  </div>
+  <nav>
+    <div class="nav-section">Overview</div>
+    <div class="nav-item active" onclick="showPanel('dashboard',this)"><span class="nav-icon">&#128202;</span> Dashboard</div>
+    <div class="nav-section">Management</div>
+    <div class="nav-item" onclick="showPanel('bookings',this)"><span class="nav-icon">&#128203;</span> Bookings</div>
+    <div class="nav-item" onclick="showPanel('workers',this)"><span class="nav-icon">&#128119;</span> Workers</div>
+    <div class="nav-item" onclick="showPanel('customers',this)"><span class="nav-icon">&#128100;</span> Customers</div>
+    <div class="nav-item" onclick="showPanel('verifications',this)"><span class="nav-icon">&#128220;</span> Verifications <span class="nav-badge amber" id="verif-badge">0</span></div>
+    <div class="nav-section">Platform</div>
+    <div class="nav-item" onclick="showPanel('revenue',this)"><span class="nav-icon">&#128200;</span> Revenue</div>
+    <div class="nav-item" onclick="showPanel('disputes',this)"><span class="nav-icon">&#9888;</span> Disputes <span class="nav-badge" id="disputes-badge">0</span></div>
+    <div class="nav-item" onclick="showPanel('services',this)"><span class="nav-icon">&#128176;</span> Services &amp; Pricing</div>
+    <div class="nav-item" onclick="showPanel('branding',this)"><span class="nav-icon">&#127912;</span> Branding</div>
+    <div class="nav-item" onclick="showPanel('notifications',this)"><span class="nav-icon">&#128276;</span> Notifications</div>
+    <div class="nav-item" onclick="showPanel('settings',this)"><span class="nav-icon">&#9881;</span> Settings</div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="admin-chip" onclick="doLogout()">
+      <div class="admin-av">&#128100;</div>
+      <div><div class="admin-name" id="admin-name">Admin</div><div class="admin-role">Logout &rarr;</div></div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main" id="app-main" style="display:none;">
+  <div class="topbar">
+    <div class="page-title-area">
+      <div class="page-title" id="topbar-title">Dashboard</div>
+      <div class="page-sub" id="topbar-sub">Platform overview</div>
+    </div>
+    <div class="topbar-actions">
+      <div class="tb-btn"><span class="live-dot"></span> Live</div>
+      <button class="tb-btn primary" onclick="refreshAllData()">&#8635; Refresh</button>
+    </div>
+  </div>
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="panel active" id="panel-dashboard">
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">Total Bookings</div><div class="kpi-value" id="kpi-bookings">--</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total Workers</div><div class="kpi-value" id="kpi-workers">--</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total Customers</div><div class="kpi-value" id="kpi-customers">--</div></div>
+        <div class="kpi-card"><div class="kpi-label">Online Workers Now</div><div class="kpi-value" id="kpi-online" style="color:var(--green);">--</div></div>
+      </div>
+      <div class="chart-row">
+        <div class="chart-card">
+          <div class="chart-card-title">Revenue - Last 7 Days</div>
+          <div class="chart-card-sub">PKR platform commission</div>
+          <div class="chart-wrap"><canvas id="revenueChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Booking Split</div>
+          <div class="chart-card-sub">By service type</div>
+          <div class="donut-wrap">
+            <div class="donut-chart">
+              <canvas id="donutChart"></canvas>
+              <div class="donut-inner"><div class="donut-val" id="donut-total">--</div><div class="donut-lbl">Total</div></div>
+            </div>
+            <div class="legend-list" id="donut-legend"></div>
+          </div>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-header"><div class="table-title">Recent Bookings</div></div>
+        <table><thead><tr><th>Customer</th><th>Service</th><th>Worker</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody id="dash-recent-bookings"><tr><td colspan="5" class="empty-state"><span class="loading-spin"></span> Loading...</td></tr></tbody></table>
+      </div>
+      <div class="table-card">
+        <div class="table-header"><div class="table-title">Pending Verifications</div></div>
+        <table><thead><tr><th>Worker</th><th>Trade</th><th>CNIC</th><th>Action</th></tr></thead>
+        <tbody id="dash-pending-verif"><tr><td colspan="4" class="empty-state"><span class="loading-spin"></span> Loading...</td></tr></tbody></table>
+      </div>
+      <div class="chart-row">
+        <div class="chart-card">
+          <div class="chart-card-title">City Performance</div>
+          <div class="chart-card-sub">Active launch cities</div>
+          <div id="city-performance-list"><div style="color:var(--text2);padding:16px;font-size:12px;">Loading...</div></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Revenue by Service Type</div>
+          <div class="chart-card-sub">Commission earned by trade</div>
+          <div id="revenue-by-service"><div style="color:var(--text2);padding:16px;font-size:12px;">Loading...</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOOKINGS -->
+    <div class="panel" id="panel-bookings">
+      <div class="table-card">
+        <div class="table-header"><div class="table-title">All Bookings</div><div class="filter-count" id="bookings-count"></div></div>
+        <div class="filter-bar">
+          <input class="filter-search" id="bookings-search" placeholder="Search booking ID, customer, worker..." oninput="filterBookings()" />
+          <select class="filter-select" id="bookings-status-filter" onchange="filterBookings()">
+            <option value="">Sab Status</option>
+            <option value="pending">Pending</option>
+            <option value="accepted">Accepted</option>
+            <option value="on_the_way">On The Way</option>
+            <option value="arrived">Arrived</option>
+            <option value="in_progress">In Progress</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+        <div style="overflow-x:auto;">
+        <table><thead><tr><th>Booking ID</th><th>Customer</th><th>Service</th><th>Worker</th><th>Price</th><th>Commission</th><th>Worker Gets</th><th>Status</th><th>Rating</th><th>Date</th><th>Action</th></tr></thead>
+        <tbody id="bookings-tbody"><tr><td colspan="11" class="empty-state"><span class="loading-spin"></span> Loading...</td></tr></tbody></table>
+        </div>
+        <div class="pagination" id="bookings-pagination"></div>
+      </div>
+    </div>
+
+    <!-- WORKERS -->
+    <div class="panel" id="panel-workers">
+      <div class="table-card">
+        <div class="table-header"><div class="table-title">All Workers</div><div class="filter-count" id="workers-count"></div></div>
+        <div class="filter-bar">
+          <input class="filter-search" id="workers-search" placeholder="Search naam, phone ya service..." oninput="filterWorkers()" />
+          <select class="filter-select" id="workers-trade-filter" onchange="filterWorkers()">
+            <option value="">Sab Trades</option>
+          </select>
+          <select class="filter-select" id="workers-status-filter" onchange="filterWorkers()">
+            <option value="">Sab Status</option>
+            <option value="online">Online</option>
+            <option value="offline">Offline</option>
+          </select>
+        </div>
+        <div style="overflow-x:auto;">
+        <table><thead><tr><th>Worker</th><th>Trade</th><th>Phone</th><th>Email</th><th>Status</th><th>Verified</th><th>Jobs</th><th>Account</th><th>Action</th></tr></thead>
+        <tbody id="workers-tbody"><tr><td colspan="9" class="empty-state"><span class="loading-spin"></span> Loading...</td></tr></tbody></table>
+        </div>
+        <div class="pagination" id="workers-pagination"></div>
+      </div>
+    </div>
+
+    <!-- CUSTOMERS -->
+    <div class="panel" id="panel-customers">
+      <div class="table-card">
+        <div class="table-header"><div class="table-title">All Customers</div><div class="filter-count" id="customers-count"></div></div>
+        <div class="filter-bar">
+          <input class="filter-search" id="customers-search" placeholder="Search naam ya phone..." oninput="filterCustomers()" />
+        </div>
+        <div style="overflow-x:auto;">
+        <table><thead><tr><th>Customer</th><th>Phone</th><th>Email</th><th>Bookings</th><th>City</th><th>Joined</th><th>Account</th><th>Action</th></tr></thead>
+        <tbody id="customers-tbody"><tr><td colspan="8" class="empty-state"><span class="loading-spin"></span> Loading...</td></tr></tbody></table>
+        </div>
+        <div class="pagination" id="customers-pagination"></div>
+      </div>
+    </div>
+
+    <!-- VERIFICATIONS -->
+    <div class="panel" id="panel-verifications">
+      <div class="table-card">
+        <div class="table-header"><div class="table-title">Verification Requests</div><div class="filter-count" id="verif-count"></div></div>
+        <div class="filter-bar">
+          <input class="filter-search" id="verif-search" placeholder="Search naam, phone ya CNIC..." oninput="filterVerifications()" />
+          <select class="filter-select" id="verif-status-filter" onchange="filterVerifications()">
+            <option value="">Sab Status</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+        <table><thead><tr><th>Worker</th><th>Trade</th><th>Phone</th><th>CNIC</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="verif-tbody"><tr><td colspan="6" class="empty-state"><span class="loading-spin"></span> Loading...</td></tr></tbody></table>
+        <div class="pagination" id="verif-pagination"></div>
+      </div>
+    </div>
+
+    <!-- REVENUE -->
+    <div class="panel" id="panel-revenue">
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">Total Platform Revenue</div><div class="kpi-value" id="rev-total" style="color:var(--green);">--</div><div class="kpi-sub">Sare time ka commission</div></div>
+        <div class="kpi-card"><div class="kpi-label">This Month</div><div class="kpi-value" id="rev-month">--</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total GMV</div><div class="kpi-value" id="rev-gmv">--</div></div>
+        <div class="kpi-card"><div class="kpi-label">Avg Commission / Job</div><div class="kpi-value" id="rev-avg">--</div></div>
+      </div>
+      <div class="table-card" style="padding:20px;">
+        <div class="table-title" style="margin-bottom:16px;">Revenue Trend (Last 14 Days)</div>
+        <canvas id="revenue-chart" height="80"></canvas>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div class="table-card" style="padding:20px;">
+          <div class="table-title" style="margin-bottom:16px;">Revenue by Service</div>
+          <canvas id="service-revenue-chart" height="200"></canvas>
+        </div>
+        <div class="table-card">
+          <div class="table-header"><div class="table-title">Top Earning Workers</div></div>
+          <table><thead><tr><th>Worker</th><th>Jobs</th><th>Earned</th></tr></thead>
+          <tbody id="top-workers-tbody"><tr><td colspan="3" class="empty-state">Loading...</td></tr></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- DISPUTES -->
+    <div class="panel" id="panel-disputes">
+      <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);">
+        <div class="kpi-card"><div class="kpi-label">Open</div><div class="kpi-value" id="disp-open" style="color:var(--red);">--</div></div>
+        <div class="kpi-card"><div class="kpi-label">Investigating</div><div class="kpi-value" id="disp-investigating" style="color:var(--amber);">--</div></div>
+        <div class="kpi-card"><div class="kpi-label">Resolved</div><div class="kpi-value" id="disp-resolved" style="color:var(--green);">--</div></div>
+      </div>
+      <div class="table-card">
+        <div class="table-header"><div class="table-title">All Disputes</div><div class="filter-count" id="disputes-count"></div></div>
+        <div class="filter-bar">
+          <input class="filter-search" id="disputes-search" placeholder="Search reason ya booking ID..." oninput="filterDisputes()" />
+          <select class="filter-select" id="disputes-status-filter" onchange="filterDisputes()">
+            <option value="">Sab Status</option>
+            <option value="open">Open</option>
+            <option value="investigating">Investigating</option>
+            <option value="resolved">Resolved</option>
+            <option value="dismissed">Dismissed</option>
+          </select>
+        </div>
+        <table><thead><tr><th>Booking</th><th>Raised By</th><th>Reason</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+        <tbody id="disputes-tbody"><tr><td colspan="6" class="empty-state"><span class="loading-spin"></span> Loading...</td></tr></tbody></table>
+        <div class="pagination" id="disputes-pagination"></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="panel" id="panel-settings">
+      <div style="max-width:720px;">
+        <div class="settings-section-title">Platform Configuration</div>
+        <div class="settings-section">
+          <div class="settings-row"><div><div class="settings-label">Commission Rate</div><div class="settings-sub">Har booking se platform kitna % leta hai</div></div><div style="display:flex;align-items:center;gap:8px;"><input class="settings-input" id="commission-input" type="number" min="0" max="100" /><span style="font-size:13px;font-weight:700;color:var(--text2);">%</span></div></div>
+          <div class="settings-row"><div><div class="settings-label">Minimum Job Value (PKR)</div><div class="settings-sub">Is se kam price ki booking block ho jayegi</div></div><input class="settings-input" id="min-job-value-input" type="number" min="0" /></div>
+          <div class="settings-row"><div><div class="settings-label">Worker Search Radius (km)</div><div class="settings-sub">Customer ko kitni door ke workers dikhein</div></div><input class="settings-input" id="search-radius-input" type="number" min="1" /></div>
+          <div class="settings-row"><div><div class="settings-label">Job Request Expiry (mins)</div><div class="settings-sub">Accept na ho to auto-cancel</div></div><input class="settings-input" id="request-expiry-input" type="number" min="1" /></div>
+        </div>
+        <div class="settings-section-title">Feature Flags</div>
+        <div class="settings-section">
+          <div class="settings-row"><div><div class="settings-label">New Registrations</div><div class="settings-sub">Naye users sign up kar sakein</div></div><div class="toggle off" id="flag-new_registrations" onclick="toggleSwitch(this)"><div class="toggle-knob"></div></div></div>
+          <div class="settings-row"><div><div class="settings-label">Live GPS Tracking</div><div class="settings-sub">Worker ki live location customer ko dikhe</div></div><div class="toggle off" id="flag-live_gps" onclick="toggleSwitch(this)"><div class="toggle-knob"></div></div></div>
+          <div class="settings-row"><div><div class="settings-label">Online Payments</div><div class="settings-sub">JazzCash / EasyPaisa integration</div></div><div class="toggle off" id="flag-online_payments" onclick="toggleSwitch(this)"><div class="toggle-knob"></div></div></div>
+          <div class="settings-row"><div><div class="settings-label">Worker Reviews</div><div class="settings-sub">Customer rating de sake</div></div><div class="toggle off" id="flag-worker_reviews" onclick="toggleSwitch(this)"><div class="toggle-knob"></div></div></div>
+          <div class="settings-row"><div><div class="settings-label">SMS Notifications</div><div class="settings-sub">Booking confirm par SMS jaye</div></div><div class="toggle off" id="flag-sms_notifications" onclick="toggleSwitch(this)"><div class="toggle-knob"></div></div></div>
+          <div class="settings-row"><div><div class="settings-label">Premium Subscriptions</div><div class="settings-sub">Workers paid visibility le sakein</div></div><div class="toggle off" id="flag-premium_subscriptions" onclick="toggleSwitch(this)"><div class="toggle-knob"></div></div></div>
+          <div class="settings-row"><div><div class="settings-label">Auto-assign Worker</div><div class="settings-sub">Qareeb worker auto-match ho</div></div><div class="toggle off" id="flag-auto_assign" onclick="toggleSwitch(this)"><div class="toggle-knob"></div></div></div>
+        </div>
+        <div class="settings-section-title">City Launch Status</div>
+        <div class="settings-section">
+          <div class="settings-row"><div><div class="settings-label">Lahore</div></div><div class="toggle off" id="city-lahore" onclick="toggleSwitch(this)"><div class="toggle-knob"></div></div></div>
+          <div class="settings-row"><div><div class="settings-label">Karachi</div></div><div class="toggle off" id="city-karachi" onclick="toggleSwitch(this)"><div class="toggle-knob"></div></div></div>
+          <div class="settings-row"><div><div class="settings-label">Islamabad / Rawalpindi</div></div><div class="toggle off" id="city-islamabad_rawalpindi" onclick="toggleSwitch(this)"><div class="toggle-knob"></div></div></div>
+          <div class="settings-row"><div><div class="settings-label">Faisalabad</div></div><div class="toggle off" id="city-faisalabad" onclick="toggleSwitch(this)"><div class="toggle-knob"></div></div></div>
+          <div class="settings-row"><div><div class="settings-label">Peshawar</div></div><div class="toggle off" id="city-peshawar" onclick="toggleSwitch(this)"><div class="toggle-knob"></div></div></div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:20px;">
+          <button class="tb-btn primary" style="padding:10px 24px;font-size:13px;" onclick="saveSettings()" id="save-settings-btn">Save Changes</button>
+          <button class="tb-btn" style="padding:10px 24px;font-size:13px;" onclick="resetSettingsForm()">Reset</button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- NOTIFICATIONS -->
+    <div class="panel" id="panel-notifications">
+      <div style="max-width:720px;">
+
+        <!-- Compose Section -->
+        <div class="settings-section-title">📢 Broadcast Notification Bhejein</div>
+        <div class="settings-section" style="padding:20px;">
+
+          <div style="margin-bottom:16px;">
+            <div class="settings-label" style="margin-bottom:6px;">Audience (Kisay Bhejein)</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="notif-audience-btn active" id="aud-all" onclick="selectAudience('all')">🌐 Sab Ko</button>
+              <button class="notif-audience-btn" id="aud-customers" onclick="selectAudience('customers')">👤 Sirf Customers</button>
+              <button class="notif-audience-btn" id="aud-workers" onclick="selectAudience('workers')">👷 Sirf Workers</button>
+            </div>
+          </div>
+
+          <div style="margin-bottom:16px;">
+            <div class="settings-label" style="margin-bottom:6px;">Title</div>
+            <input id="notif-title" class="settings-input" style="width:100%;max-width:100%;box-sizing:border-box;"
+              placeholder="e.g. 🎉 Warkin pe Eid Offer!" maxlength="80" />
+            <div style="font-size:11px;color:var(--text2);margin-top:4px;" id="notif-title-count">0/80</div>
+          </div>
+
+          <div style="margin-bottom:16px;">
+            <div class="settings-label" style="margin-bottom:6px;">Message</div>
+            <textarea id="notif-body" class="settings-input"
+              style="width:100%;max-width:100%;box-sizing:border-box;min-height:80px;resize:vertical;"
+              placeholder="e.g. Aaj sab services par 20% discount! Abhi book karein." maxlength="200"></textarea>
+            <div style="font-size:11px;color:var(--text2);margin-top:4px;" id="notif-body-count">0/200</div>
+          </div>
+
+          <!-- Preview -->
+          <div style="margin-bottom:20px;">
+            <div class="settings-label" style="margin-bottom:8px;">Preview</div>
+            <div id="notif-preview" style="background:#1C1C2E;border-radius:14px;padding:14px 16px;display:flex;align-items:flex-start;gap:12px;">
+              <div style="width:36px;height:36px;background:#F5A623;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;">⚡</div>
+              <div>
+                <div id="preview-title" style="color:#fff;font-weight:700;font-size:13px;margin-bottom:3px;">Title yahan ayega</div>
+                <div id="preview-body" style="color:rgba(255,255,255,0.6);font-size:12px;line-height:1.5;">Message yahan ayega...</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <button class="tb-btn primary" style="padding:11px 28px;font-size:14px;font-weight:700;"
+              onclick="sendBroadcastNotification()" id="notif-send-btn">
+              📤 Send Karein
+            </button>
+            <div id="notif-recipient-count" style="font-size:12px;color:var(--text2);"></div>
+          </div>
+        </div>
+
+        <!-- History Section -->
+        <div class="settings-section-title" style="margin-top:28px;">📋 Sent Notifications (Last 20)</div>
+        <div class="settings-section" style="padding:0;">
+          <table class="data-table" style="margin:0;">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Audience</th>
+                <th>Recipients</th>
+                <th>Date</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="notif-history-tbody">
+              <tr><td colspan="5" class="empty-state">Koi history nahi abhi</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- SERVICES -->
+    <div class="panel" id="panel-services">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div class="trade-tabs" id="trade-tabs" style="flex:1;"></div>
+        <button class="tb-btn primary" style="white-space:nowrap;" onclick="openNewCategoryModal()">+ New Category</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 10px;">
+        <div style="font-size:12px;font-weight:700;color:var(--text2);letter-spacing:0.1em;text-transform:uppercase;">Sub-Services &amp; Prices</div>
+        <button class="tb-btn primary" onclick="openAddServiceModal()">+ Add Sub-Service</button>
+      </div>
+      <div class="settings-section" id="services-list"></div>
+    </div>
+
+    <!-- BRANDING -->
+    <div class="panel" id="panel-branding">
+      <div class="settings-section-title">App Identity</div>
+      <div class="settings-section" style="padding:18px;">
+        <div class="settings-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+          <div class="settings-label">App Name</div>
+          <div class="settings-sub">Native app name (home-screen label) ke liye rebuild chahiye — neeche note dekhein.</div>
+          <input class="settings-input" id="branding-app-name-input" style="width:100%;max-width:320px;box-sizing:border-box;text-align:left;" placeholder="Warkin" />
+        </div>
+      </div>
+
+      <div class="settings-section-title">Colors</div>
+      <div class="settings-section" style="padding:18px;display:flex;gap:24px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:220px;">
+          <div class="settings-label" style="margin-bottom:6px;">Primary / Brand Color</div>
+          <div class="settings-sub" style="margin-bottom:8px;">Buttons, links, highlights — turant live, rebuild ki zaroorat nahi.</div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <input type="color" id="branding-primary-color-picker" value="#F5A623" style="width:44px;height:36px;border-radius:8px;border:1px solid var(--border);background:none;cursor:pointer;" oninput="document.getElementById('branding-primary-color-input').value=this.value.toUpperCase()" />
+            <input class="settings-input" id="branding-primary-color-input" style="width:110px;text-align:left;" placeholder="#F5A623" oninput="syncColorPicker('branding-primary-color-input','branding-primary-color-picker')" />
+          </div>
+        </div>
+        <div style="flex:1;min-width:220px;">
+          <div class="settings-label" style="margin-bottom:6px;">Background Color</div>
+          <div class="settings-sub" style="margin-bottom:8px;">In-app loading screen ka background + Android adaptive icon backdrop.</div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <input type="color" id="branding-bg-color-picker" value="#0A0A0A" style="width:44px;height:36px;border-radius:8px;border:1px solid var(--border);background:none;cursor:pointer;" oninput="document.getElementById('branding-bg-color-input').value=this.value.toUpperCase()" />
+            <input class="settings-input" id="branding-bg-color-input" style="width:110px;text-align:left;" placeholder="#0A0A0A" oninput="syncColorPicker('branding-bg-color-input','branding-bg-color-picker')" />
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section-title">Logo &amp; Icon</div>
+      <div class="settings-section" style="padding:18px;display:flex;gap:24px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:220px;">
+          <div class="settings-label" style="margin-bottom:4px;">Logo (Wordmark)</div>
+          <div class="settings-sub" style="margin-bottom:10px;">Login screen aur in-app loading screen par — turant live, rebuild ki zaroorat nahi.</div>
+          <div style="display:flex;align-items:center;gap:14px;">
+            <div id="branding-logo-preview-wrap" style="width:120px;height:56px;border-radius:8px;border:1px solid var(--border);background:#0A0A0A;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;">
+              <img id="branding-logo-preview" src="" style="max-width:100%;max-height:100%;object-fit:contain;display:none;" />
+              <span id="branding-logo-preview-empty" style="font-size:11px;color:var(--text2);">No logo</span>
+            </div>
+            <div>
+              <label class="tb-btn" style="cursor:pointer;display:inline-block;">Upload<input type="file" accept="image/*" style="display:none;" onchange="onBrandingFileSelected(event,'logo')" /></label>
+              <button class="tb-btn" onclick="removeBrandingImage('logo')" style="margin-left:6px;">Remove</button>
+              <div id="branding-logo-upload-status" style="font-size:11px;color:var(--text2);margin-top:6px;"></div>
+            </div>
+          </div>
+        </div>
+        <div style="flex:1;min-width:220px;">
+          <div class="settings-label" style="margin-bottom:4px;">App Icon (Square)</div>
+          <div class="settings-sub" style="margin-bottom:10px;">Home-screen icon — <strong>sirf agla build shipped hone ke baad</strong> Play Store par nazar aayega.</div>
+          <div style="display:flex;align-items:center;gap:14px;">
+            <div id="branding-icon-preview-wrap" style="width:56px;height:56px;border-radius:12px;border:1px solid var(--border);background:#0A0A0A;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;">
+              <img id="branding-icon-preview" src="" style="max-width:100%;max-height:100%;object-fit:contain;display:none;" />
+              <span id="branding-icon-preview-empty" style="font-size:10px;color:var(--text2);text-align:center;">No icon</span>
+            </div>
+            <div>
+              <label class="tb-btn" style="cursor:pointer;display:inline-block;">Upload<input type="file" accept="image/*" style="display:none;" onchange="onBrandingFileSelected(event,'icon')" /></label>
+              <button class="tb-btn" onclick="removeBrandingImage('icon')" style="margin-left:6px;">Remove</button>
+              <div id="branding-icon-upload-status" style="font-size:11px;color:var(--text2);margin-top:6px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section" style="padding:14px 18px;background:var(--bg2);border:1px solid var(--border2);">
+        <div style="font-size:12px;color:var(--text2);line-height:1.6;">
+          &#9888;&#65039; <strong>App Icon</strong> aur <strong>native launch screen</strong> Android/iOS ki taraf se native binary mein compile hote hain — koi bhi app ye live change nahi kar sakti. Icon save karne ke baad developer ko sirf ek dafa
+          <code style="background:var(--bg3);padding:1px 6px;border-radius:4px;">npm run pull-branding</code> chala kar naya build (<code style="background:var(--bg3);padding:1px 6px;border-radius:4px;">eas build</code>) shipped karna hoga — us ke baad Play Store update ke sath sab users ko naya icon milega.
+          Baaqi sab (App Name text, colors, Logo) turant live hai.
+        </div>
+      </div>
+
+      <div style="margin-top:18px;">
+        <button class="tb-btn primary" style="padding:10px 24px;font-size:13px;" onclick="saveBranding()" id="save-branding-btn">Save Changes</button>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- Worker Modal -->
+<div class="modal-overlay" id="worker-modal-overlay" onclick="if(event.target===this)closeWorkerModal()">
+  <div class="modal" style="max-width:600px;max-height:90vh;overflow-y:auto;">
+    <div class="modal-title" id="worker-modal-title">Worker Details</div>
+    <div id="worker-modal-body"></div>
+    <button class="tb-btn modal-close" onclick="closeWorkerModal()" style="margin-top:8px;">Close</button>
+  </div>
+</div>
+
+<!-- Dispute Photo Modal -->
+<div class="modal-overlay" id="dispute-photo-overlay" onclick="if(event.target===this)closeDisputePhoto()">
+  <div class="modal" style="width:auto;max-width:90vw;text-align:center;">
+    <div class="modal-title">Dispute ki Tasveer</div>
+    <img id="dispute-photo-img" src="" alt="Dispute photo" style="max-width:100%;max-height:65vh;border-radius:12px;border:1px solid var(--border2);" />
+    <button class="tb-btn modal-close" onclick="closeDisputePhoto()">Close</button>
+  </div>
+</div>
+
+
+<!-- New Category Modal -->
+<div class="modal-overlay" id="new-cat-modal-overlay" onclick="if(event.target===this)closeNewCategoryModal()">
+  <div class="modal">
+    <div class="modal-title" id="new-cat-modal-title">New Category</div>
+    <input type="hidden" id="cat-edit-type" />
+    <div class="login-field"><label>Service Type (slug, e.g. carpenter)</label><input type="text" id="cat-type-input" placeholder="e.g. carpenter" /></div>
+    <div class="login-field"><label>Display Name</label><input type="text" id="cat-name-input" placeholder="e.g. Carpenter" /></div>
+    <div class="login-field"><label>Icon (emoji)</label><input type="text" id="cat-icon-input" placeholder="e.g. 🪚" maxlength="4" /></div>
+    <div class="login-field"><label>Description (optional)</label><input type="text" id="cat-desc-input" placeholder="Short description" /></div>
+    <div style="display:flex;gap:10px;">
+      <div class="login-field" style="flex:1;">
+        <label>Background Color (hex)</label>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="text" id="cat-color-input" placeholder="#FEF3DC" oninput="updateColorSwatch('cat-color-swatch','cat-color-input')" style="flex:1;" />
+          <div id="cat-color-swatch" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border2);background:#FEF3DC;flex-shrink:0;"></div>
+        </div>
+      </div>
+      <div class="login-field" style="flex:1;">
+        <label>Accent Color (hex)</label>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="text" id="cat-accent-input" placeholder="#F5A623" oninput="updateColorSwatch('cat-accent-swatch','cat-accent-input')" style="flex:1;" />
+          <div id="cat-accent-swatch" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border2);background:#F5A623;flex-shrink:0;"></div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button class="tb-btn primary" style="flex:1;" onclick="saveNewCategory()">Save Category</button>
+      <button class="tb-btn" style="flex:1;" onclick="closeNewCategoryModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Service Modal -->
+<div class="modal-overlay" id="service-modal-overlay" onclick="if(event.target===this)closeServiceModal()">
+  <div class="modal" style="max-width:520px;max-height:90vh;overflow-y:auto;">
+    <div class="modal-title" id="service-modal-title">Add Service</div>
+    <input type="hidden" id="service-edit-id" />
+    <div class="login-field"><label>Service Name</label><input type="text" id="service-name-input" placeholder="e.g. Switch Repair" /></div>
+    <div class="login-field"><label>Price (PKR)</label><input type="number" id="service-price-input" placeholder="e.g. 700" /></div>
+    <div class="login-field"><label>Description (optional)</label><input type="text" id="service-desc-input" placeholder="Short description" /></div>
+
+    <div class="login-field">
+      <label>Image</label>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div id="service-image-preview-wrap" style="width:64px;height:64px;border-radius:10px;border:1px solid var(--border2);background:var(--bg3);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
+          <img id="service-image-preview" src="" style="width:100%;height:100%;object-fit:cover;display:none;" />
+          <span id="service-image-preview-empty" style="font-size:10px;color:var(--text2);">No image</span>
+        </div>
+        <div style="flex:1;">
+          <input type="file" id="service-image-file-input" accept="image/*" style="display:none;" onchange="onServiceImageFileSelected(event)" />
+          <button type="button" class="act-btn" onclick="document.getElementById('service-image-file-input').click()">Upload Image</button>
+          <button type="button" class="act-btn danger" id="service-image-remove-btn" style="display:none;margin-left:6px;" onclick="removeServiceImage()">Remove</button>
+          <div id="service-image-upload-status" style="font-size:10px;color:var(--text2);margin-top:6px;"></div>
+        </div>
+      </div>
+      <input type="hidden" id="service-image-url-input" />
+    </div>
+
+    <div class="login-field">
+      <label>Included (✓)</label>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="service-inclusion-input" placeholder="e.g. Fan cleaning" style="flex:1;" onkeydown="if(event.key==='Enter'){event.preventDefault();addServiceListItem('inclusions');}" />
+        <button type="button" class="act-btn success" onclick="addServiceListItem('inclusions')">+ Add</button>
+      </div>
+      <div id="service-inclusions-list" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
+    </div>
+
+    <div class="login-field">
+      <label>Not Included (✗)</label>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="service-exclusion-input" placeholder="e.g. Gas top-up" style="flex:1;" onkeydown="if(event.key==='Enter'){event.preventDefault();addServiceListItem('exclusions');}" />
+        <button type="button" class="act-btn danger" onclick="addServiceListItem('exclusions')">+ Add</button>
+      </div>
+      <div id="service-exclusions-list" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button class="tb-btn primary" style="flex:1;" onclick="saveServiceModal()">Save</button>
+      <button class="tb-btn" style="flex:1;" onclick="closeServiceModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+// ═══════════════════════════════════════════════════════
+// SECURITY HELPERS
+// ═══════════════════════════════════════════════════════
+// esc() applied throughout for XSS prevention — do not remove
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// ═══════════════════════════════════════════════════════
+// SUPABASE
+// ═══════════════════════════════════════════════════════
+const SUPABASE_URL = 'https://bzsnijnvmxosytqzunxp.supabase.co';
+// ⚠️ SECURITY: NEVER put a service_role key here. Use the anon key only.
+// All admin operations must be protected by RLS policies (profiles.role = 'admin').
+// The service_role key must stay server-side only (Supabase Edge Functions).
+// Replace the string below with your actual anon key from:
+// Supabase Dashboard → Project Settings → API → anon / public key
+const SUPABASE_ANON_KEY = 'sb_publishable_YILJuUIiRdIhppgrCra5pA_D5Lpn9ZA';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: {
+    persistSession: false,
+    autoRefreshToken: false,
+    detectSessionInUrl: false,
+  }
+});
+
+// Dynamic service registry — populated from Supabase 'services' table on load
+let _servicesRegistry = [];
+// Helper: get icon for a service_type key
+function svcIcon(key) { var s = _servicesRegistry.find(function(r){return r.service_type===key;}); return s ? s.icon : '🔧'; }
+// Helper: get display_name for a service_type key
+function svcLabel(key) { var s = _servicesRegistry.find(function(r){return r.service_type===key;}); return s ? s.display_name : (key||'').replace(/_/g,' '); }
+// Helper: get accent_hex
+function svcAccent(key) { var s = _servicesRegistry.find(function(r){return r.service_type===key;}); return s ? s.accent_hex : '#F5A623'; }
+let PAGE_SIZE = 20; // changeable via rows-per-page select
+
+let currentAdminProfile = null;
+var _currentAdminId = null; // set in showApp() — used for notification_logs.sent_by audit trail
+let allSubServices = [];
+let _allBookings = [], _filteredBookings = [], _bookingsPage = 1;
+let _allWorkers  = [], _filteredWorkers  = [], _workersPage  = 1, _workerJobCounts = {};
+let _allCustomers= [], _filteredCustomers= [], _customersPage= 1, _customerBookingCounts = {};
+let _allVerifications = [], _filteredVerifications = [], _verifPage = 1;
+let _allDisputes = [], _filteredDisputes = [], _disputesPage = 1, _disputeRaiserMap = {};
+let _revenueChartInst = null, _donutChartInst = null, _revTrendChart = null, _svcRevChart = null;
+let _currentSettings = {}, _currentTrade = 'electrician';
+
+// ═══════════════════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════════════════
+async function doLogin() {
+  const email    = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  const errEl    = document.getElementById('login-error');
+  const btn      = document.getElementById('login-btn');
+  errEl.classList.remove('show');
+  if (!email || !password) { errEl.textContent = 'Email aur password dono bharen'; errEl.classList.add('show'); return; }
+  btn.disabled = true; btn.textContent = 'Logging in...';
+  try {
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    // FIX: profiles.select('*') as `authenticated` now fails — table-level
+    // SELECT was revoked (20260722100000/20260722100500) to close a PII
+    // leak. get_my_profile() is the existing SECURITY DEFINER RPC that
+    // returns the caller's own full row regardless of the column grant —
+    // exactly what a login check needs, no new RPC required for this part.
+    const { data: prof, error: pErr } = await sb.rpc('get_my_profile').single();
+    if (pErr || !prof || prof.role !== 'admin') { await sb.auth.signOut(); throw new Error('Yeh account admin nahi hai.'); }
+    currentAdminProfile = prof;
+    showApp();
+  } catch (e) {
+    errEl.textContent = e.message || 'Login fail ho gaya'; errEl.classList.add('show');
+  } finally { btn.disabled = false; btn.textContent = 'Login Karein'; }
+}
+
+async function doLogout() { await sb.auth.signOut(); location.reload(); }
+
+function showApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app-sidebar').style.display  = 'flex';
+  document.getElementById('app-main').style.display     = 'flex';
+  document.getElementById('admin-name').textContent = currentAdminProfile?.name || 'Admin';
+  _currentAdminId = currentAdminProfile?.id || null; // for notification_logs.sent_by audit trail
+  loadAllData();
+  startBadgePolling();
+}
+
+// Lightweight sidebar-badge refresh — runs every 30s so the Verifications
+// and Disputes counters stay live if the admin leaves the panel open,
+// without re-rendering whatever table/form the admin is currently working
+// in (loadAllData()/loadDashboard() would blow away in-progress filters,
+// scroll position, etc). Only touches the two badge numbers.
+var _badgePollHandle = null;
+function startBadgePolling() {
+  if (_badgePollHandle) return;
+  _badgePollHandle = setInterval(refreshSidebarBadges, 30000);
+}
+async function refreshSidebarBadges() {
+  try {
+    var pvRes = await sb.rpc('admin_list_verification_queue');
+    var pendingCnt = (pvRes.data || []).filter(function(w) { return w.verification_status === 'pending' && !w.is_verified; }).length;
+    var verifBadgeEl = document.getElementById('verif-badge');
+    if (verifBadgeEl) verifBadgeEl.textContent = pendingCnt;
+
+    var dRes = await sb.from('disputes').select('id', { count: 'exact', head: true }).eq('status', 'open');
+    var disputesBadgeEl = document.getElementById('disputes-badge');
+    if (disputesBadgeEl && typeof dRes.count === 'number') disputesBadgeEl.textContent = dRes.count;
+  } catch (e) {
+    // Silent — this is a background convenience refresh, not worth
+    // interrupting the admin with a toast if one poll fails.
+    console.error('Badge poll failed:', e);
+  }
+}
+
+window.addEventListener('load', async () => {
+  const pwEl = document.getElementById('login-password');
+  if (pwEl) pwEl.addEventListener('keypress', e => { if (e.key === 'Enter') doLogin(); });
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) {
+      const { data: prof } = await sb.rpc('get_my_profile').single();
+      if (prof && prof.role === 'admin') { currentAdminProfile = prof; showApp(); }
+    }
+  } finally {
+    // Session check done (either showApp() ran, or login-screen stays as the fallback) — hide splash either way
+    const splashEl = document.getElementById('brand-splash');
+    if (splashEl) splashEl.style.display = 'none';
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════
+const pageTitles = {
+  dashboard:     ['Dashboard', 'Platform overview'],
+  bookings:      ['Bookings',  'All bookings'],
+  workers:       ['Workers',   'All registered karigar'],
+  customers:     ['Customers', 'All registered customers'],
+  verifications: ['Verifications', 'Worker CNIC verification'],
+  revenue:       ['Revenue',   'Platform earnings & analytics'],
+  disputes:      ['Disputes',  'Customer/worker complaints'],
+  services:      ['Services & Pricing', 'Set prices for each service'],
+  branding:      ['Branding',  'App logo, colors & icon'],
+  settings:      ['Settings',  'Platform configuration'],
+};
+
+function showPanel(id, navEl) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (navEl) navEl.classList.add('active');
+  const t = pageTitles[id] || [id, ''];
+  document.getElementById('topbar-title').textContent = t[0];
+  document.getElementById('topbar-sub').textContent   = t[1];
+  // Load notification data when panel opens
+  if (id === 'notifications') { updateRecipientCount(); loadNotifHistory(); }
+}
+
+function showToast(msg, type) {
+  type = type || 'success';
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(function() { t.classList.remove('show'); }, 3000);
+}
+
+function refreshAllData() { showToast('Refreshing...'); loadAllData(); }
+
+function timeAgo(dateStr) {
+  if (!dateStr) return '--';
+  var diff = Date.now() - new Date(dateStr).getTime();
+  var mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'Abhi';
+  if (mins < 60) return mins + 'm ago';
+  var hrs = Math.floor(mins / 60);
+  if (hrs < 24) return hrs + 'h ago';
+  return Math.floor(hrs / 24) + 'd ago';
+}
+
+// ═══════════════════════════════════════════════════════
+// PAGINATION (enhanced with rows-per-page selector)
+// ═══════════════════════════════════════════════════════
+function buildPagination(containerId, totalItems, currentPage, onPageChangeFn, onRowsPerPageChange) {
+  var container = document.getElementById(containerId);
+  if (!container) return;
+
+  var totalPages = Math.ceil(totalItems / PAGE_SIZE);
+  var start = (currentPage - 1) * PAGE_SIZE + 1;
+  var end   = Math.min(currentPage * PAGE_SIZE, totalItems);
+
+  // Create wrapper
+  var wrapper = document.createElement('div');
+  wrapper.className = 'pagination-wrapper';
+
+  // Left side: rows per page + info
+  var left = document.createElement('div');
+  left.style.display = 'flex';
+  left.style.alignItems = 'center';
+  left.style.gap = '8px';
+
+  var select = document.createElement('select');
+  select.className = 'rows-select';
+  [20, 30, 50, 100].forEach(function(n) {
+    var opt = document.createElement('option');
+    opt.value = n;
+    opt.textContent = 'Show ' + n;
+    if (n === PAGE_SIZE) opt.selected = true;
+    select.appendChild(opt);
+  });
+  select.onchange = function() {
+    PAGE_SIZE = parseInt(this.value);
+    if (typeof onRowsPerPageChange === 'function') onRowsPerPageChange();
+  };
+  left.appendChild(select);
+
+  var info = document.createElement('span');
+  info.className = 'pagination-info';
+  if (totalItems === 0) {
+    info.textContent = '0 results';
+  } else {
+    info.textContent = 'Showing ' + start + '-' + end + ' of ' + totalItems;
+  }
+  left.appendChild(info);
+  wrapper.appendChild(left);
+
+  // Right side: page buttons
+  var right = document.createElement('div');
+  right.className = 'pagination-btns';
+
+  // Prev
+  var prev = document.createElement('button');
+  prev.className = 'pg-btn';
+  prev.textContent = '‹ Prev';
+  prev.disabled = currentPage <= 1;
+  prev.onclick = function() { if (typeof onPageChangeFn === 'function') onPageChangeFn(currentPage - 1); else if (typeof onPageChangeFn === 'string') window[onPageChangeFn](currentPage - 1); };
+  right.appendChild(prev);
+
+  // Page numbers
+  var startPg = Math.max(1, currentPage - 3);
+  var endPg   = Math.min(totalPages, startPg + 6);
+  if (endPg - startPg < 6) startPg = Math.max(1, endPg - 6);
+  for (var i = startPg; i <= endPg; i++) {
+    var btn = document.createElement('button');
+    btn.className = 'pg-btn' + (i === currentPage ? ' active' : '');
+    btn.textContent = i;
+    btn.onclick = (function(p) {
+      return function() {
+        if (typeof onPageChangeFn === 'function') onPageChangeFn(p);
+        else if (typeof onPageChangeFn === 'string') window[onPageChangeFn](p);
+      };
+    })(i);
+    right.appendChild(btn);
+  }
+
+  // Next
+  var next = document.createElement('button');
+  next.className = 'pg-btn';
+  next.textContent = 'Next ›';
+  next.disabled = currentPage >= totalPages;
+  next.onclick = function() { if (typeof onPageChangeFn === 'function') onPageChangeFn(currentPage + 1); else if (typeof onPageChangeFn === 'string') window[onPageChangeFn](currentPage + 1); };
+  right.appendChild(next);
+
+  wrapper.appendChild(right);
+  container.innerHTML = '';
+  container.appendChild(wrapper);
+}
+
+// ═══════════════════════════════════════════════════════
+// STATUS BADGES
+// ═══════════════════════════════════════════════════════
+function statusBadge(s) {
+  var m = { pending:'amber', accepted:'blue', on_the_way:'amber', arrived:'blue', in_progress:'blue', completed:'green', cancelled:'red' };
+  var icons = { pending:'⏳', accepted:'✅', on_the_way:'🚗', arrived:'📍', in_progress:'🔧', completed:'🎉', cancelled:'❌' };
+  return '<span class="badge ' + (m[s] || 'gray') + '">' + (icons[s] || '') + ' ' + esc(s || '--') + '</span>';
+}
+
+function disputeStatusBadge(s) {
+  var m = { open:'red', investigating:'amber', resolved:'green', dismissed:'gray' };
+  return '<span class="badge ' + (m[s] || 'gray') + '">' + esc(s || '--') + '</span>';
+}
+
+// ═══════════════════════════════════════════════════════
+// LOAD ALL
+// ═══════════════════════════════════════════════════════
+async function loadAllData() {
+  await Promise.all([
+    loadDashboard(), loadBookings(), loadWorkers(), loadCustomers(),
+    loadVerifications(), loadServices(), loadRevenue(), loadDisputes(), loadSettings(), loadBranding()
+  ]);
+}
+
+// ═══════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════
+async function loadDashboard() {
+  var bRes = await sb.from('bookings').select('id, status, service_type, sub_service_name, price, commission_amount, worker_earning, created_at, customer_id, worker_id, rating').order('created_at', { ascending: false });
+  // FIX: select('*') as `authenticated` fails now — use the admin-only RPC.
+  var wRes = await sb.rpc('admin_list_workers');
+  var cRes = await sb.from('profiles').select('id').eq('role', 'customer');
+  var oRes = await sb.from('profiles').select('id').eq('role', 'worker').eq('is_available', true);
+
+  var bookings = bRes.data || [];
+  var workers  = wRes.data || [];
+  document.getElementById('kpi-bookings').textContent = bookings.length;
+  document.getElementById('kpi-workers').textContent  = workers.length;
+  document.getElementById('kpi-customers').textContent= (cRes.data || []).length;
+  document.getElementById('kpi-online').textContent   = (oRes.data || []).length;
+
+  var recentB = bookings.slice(0, 8);
+  var ids = [];
+  recentB.forEach(function(b) { if (b.customer_id) ids.push(b.customer_id); if (b.worker_id) ids.push(b.worker_id); });
+  ids = ids.filter(function(v, i, a) { return a.indexOf(v) === i; });
+  var nameMap = {};
+  if (ids.length) {
+    var pRes = await sb.from('profiles').select('id,name').in('id', ids);
+    (pRes.data || []).forEach(function(p) { nameMap[p.id] = p.name; });
+  }
+  document.getElementById('dash-recent-bookings').innerHTML = recentB.length === 0
+    ? '<tr><td colspan="5" class="empty-state">No bookings yet</td></tr>'
+    : recentB.map(function(b) {
+        return '<tr><td>' + esc(nameMap[b.customer_id] || '--') + '</td>'
+          + '<td>' + (svcIcon(b.service_type) || '') + ' ' + esc(b.sub_service_name || svcLabel(b.service_type) || b.service_type) + '</td>'
+          + '<td>' + esc(nameMap[b.worker_id] || '--') + '</td>'
+          + '<td>' + statusBadge(b.status) + '</td>'
+          + '<td style="color:var(--text2);font-size:11px;">' + timeAgo(b.created_at) + '</td></tr>';
+      }).join('');
+
+  var labels7 = [], days7 = [];
+  for (var i = 6; i >= 0; i--) {
+    var d = new Date(); d.setDate(d.getDate() - i);
+    var key = d.toISOString().slice(0, 10);
+    labels7.push(key.slice(5));
+    days7.push(bookings.filter(function(b) { return b.created_at && b.created_at.slice(0,10) === key && b.status === 'completed'; }).reduce(function(s,b) { return s + (b.commission_amount || 0); }, 0));
+  }
+  if (_revenueChartInst) _revenueChartInst.destroy();
+  var rCtx = document.getElementById('revenueChart');
+  if (rCtx) {
+    _revenueChartInst = new Chart(rCtx.getContext('2d'), {
+      type: 'line',
+      data: { labels: labels7, datasets: [{ label: 'Commission', data: days7, borderColor: '#F5A623', backgroundColor: 'rgba(245,166,35,0.08)', fill: true, tension: 0.4, pointBackgroundColor: '#F5A623' }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#8B8A97', font: { size: 10 } } }, y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#8B8A97', font: { size: 10 } } } } }
+    });
+  }
+
+  // Build donut chart dynamically from services registry
+  var _activeSvcs = _servicesRegistry.length > 0 ? _servicesRegistry : [{service_type:'electrician',display_name:'Electrician',accent_hex:'#F5A623'},{service_type:'plumber',display_name:'Plumber',accent_hex:'#60A5FA'},{service_type:'ac_technician',display_name:'AC Tech',accent_hex:'#22C55E'}];
+  var svcCounts = {};
+  _activeSvcs.forEach(function(s) { svcCounts[s.service_type] = 0; });
+  bookings.forEach(function(b) { if (svcCounts[b.service_type] !== undefined) svcCounts[b.service_type]++; });
+  var total = bookings.length || 1;
+  document.getElementById('donut-total').textContent = bookings.length;
+  var dColors = _activeSvcs.map(function(s) { return s.accent_hex || '#F5A623'; });
+  var dLabels = _activeSvcs.map(function(s) { return s.display_name; });
+  var dVals   = _activeSvcs.map(function(s) { return svcCounts[s.service_type] || 0; });
+  if (_donutChartInst) _donutChartInst.destroy();
+  var dCtx = document.getElementById('donutChart');
+  if (dCtx) {
+    _donutChartInst = new Chart(dCtx.getContext('2d'), {
+      type: 'doughnut',
+      data: { labels: dLabels, datasets: [{ data: dVals, backgroundColor: dColors, borderWidth: 0, hoverOffset: 4 }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '72%', plugins: { legend: { display: false } } }
+    });
+  }
+  document.getElementById('donut-legend').innerHTML = dLabels.map(function(l, i) {
+    return '<div class="legend-item"><div class="legend-dot" style="background:' + esc(dColors[i]) + ';"></div><span class="legend-name">' + esc(l) + '</span><span class="legend-pct" style="color:' + esc(dColors[i]) + ';">' + Math.round(dVals[i] / total * 100) + '%</span></div>';
+  }).join('');
+
+  // FIX: select('*') + filter on verification_status (a blocked column for
+  // direct table access) both fail as `authenticated` now — use the
+  // admin-only RPC and apply the same pending/unverified filter client-side.
+  var pvRes = await sb.rpc('admin_list_verification_queue');
+  var pv = (pvRes.data || []).filter(function(w) { return w.verification_status === 'pending' && !w.is_verified; });
+  document.getElementById('verif-badge').textContent = pv.length;
+  document.getElementById('dash-pending-verif').innerHTML = pv.length === 0
+    ? '<tr><td colspan="4" class="empty-state">Koi pending verification nahi</td></tr>'
+    : pv.map(function(w) {
+        return '<tr><td><div class="av-row"><div class="av" style="background:var(--bg4);">' + esc(w.name ? w.name[0].toUpperCase() : '?') + '</div><div class="av-name">' + esc(w.name) + '</div></div></td>'
+          + '<td>' + (svcIcon(w.service_type) || '') + ' ' + esc(svcLabel(w.service_type) || w.service_type) + '</td>'
+          + '<td class="mono" style="font-size:11px;">' + esc(w.cnic || '--') + '</td>'
+          + '<td><div class="action-btns"><button class="act-btn success" onclick="approveWorker(\'' + esc(w.id) + '\')">Approve</button><button class="act-btn danger" onclick="rejectWorker(\'' + esc(w.id) + '\')">Reject</button></div></td></tr>';
+      }).join('');
+
+  var cityWorkers = {};
+  workers.forEach(function(w) { if (w.city) { cityWorkers[w.city] = (cityWorkers[w.city] || 0) + 1; } });
+  var cities = ['Lahore','Karachi','Islamabad / Rawalpindi','Faisalabad','Peshawar'];
+  document.getElementById('city-performance-list').innerHTML = cities.map(function(c) {
+    return '<div class="city-row"><span class="city-name">📍 ' + c + '</span><div class="city-stats"><div class="city-stat"><div class="city-stat-val">' + (cityWorkers[c] || 0) + '</div><div class="city-stat-lbl">Workers</div></div></div></div>';
+  }).join('');
+
+  // Dynamic revenue-by-service bar using _servicesRegistry
+  var _revSvcs = _servicesRegistry.length > 0 ? _servicesRegistry : [{service_type:'electrician',display_name:'Electrician',icon:'⚡',accent_hex:'#F5A623'},{service_type:'plumber',display_name:'Plumber',icon:'🔧',accent_hex:'#60A5FA'},{service_type:'ac_technician',display_name:'AC Tech',icon:'❄️',accent_hex:'#22C55E'}];
+  var svcRevMap = {};
+  _revSvcs.forEach(function(s) { svcRevMap[s.service_type] = 0; });
+  bookings.filter(function(b) { return b.status === 'completed'; }).forEach(function(b) { if (svcRevMap[b.service_type] !== undefined) svcRevMap[b.service_type] += (b.commission_amount || 0); });
+  var maxR = Math.max.apply(null, _revSvcs.map(function(s){return svcRevMap[s.service_type]||0;}).concat([1]));
+  document.getElementById('revenue-by-service').innerHTML = '<div class="mini-bar-wrap">' + _revSvcs.map(function(s) {
+    var v = svcRevMap[s.service_type] || 0; var c = s.accent_hex || '#F5A623';
+    return '<div class="mini-bar-item"><div class="mini-bar-row"><span class="mini-bar-label">' + esc(s.icon||'🔧') + ' ' + esc(s.display_name) + '</span><span class="mini-bar-val">Rs. ' + v + '</span></div><div class="mini-bar-track"><div class="mini-bar-fill" style="width:' + Math.round(v/maxR*100) + '%;background:' + esc(c) + ';"></div></div></div>';
+  }).join('') + '</div>';
+}
+
+// ═══════════════════════════════════════════════════════
+// BOOKINGS
+// ═══════════════════════════════════════════════════════
+async function loadBookings() {
+  // FIX: this join previously also selected `.phone` on both customer and
+  // worker, which is a blocked column for `authenticated` now — the whole
+  // query failed as a result (that's why bookings stopped showing). Checked
+  // renderBookings()/filterBookings() below — phone is never read from
+  // b.customer/b.worker anywhere on this screen, only .name is. Dropping
+  // it here is simpler than a new RPC and doesn't expose more than needed.
+  var res = await sb.from('bookings').select('*, customer:customer_id(name), worker:worker_id(name)').order('created_at', { ascending: false });
+  _allBookings = res.data || [];
+  _bookingsPage = 1;
+  filterBookings();
+}
+
+function filterBookings() {
+  var q      = (document.getElementById('bookings-search') ? document.getElementById('bookings-search').value.toLowerCase() : '');
+  var status = (document.getElementById('bookings-status-filter') ? document.getElementById('bookings-status-filter').value : '');
+  _filteredBookings = _allBookings.filter(function(b) {
+    var mS = !status || b.status === status;
+    var mQ = !q || b.id.slice(0,8).toLowerCase().indexOf(q) >= 0
+          || (b.customer && b.customer.name && b.customer.name.toLowerCase().indexOf(q) >= 0)
+          || (b.worker   && b.worker.name   && b.worker.name.toLowerCase().indexOf(q)   >= 0)
+          || (b.sub_service_name && b.sub_service_name.toLowerCase().indexOf(q) >= 0)
+          || (b.service_type && b.service_type.toLowerCase().indexOf(q) >= 0);
+    return mS && mQ;
+  });
+  _bookingsPage = 1;
+  renderBookings();
+}
+
+function goBookingsPage(p) { _bookingsPage = p; renderBookings(); }
+
+function renderBookings() {
+  var tbody   = document.getElementById('bookings-tbody');
+  var countEl = document.getElementById('bookings-count');
+  if (countEl) countEl.textContent = _filteredBookings.length + ' results';
+  if (_filteredBookings.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="11" class="empty-state">Koi booking nahi mili</td></tr>';
+    document.getElementById('bookings-pagination').innerHTML = '';
+    return;
+  }
+  var start = (_bookingsPage - 1) * PAGE_SIZE;
+  var page  = _filteredBookings.slice(start, start + PAGE_SIZE);
+  tbody.innerHTML = page.map(function(b) {
+    var stars = b.rating ? '⭐'.repeat(b.rating) : '--';
+    var cancelBtn = (b.status !== 'completed' && b.status !== 'cancelled') ? '<button class="act-btn danger" onclick="cancelBooking(\'' + esc(b.id) + '\')">Cancel</button>' : '';
+    return '<tr>'
+      + '<td class="mono" style="font-size:10px;color:var(--text2);">' + esc(b.id.slice(0,8)) + '</td>'
+      + '<td>' + esc((b.customer && b.customer.name) || '--') + '</td>'
+      + '<td>' + (svcIcon(b.service_type) || '') + ' ' + esc(b.sub_service_name || svcLabel(b.service_type) || b.service_type) + '</td>'
+      + '<td>' + esc((b.worker && b.worker.name) || '--') + '</td>'
+      + '<td class="mono" style="font-weight:700;">' + (b.price ? 'Rs.' + b.price : '--') + '</td>'
+      + '<td class="mono" style="color:var(--amber);">' + (b.commission_amount ? 'Rs.' + b.commission_amount : '--') + '</td>'
+      + '<td class="mono" style="color:var(--green);">' + (b.worker_earning ? 'Rs.' + b.worker_earning : '--') + '</td>'
+      + '<td>' + statusBadge(b.status) + '</td>'
+      + '<td>' + stars + '</td>'
+      + '<td style="color:var(--text2);font-size:11px;">' + timeAgo(b.created_at) + '</td>'
+      + '<td><div class="action-btns">' + cancelBtn + '</div></td>'
+      + '</tr>';
+  }).join('');
+  buildPagination('bookings-pagination', _filteredBookings.length, _bookingsPage, goBookingsPage, filterBookings);
+}
+
+async function cancelBooking(id) {
+  if (!confirm('Yeh booking cancel karna chahte hain?')) return;
+  var res = await sb.from('bookings').update({ status: 'cancelled' }).eq('id', id);
+  if (res.error) { showToast('Error: ' + res.error.message, 'error'); return; }
+  showToast('Booking cancel ho gayi'); loadBookings(); loadDashboard();
+}
+
+// ═══════════════════════════════════════════════════════
+// WORKERS
+// ═══════════════════════════════════════════════════════
+async function loadWorkers() {
+  // FIX: select('*') as `authenticated` fails now — admin_list_workers RPC
+  // already returns rows ordered by created_at desc internally.
+  var wRes = await sb.rpc('admin_list_workers');
+  var bRes = await sb.from('bookings').select('worker_id, status');
+  _workerJobCounts = {};
+  (bRes.data || []).forEach(function(b) { if (b.status === 'completed') _workerJobCounts[b.worker_id] = (_workerJobCounts[b.worker_id] || 0) + 1; });
+  _allWorkers = wRes.data || [];
+  _workersPage = 1;
+  filterWorkers();
+}
+
+function filterWorkers() {
+  var q      = (document.getElementById('workers-search') ? document.getElementById('workers-search').value.toLowerCase() : '');
+  var trade  = (document.getElementById('workers-trade-filter') ? document.getElementById('workers-trade-filter').value : '');
+  var status = (document.getElementById('workers-status-filter') ? document.getElementById('workers-status-filter').value : '');
+  _filteredWorkers = _allWorkers.filter(function(w) {
+    var mT = !trade  || w.service_type === trade;
+    var mS = !status || (status === 'online' ? w.is_available : !w.is_available);
+    var mQ = !q || (w.name && w.name.toLowerCase().indexOf(q) >= 0) || (w.phone && w.phone.indexOf(q) >= 0) || (w.service_type && w.service_type.indexOf(q) >= 0);
+    return mT && mS && mQ;
+  });
+  _workersPage = 1;
+  renderWorkers();
+}
+
+function goWorkersPage(p) { _workersPage = p; renderWorkers(); }
+
+function renderWorkers() {
+  var tbody   = document.getElementById('workers-tbody');
+  var countEl = document.getElementById('workers-count');
+  if (countEl) countEl.textContent = _filteredWorkers.length + ' workers';
+  if (_filteredWorkers.length === 0) { tbody.innerHTML = '<tr><td colspan="9" class="empty-state">Koi worker nahi mila</td></tr>'; document.getElementById('workers-pagination').innerHTML = ''; return; }
+  var start = (_workersPage - 1) * PAGE_SIZE;
+  var page  = _filteredWorkers.slice(start, start + PAGE_SIZE);
+  tbody.innerHTML = page.map(function(w) {
+    var verifBadge = w.is_verified ? '<span class="badge green">Verified</span>' : (w.verification_status === 'pending' ? '<span class="badge amber">Pending</span>' : '<span class="badge red">Not Verified</span>');
+    var suspBtn    = w.is_available ? '<button class="act-btn danger" onclick="suspendWorker(\'' + esc(w.id) + '\')">Force Offline</button>' : '';
+    var isBanned   = !!w.is_suspended;
+    var acctBadge  = isBanned ? '<span class="badge red">Banned</span>' : '<span class="badge green">Active</span>';
+    var banBtn     = isBanned
+      ? '<button class="act-btn success" onclick="toggleBan(\'' + esc(w.id) + '\', true, \'worker\')">Unban</button>'
+      : '<button class="act-btn danger" onclick="toggleBan(\'' + esc(w.id) + '\', false, \'worker\')">Ban</button>';
+    var delBtn     = '<button class="act-btn danger" onclick="deleteUserAccount(\'' + esc(w.id) + '\', \'' + esc(w.name||'Yeh worker') + '\', \'worker\')">Delete</button>';
+    return '<tr>'
+      + '<td><div class="av-row"><div class="av" style="background:var(--bg4);">' + esc(w.name ? w.name[0].toUpperCase() : '?') + '</div><div class="av-name">' + esc(w.name || '--') + '</div></div></td>'
+      + '<td>' + (svcIcon(w.service_type) || '') + ' ' + esc(svcLabel(w.service_type) || w.service_type) + '</td>'
+      + '<td class="mono" style="font-size:11px;">' + esc(w.phone || '--') + '</td>'
+      + '<td style="font-size:11px;color:var(--text2);">' + esc(w.email || '—') + '</td>'
+      + '<td>' + (w.is_available ? '<span class="badge green">Online</span>' : '<span class="badge gray">Offline</span>') + '</td>'
+      + '<td>' + verifBadge + '</td>'
+      + '<td class="mono">' + (_workerJobCounts[w.id] || 0) + '</td>'
+      + '<td>' + acctBadge + '</td>'
+      + '<td><div class="action-btns"><button class="act-btn" onclick="viewWorker(\'' + esc(w.id) + '\')">View</button>' + suspBtn + banBtn + delBtn + '</div></td>'
+      + '</tr>';
+  }).join('');
+  buildPagination('workers-pagination', _filteredWorkers.length, _workersPage, goWorkersPage, filterWorkers);
+}
+
+async function viewWorker(id) {
+  // FIX: select('*') as `authenticated` fails now — admin-only RPC.
+  var res = await sb.rpc('admin_get_profile_by_id', { p_id: id }).single();
+  var w = res.data;
+  if (!w) return;
+  document.getElementById('worker-modal-title').textContent = w.name;
+
+  // SECURITY: selfie_url column now stores a storage PATH (private bucket),
+  // not a public URL — fetch a fresh signed URL before rendering.
+  var signedSelfieUrl = null;
+  if (w.selfie_url) {
+    try {
+      var signRes = await sb.storage.from('verification-docs').createSignedUrl(w.selfie_url, 3600);
+      if (!signRes.error) signedSelfieUrl = signRes.data && signRes.data.signedUrl;
+    } catch (e) { /* signedSelfieUrl stays null — falls back to placeholder below */ }
+  }
+
+  var selfieHtml = signedSelfieUrl
+    ? '<div style="margin-bottom:14px;text-align:center;"><img src="' + esc(signedSelfieUrl) + '" alt="Selfie" style="max-width:200px;max-height:200px;border-radius:12px;border:1px solid var(--border2);object-fit:cover;" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'" /><div class="empty-state" style="display:none;padding:12px;">Selfie load nahi ho saki</div></div>'
+    : '<div class="modal-row"><span class="label">Selfie</span><span class="value" style="color:var(--text2);">Submit nahi ki gayi</span></div>';
+    document.getElementById('worker-modal-body').innerHTML =
+      selfieHtml
+      + '<div class="modal-row"><span class="label">Trade</span><span class="value">' + (svcIcon(w.service_type)||'') + ' ' + esc(svcLabel(w.service_type)||w.service_type) + '</span></div>'
+      + '<div class="modal-row"><span class="label">Phone</span><span class="value">' + esc(w.phone||'--') + '</span></div>'
+      + '<div class="modal-row"><span class="label">Email</span><span class="value">' + esc(w.email||'—') + '</span></div>'
+      + '<div class="modal-row"><span class="label">CNIC</span><span class="value">' + esc(w.cnic||'--') + '</span></div>'
+      + '<div class="modal-row"><span class="label">City</span><span class="value">' + esc(w.city||'--') + '</span></div>'
+      + '<div class="modal-row"><span class="label">Experience</span><span class="value">' + esc(w.experience||'--') + '</span></div>'
+      + '<div class="modal-row"><span class="label">Status</span><span class="value">' + (w.is_available ? 'Online' : 'Offline') + '</span></div>'
+      + '<div class="modal-row"><span class="label">Verified</span><span class="value">' + (w.is_verified ? 'Yes' : 'No') + '</span></div>'
+      + '<div class="modal-row"><span class="label">Bio</span><span class="value">' + esc(w.bio||'--') + '</span></div>'
+      + '<div class="modal-row"><span class="label">Skills</span><span class="value">' + (Array.isArray(w.skills) ? esc(w.skills.join(', ')) : '--') + '</span></div>'
+      + '<div class="modal-row"><span class="label">Joined</span><span class="value">' + new Date(w.created_at).toLocaleDateString() + '</span></div>';
+  document.getElementById('worker-modal-overlay').classList.add('show');
+}
+
+function closeWorkerModal() { document.getElementById('worker-modal-overlay').classList.remove('show'); }
+
+async function suspendWorker(id) {
+  if (!confirm('Worker ko force-offline kar dein?')) return;
+  var res = await sb.from('profiles').update({ is_available: false }).eq('id', id);
+  if (res.error) { showToast('Error: ' + res.error.message, 'error'); return; }
+  showToast('Worker suspend ho gaya'); loadWorkers(); loadDashboard();
+}
+
+// ═══════════════════════════════════════════════════════
+// BAN / UNBAN (Task 1) — toggles profiles.is_suspended.
+// A banned user is blocked from creating/accepting bookings by a
+// RESTRICTIVE RLS policy on public.bookings (see migration SQL), and the
+// mobile app should also sign them out at login-time if is_suspended = true.
+// ═══════════════════════════════════════════════════════
+async function toggleBan(id, isCurrentlySuspended, role) {
+  var action = isCurrentlySuspended ? 'unban' : 'ban';
+  var msg = isCurrentlySuspended
+    ? 'Is ' + role + ' ko unban kar dein? Yeh dobara login/booking kar sakega.'
+    : 'Is ' + role + ' ko ban kar dein? Yeh login/booking nahi kar sakega jab tak unban na ho.';
+  if (!confirm(msg)) return;
+  var res = await sb.from('profiles').update({ is_suspended: !isCurrentlySuspended }).eq('id', id);
+  if (res.error) { showToast('Error: ' + res.error.message, 'error'); return; }
+  showToast(action === 'ban' ? 'User ban ho gaya' : 'User unban ho gaya');
+  if (role === 'worker') { loadWorkers(); } else { loadCustomers(); }
+  loadDashboard();
+}
+
+// ═══════════════════════════════════════════════════════
+// DELETE USER (Task 2) — never uses the service_role key from the browser.
+// Calls the admin-delete-user Edge Function, which runs server-side with
+// the service_role key and independently re-verifies the caller is an admin.
+// If the user has booking history, the function anonymizes the row instead
+// of hard-deleting it (FK-safe) — see admin-delete-user/index.ts.
+// ═══════════════════════════════════════════════════════
+async function deleteUserAccount(id, name, role) {
+  var typed = prompt('"' + name + '" ka account delete ho jayega — agar is ki koi booking history nahi hai to account hamesha ke liye delete ho jayega, agar history hai to account anonymize ho jayega (naam/phone/email/CNIC/photos hata diye jayenge, login band ho jayega) taake dusri party ki booking history mehfooz rahe. Confirm karne ke liye "DELETE" likhein:');
+  if (typed !== 'DELETE') { if (typed !== null) showToast('Delete cancel ho gaya — "DELETE" likhna zaroori hai', 'error'); return; }
+  try {
+    var { data, error } = await sb.functions.invoke('admin-delete-user', { body: { userId: id } });
+    if (error) {
+      // Edge Function returned a non-2xx — try to surface its JSON error message
+      var msg = error.message || 'Delete fail ho gaya';
+      try {
+        if (error.context && typeof error.context.json === 'function') {
+          var body = await error.context.json();
+          if (body && body.error) msg = body.error;
+        }
+      } catch (_) {}
+      showToast('Error: ' + msg, 'error');
+      return;
+    }
+    if (data && data.error) { showToast('Error: ' + data.error, 'error'); return; }
+    showToast(data && data.mode === 'anonymized' ? 'Account anonymize ho gaya (booking history mehfooz hai)' : 'Account delete ho gaya');
+    if (role === 'worker') { loadWorkers(); } else { loadCustomers(); }
+    loadDashboard();
+  } catch (e) {
+    showToast('Error: ' + (e.message || 'Delete fail ho gaya'), 'error');
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// CUSTOMERS
+// ═══════════════════════════════════════════════════════
+async function loadCustomers() {
+  // FIX: select('*') as `authenticated` fails now — admin_list_customers RPC
+  // already returns rows ordered by created_at desc internally.
+  var cRes = await sb.rpc('admin_list_customers');
+  var bRes = await sb.from('bookings').select('customer_id');
+  _customerBookingCounts = {};
+  (bRes.data || []).forEach(function(b) { _customerBookingCounts[b.customer_id] = (_customerBookingCounts[b.customer_id] || 0) + 1; });
+  _allCustomers = cRes.data || [];
+  _customersPage = 1;
+  filterCustomers();
+}
+
+function filterCustomers() {
+  var q = (document.getElementById('customers-search') ? document.getElementById('customers-search').value.toLowerCase() : '');
+  _filteredCustomers = _allCustomers.filter(function(c) {
+    return !q || (c.name && c.name.toLowerCase().indexOf(q) >= 0) || (c.phone && c.phone.indexOf(q) >= 0);
+  });
+  _customersPage = 1;
+  renderCustomers();
+}
+
+function goCustomersPage(p) { _customersPage = p; renderCustomers(); }
+
+function renderCustomers() {
+  var tbody   = document.getElementById('customers-tbody');
+  var countEl = document.getElementById('customers-count');
+  if (countEl) countEl.textContent = _filteredCustomers.length + ' customers';
+  if (_filteredCustomers.length === 0) { tbody.innerHTML = '<tr><td colspan="8" class="empty-state">Koi customer nahi mila</td></tr>'; document.getElementById('customers-pagination').innerHTML = ''; return; }
+  var start = (_customersPage - 1) * PAGE_SIZE;
+  var page  = _filteredCustomers.slice(start, start + PAGE_SIZE);
+  tbody.innerHTML = page.map(function(c) {
+    var isSusp = !!c.is_suspended;
+    var acctBadge = isSusp ? '<span class="badge red">Banned</span>' : '<span class="badge green">Active</span>';
+    var banBtn = isSusp
+      ? '<button class="act-btn success" onclick="toggleBan(\'' + esc(c.id) + '\', true, \'customer\')">Unban</button>'
+      : '<button class="act-btn danger" onclick="toggleBan(\'' + esc(c.id) + '\', false, \'customer\')">Ban</button>';
+    var delBtn = '<button class="act-btn danger" onclick="deleteUserAccount(\'' + esc(c.id) + '\', \'' + esc(c.name||'Yeh customer') + '\', \'customer\')">Delete</button>';
+    return '<tr>'
+      + '<td><div class="av-row"><div class="av" style="background:var(--bg4);">' + esc(c.name ? c.name[0].toUpperCase() : '?') + '</div><div class="av-name">' + esc(c.name||'--') + '</div></div></td>'
+      + '<td class="mono" style="font-size:11px;">' + esc(c.phone||'--') + '</td>'
+      + '<td style="font-size:11px;color:var(--text2);">' + esc(c.email||'—') + '</td>'
+      + '<td class="mono">' + (_customerBookingCounts[c.id] || 0) + '</td>'
+      + '<td style="font-size:11px;color:var(--text2);">' + esc(c.city||'--') + '</td>'
+      + '<td style="color:var(--text2);font-size:11px;">' + timeAgo(c.created_at) + '</td>'
+      + '<td>' + acctBadge + '</td>'
+      + '<td><div class="action-btns">' + banBtn + delBtn + '</div></td>'
+      + '</tr>';
+  }).join('');
+  buildPagination('customers-pagination', _filteredCustomers.length, _customersPage, goCustomersPage, filterCustomers);
+}
+
+// ═══════════════════════════════════════════════════════
+// VERIFICATIONS
+// ═══════════════════════════════════════════════════════
+async function loadVerifications() {
+  // FIX: this explicit column list includes several blocked columns
+  // (phone, cnic, cnic_front_url, cnic_back_url, selfie_url) as
+  // `authenticated` now — admin_list_verification_queue RPC returns full
+  // rows with the same role/verification_status filter and order already
+  // applied internally.
+  var res = await sb.rpc('admin_list_verification_queue');
+  _allVerifications = (res.data || []).filter(function(w) { return w.verification_status && w.verification_status !== 'none'; });
+  _verifPage = 1;
+  filterVerifications();
+}
+
+function filterVerifications() {
+  var q      = (document.getElementById('verif-search') ? document.getElementById('verif-search').value.toLowerCase() : '');
+  var status = (document.getElementById('verif-status-filter') ? document.getElementById('verif-status-filter').value : '');
+  _filteredVerifications = _allVerifications.filter(function(w) {
+    var mS = !status
+      || (status === 'approved' && w.is_verified)
+      || (status === 'pending'  && !w.is_verified && w.verification_status === 'pending')
+      || (status === 'rejected' && w.verification_status === 'rejected');
+    var mQ = !q || (w.name && w.name.toLowerCase().indexOf(q) >= 0) || (w.phone && w.phone.indexOf(q) >= 0) || (w.cnic && w.cnic.indexOf(q) >= 0);
+    return mS && mQ;
+  });
+  _verifPage = 1;
+  renderVerifications();
+}
+
+function goVerifPage(p) { _verifPage = p; renderVerifications(); }
+
+function renderVerifications() {
+  var tbody   = document.getElementById('verif-tbody');
+  var countEl = document.getElementById('verif-count');
+  if (countEl) countEl.textContent = _filteredVerifications.length + ' results';
+  var pendingCnt = _allVerifications.filter(function(w) { return !w.is_verified && w.verification_status === 'pending'; }).length;
+  document.getElementById('verif-badge').textContent = pendingCnt;
+  if (_filteredVerifications.length === 0) { tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Koi verification nahi mili</td></tr>'; document.getElementById('verif-pagination').innerHTML = ''; return; }
+  var start = (_verifPage - 1) * PAGE_SIZE;
+  var page  = _filteredVerifications.slice(start, start + PAGE_SIZE);
+  tbody.innerHTML = page.map(function(w) {
+    var vBadge = w.is_verified ? '<span class="badge green">Verified</span>' : (w.verification_status === 'pending' ? '<span class="badge amber">Pending</span>' : '<span class="badge red">Rejected</span>');
+    // BUG FIX: this was keyed only on is_verified, so a REJECTED worker
+    // (is_verified is still false after reject) rendered the exact same
+    // Approve+Reject pair as a genuinely PENDING worker — the "Accept"
+    // button never went away after rejecting. Now keyed on the real
+    // verification_status: pending → Approve+Reject, rejected → Details +
+    // Approve only (lets admin reconsider a mistaken reject, but removes
+    // the redundant/confusing "Reject" on an already-rejected row),
+    // verified → Details + Revoke.
+    var btns;
+    if (w.is_verified) {
+      btns = '<button class="act-btn amber" onclick="viewVerifDetail(\'' + esc(w.id) + '\')">&#128269; Details</button><button class="act-btn danger" onclick="revokeWorker(\'' + esc(w.id) + '\')">Revoke</button>';
+    } else if (w.verification_status === 'rejected') {
+      btns = '<button class="act-btn amber" onclick="viewVerifDetail(\'' + esc(w.id) + '\')">&#128269; Details</button><button class="act-btn success" onclick="approveWorker(\'' + esc(w.id) + '\')">Approve</button>';
+    } else {
+      btns = '<button class="act-btn amber" onclick="viewVerifDetail(\'' + esc(w.id) + '\')">&#128269; Details</button><button class="act-btn success" onclick="approveWorker(\'' + esc(w.id) + '\')">Approve</button><button class="act-btn danger" onclick="rejectWorker(\'' + esc(w.id) + '\')">Reject</button>';
+    }
+    return '<tr>'
+      + '<td><div class="av-row"><div class="av" style="background:var(--bg4);">' + esc(w.name ? w.name[0].toUpperCase() : '?') + '</div><div class="av-name">' + esc(w.name||'--') + '</div></div></td>'
+      + '<td>' + (svcIcon(w.service_type)||'') + ' ' + esc(svcLabel(w.service_type)||w.service_type) + '</td>'
+      + '<td class="mono" style="font-size:11px;">' + esc(w.phone||'--') + '</td>'
+      + '<td class="mono">' + esc(w.cnic||'--') + '</td>'
+      + '<td>' + vBadge + '</td>'
+      + '<td><div class="action-btns">' + btns + '</div></td>'
+      + '</tr>';
+  }).join('');
+  buildPagination('verif-pagination', _filteredVerifications.length, _verifPage, goVerifPage, filterVerifications);
+}
+
+async function viewVerifDetail(id) {
+  var w = _allVerifications.find(function(x) { return x.id === id; });
+  if (!w) return;
+
+  // SECURITY: verification-docs is a PRIVATE bucket. The DB now stores only
+  // the storage PATH (e.g. "userId/cnic_front.jpg"), not a public URL —
+  // matches the app-side fix in VerificationScreen.js. We must fetch a
+  // short-lived signed URL here before rendering each image.
+  async function getSignedUrl(path) {
+    if (!path) return null;
+    try {
+      var res = await sb.storage.from('verification-docs').createSignedUrl(path, 3600); // 1hr
+      if (res.error) { console.error('Signed URL error:', res.error); return null; }
+      return res.data && res.data.signedUrl;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function docImgPlaceholder(label) {
+    return '<div style="background:var(--bg3);border-radius:10px;padding:16px;text-align:center;border:1px solid var(--border2);margin-bottom:10px;">'
+      + '<div style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">' + esc(label) + '</div>'
+      + '<div style="color:var(--text2);font-size:13px;">Tasveer upload nahi hui</div></div>';
+  }
+
+  function docImgRendered(url, label) {
+    if (!url) return docImgPlaceholder(label);
+    return '<div style="margin-bottom:10px;">'
+      + '<div style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">' + esc(label) + '</div>'
+      + '<a href="' + esc(url) + '" target="_blank" title="Bade mein dekhein">'
+      + '<img src="' + esc(url) + '" alt="' + esc(label) + '" style="max-width:100%;max-height:200px;object-fit:contain;border-radius:10px;border:1px solid var(--border2);cursor:pointer;" '
+      + 'onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'" />'
+      + '<div style="display:none;padding:12px;color:var(--text2);font-size:12px;">Signed URL expire ho gaya — modal dobara kholein</div>'
+      + '</a></div>';
+  }
+
+  // Fetch all three signed URLs in parallel before building the modal HTML
+  var signedUrls = await Promise.all([
+    getSignedUrl(w.cnic_front_url),
+    getSignedUrl(w.cnic_back_url),
+    getSignedUrl(w.selfie_url),
+  ]);
+
+  var skillsText = Array.isArray(w.skills) && w.skills.length > 0 ? esc(w.skills.join(', ')) : '—';
+
+  document.getElementById('worker-modal-title').textContent = '🔍 ' + (w.name || 'Worker') + ' — Verification';
+  document.getElementById('worker-modal-body').innerHTML =
+    // Worker Info
+    '<div style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:10px;">Worker Info</div>'
+    + '<div class="modal-row"><span class="label">Naam</span><span class="value">' + esc(w.name||'--') + '</span></div>'
+    + '<div class="modal-row"><span class="label">Trade</span><span class="value">' + (svcIcon(w.service_type)||'') + ' ' + esc(svcLabel(w.service_type)||w.service_type) + '</span></div>'
+    + '<div class="modal-row"><span class="label">Phone</span><span class="value">' + esc(w.phone||'--') + '</span></div>'
+    + '<div class="modal-row"><span class="label">Email</span><span class="value">' + esc(w.email||'—') + '</span></div>'
+    + '<div class="modal-row"><span class="label">Shehar</span><span class="value">' + esc(w.city||'--') + '</span></div>'
+    + '<div class="modal-row"><span class="label">CNIC</span><span class="value mono">' + esc(w.cnic||'--') + '</span></div>'
+    + '<div class="modal-row" style="margin-bottom:16px;"><span class="label">Joined</span><span class="value">' + new Date(w.created_at).toLocaleDateString('en-PK') + '</span></div>'
+    // Documents
+    + '<div style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:10px;">Uploaded Documents</div>'
+    + docImgRendered(signedUrls[0], 'CNIC Front')
+    + docImgRendered(signedUrls[1], 'CNIC Back')
+    + docImgRendered(signedUrls[2], 'Selfie with CNIC')
+    // Skills & Experience
+    + '<div style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.07em;margin:16px 0 10px;">Skills & Experience</div>'
+    + '<div class="modal-row"><span class="label">Bio</span><span class="value" style="white-space:pre-wrap;line-height:1.6;">' + esc(w.bio || '—') + '</span></div>'
+    + '<div class="modal-row"><span class="label">Skills</span><span class="value">' + skillsText + '</span></div>'
+    + '<div class="modal-row" style="margin-bottom:16px;"><span class="label">Experience</span><span class="value">' + esc(w.experience||'—') + '</span></div>'
+    // Action buttons
+    + (w.is_verified
+        ? '<div style="display:flex;gap:10px;margin-top:8px;"><button class="tb-btn danger" style="flex:1;" onclick="revokeWorker(\'' + esc(w.id) + '\');closeWorkerModal()">Revoke</button><button class="tb-btn" style="flex:1;" onclick="closeWorkerModal()">Close</button></div>'
+        : '<div style="display:flex;gap:10px;margin-top:8px;"><button class="tb-btn primary" style="flex:1;background:var(--green);border-color:rgba(34,197,94,0.3);" onclick="approveWorker(\'' + esc(w.id) + '\');closeWorkerModal()">&#10003; Approve</button><button class="tb-btn danger" style="flex:1;" onclick="rejectWorker(\'' + esc(w.id) + '\');closeWorkerModal()">&#10007; Reject</button><button class="tb-btn" onclick="closeWorkerModal()">Close</button></div>');
+
+  document.getElementById('worker-modal-overlay').classList.add('show');
+}
+
+
+async function approveWorker(id) {
+  var res = await sb.from('profiles').update({ is_verified: true, verification_status: 'approved' }).eq('id', id);
+  if (res.error) { showToast('Error: ' + res.error.message, 'error'); return; }
+  showToast('Worker verify ho gaya'); loadVerifications(); loadDashboard();
+}
+
+async function rejectWorker(id) {
+  if (!confirm('Verification reject karna chahte hain?')) return;
+  var res = await sb.from('profiles').update({ is_verified: false, verification_status: 'rejected' }).eq('id', id);
+  if (res.error) { showToast('Error: ' + res.error.message, 'error'); return; }
+  showToast('Verification reject kar di'); loadVerifications(); loadDashboard();
+}
+
+async function revokeWorker(id) {
+  if (!confirm('Verification revoke karna chahte hain?')) return;
+  var res = await sb.from('profiles').update({ is_verified: false, verification_status: 'rejected', is_available: false }).eq('id', id);
+  if (res.error) { showToast('Error: ' + res.error.message, 'error'); return; }
+  showToast('Verification revoke ho gayi'); loadVerifications(); loadDashboard();
+}
+
+// ═══════════════════════════════════════════════════════
+// DISPUTES
+// ═══════════════════════════════════════════════════════
+async function loadDisputes() {
+  var res = await sb.from('disputes').select('*').order('created_at', { ascending: false });
+  _allDisputes = res.data || [];
+  var rIds = _allDisputes.map(function(d) { return d.raised_by; }).filter(Boolean);
+  rIds = rIds.filter(function(v,i,a) { return a.indexOf(v) === i; });
+  _disputeRaiserMap = {};
+  if (rIds.length) {
+    var pRes = await sb.from('profiles').select('id,name').in('id', rIds);
+    (pRes.data || []).forEach(function(p) { _disputeRaiserMap[p.id] = p.name; });
+  }
+  var openCnt = _allDisputes.filter(function(d) { return d.status === 'open'; }).length;
+  var invCnt  = _allDisputes.filter(function(d) { return d.status === 'investigating'; }).length;
+  var resCnt  = _allDisputes.filter(function(d) { return d.status === 'resolved' || d.status === 'dismissed'; }).length;
+  document.getElementById('disp-open').textContent         = openCnt;
+  document.getElementById('disp-investigating').textContent = invCnt;
+  document.getElementById('disp-resolved').textContent     = resCnt;
+  document.getElementById('disputes-badge').textContent    = openCnt;
+  _disputesPage = 1;
+  filterDisputes();
+}
+
+function filterDisputes() {
+  var q      = (document.getElementById('disputes-search') ? document.getElementById('disputes-search').value.toLowerCase() : '');
+  var status = (document.getElementById('disputes-status-filter') ? document.getElementById('disputes-status-filter').value : '');
+  _filteredDisputes = _allDisputes.filter(function(d) {
+    var mS = !status || d.status === status;
+    var mQ = !q
+      || (d.reason && d.reason.toLowerCase().indexOf(q) >= 0)
+      || (d.booking_id && d.booking_id.slice(0,8).indexOf(q) >= 0)
+      || (_disputeRaiserMap[d.raised_by] && _disputeRaiserMap[d.raised_by].toLowerCase().indexOf(q) >= 0);
+    return mS && mQ;
+  });
+  _disputesPage = 1;
+  renderDisputes();
+}
+
+function goDisputesPage(p) { _disputesPage = p; renderDisputes(); }
+
+function renderDisputes() {
+  var tbody   = document.getElementById('disputes-tbody');
+  var countEl = document.getElementById('disputes-count');
+  if (countEl) countEl.textContent = _filteredDisputes.length + ' disputes';
+  if (_filteredDisputes.length === 0) { tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Koi dispute nahi mila</td></tr>'; document.getElementById('disputes-pagination').innerHTML = ''; return; }
+  var start = (_disputesPage - 1) * PAGE_SIZE;
+  var page  = _filteredDisputes.slice(start, start + PAGE_SIZE);
+  tbody.innerHTML = page.map(function(d) {
+    var invBtn  = (d.status === 'open')  ? '<button class="act-btn amber"  onclick="updateDisputeStatus(\'' + esc(d.id) + '\',\'investigating\')">Investigate</button>' : '';
+    var resBtn  = (d.status !== 'resolved' && d.status !== 'dismissed') ? '<button class="act-btn success" onclick="updateDisputeStatus(\'' + esc(d.id) + '\',\'resolved\')">Resolve</button>' : '';
+    var dismBtn = (d.status !== 'dismissed') ? '<button class="act-btn danger" onclick="updateDisputeStatus(\'' + esc(d.id) + '\',\'dismissed\')">Dismiss</button>' : '';
+    var photoBtn = d.photo_url
+      ? '<button class="act-btn dispute-photo-btn" data-url="' + esc(d.photo_url) + '">📷 Dekhein</button>'
+      : '';
+    return '<tr>'
+      + '<td class="mono" style="font-size:10px;color:var(--text2);">' + esc((d.booking_id || '--').slice(0,8)) + '</td>'
+      + '<td>' + esc(_disputeRaiserMap[d.raised_by] || '--') + ' <span style="font-size:10px;color:var(--text2);">(' + esc(d.raised_by_role||'') + ')</span></td>'
+      + '<td style="max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(d.reason||'--') + '</td>'
+      + '<td>' + disputeStatusBadge(d.status) + '</td>'
+      + '<td style="color:var(--text2);font-size:11px;">' + timeAgo(d.created_at) + '</td>'
+      + '<td><div class="action-btns">' + photoBtn + invBtn + resBtn + dismBtn + '</div></td>'
+      + '</tr>';
+  }).join('');
+  buildPagination('disputes-pagination', _filteredDisputes.length, _disputesPage, goDisputesPage, filterDisputes);
+}
+
+// Event delegation for dispute photo buttons — registered once, avoids
+// interpolating photo_url into an inline onclick string (XSS-unsafe).
+document.addEventListener('click', function(e) {
+  if (e.target.classList.contains('dispute-photo-btn')) {
+    viewDisputePhoto(e.target.dataset.url);
+  }
+});
+
+async function viewDisputePhoto(path) {
+  // SECURITY: disputes bucket is private — d.photo_url now stores a storage
+  // PATH (matches the app-side fix in DisputeModal.js), not a public URL.
+  // Fetch a fresh signed URL before displaying.
+  document.getElementById('dispute-photo-img').src = '';
+  document.getElementById('dispute-photo-overlay').classList.add('show');
+  try {
+    var res = await sb.storage.from('disputes').createSignedUrl(path, 3600); // 1hr
+    if (res.error || !res.data) {
+      showToast('Photo load nahi ho saki', 'error');
+      return;
+    }
+    document.getElementById('dispute-photo-img').src = res.data.signedUrl;
+  } catch (e) {
+    showToast('Photo load nahi ho saki', 'error');
+  }
+}
+
+function closeDisputePhoto() {
+  document.getElementById('dispute-photo-overlay').classList.remove('show');
+  document.getElementById('dispute-photo-img').src = '';
+}
+
+async function updateDisputeStatus(id, status) {
+  var upd = { status: status };
+  if (status === 'resolved') upd.resolved_at = new Date().toISOString();
+  var res = await sb.from('disputes').update(upd).eq('id', id);
+  if (res.error) { showToast('Error: ' + res.error.message, 'error'); return; }
+  showToast('Dispute status update ho gaya'); loadDisputes();
+}
+
+// ═══════════════════════════════════════════════════════
+// REVENUE
+// ═══════════════════════════════════════════════════════
+async function loadRevenue() {
+  var res = await sb.from('bookings').select('*').eq('status', 'completed');
+  var completedBookings = res.data || [];
+  var totalRev  = completedBookings.reduce(function(s,x) { return s + (x.commission_amount||0); }, 0);
+  var totalGMV  = completedBookings.reduce(function(s,x) { return s + (x.price||0); }, 0);
+  var avgComm   = completedBookings.length > 0 ? Math.round(totalRev / completedBookings.length) : 0;
+  var now       = new Date();
+  var monthRev  = completedBookings.filter(function(x) { var d = new Date(x.created_at); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); }).reduce(function(s,x) { return s + (x.commission_amount||0); }, 0);
+  document.getElementById('rev-total').textContent = 'Rs. ' + totalRev.toLocaleString();
+  document.getElementById('rev-month').textContent = 'Rs. ' + monthRev.toLocaleString();
+  document.getElementById('rev-gmv').textContent   = 'Rs. ' + totalGMV.toLocaleString();
+  document.getElementById('rev-avg').textContent   = 'Rs. ' + avgComm.toLocaleString();
+
+  var labels14 = [], vals14 = [];
+  for (var i = 13; i >= 0; i--) {
+    var d = new Date(); d.setDate(d.getDate() - i);
+    var key = d.toISOString().slice(0,10);
+    labels14.push(key.slice(5));
+    vals14.push(completedBookings.filter(function(x) { return x.created_at && x.created_at.slice(0,10) === key; }).reduce(function(s,x) { return s + (x.commission_amount||0); }, 0));
+  }
+  if (_revTrendChart) _revTrendChart.destroy();
+  var rEl = document.getElementById('revenue-chart');
+  if (rEl) {
+    _revTrendChart = new Chart(rEl.getContext('2d'), {
+      type: 'bar',
+      data: { labels: labels14, datasets: [{ label: 'Commission', data: vals14, backgroundColor: 'rgba(245,166,35,0.5)', borderColor: '#F5A623', borderWidth: 1, borderRadius: 4 }] },
+      options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#8B8A97', font: { size: 10 } } }, y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#8B8A97', font: { size: 10 } } } } }
+    });
+  }
+  // Dynamic — reads from _servicesRegistry populated by loadServices()
+  var _revSvcs = _servicesRegistry.length > 0
+    ? _servicesRegistry
+    : [
+        { service_type: 'electrician',   display_name: 'Electrician', accent_hex: '#F5A623' },
+        { service_type: 'plumber',       display_name: 'Plumber',     accent_hex: '#60A5FA' },
+        { service_type: 'ac_technician', display_name: 'AC Tech',     accent_hex: '#22C55E' },
+      ];
+
+  var svcRev = {};
+  _revSvcs.forEach(function(s) { svcRev[s.service_type] = 0; });
+  completedBookings.forEach(function(x) {
+    if (svcRev.hasOwnProperty(x.service_type)) {
+      svcRev[x.service_type] += (x.commission_amount || 0);
+    }
+  });
+  var svcLabels = _revSvcs.map(function(s) { return s.display_name || s.service_type; });
+  var svcColors = _revSvcs.map(function(s) { return s.accent_hex || '#F5A623'; });
+  var svcData   = _revSvcs.map(function(s) { return svcRev[s.service_type] || 0; });
+  if (_svcRevChart) _svcRevChart.destroy();
+  var sEl = document.getElementById('service-revenue-chart');
+  if (sEl) {
+    _svcRevChart = new Chart(sEl.getContext('2d'), {
+      type: 'doughnut',
+      data: { labels: svcLabels, datasets: [{ data: svcData, backgroundColor: svcColors, borderWidth: 0 }] },
+      options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: '#8B8A97', font: { size: 11 } } } } }
+    });
+  }
+  var workerEarnings = {}, workerJobs = {};
+  completedBookings.forEach(function(x) { if (x.worker_id) { workerEarnings[x.worker_id] = (workerEarnings[x.worker_id]||0)+(x.worker_earning||0); workerJobs[x.worker_id]=(workerJobs[x.worker_id]||0)+1; } });
+  var topIds = Object.keys(workerEarnings).sort(function(a,b) { return workerEarnings[b]-workerEarnings[a]; }).slice(0,8);
+  var nMap = {};
+  if (topIds.length) {
+    var pRes = await sb.from('profiles').select('id,name').in('id', topIds);
+    (pRes.data||[]).forEach(function(p) { nMap[p.id]=p.name; });
+  }
+  document.getElementById('top-workers-tbody').innerHTML = topIds.length === 0
+    ? '<tr><td colspan="3" class="empty-state">No completed jobs yet</td></tr>'
+    : topIds.map(function(id) {
+        return '<tr><td><div class="av-row"><div class="av" style="background:var(--bg4);">' + esc(((nMap[id]||'?')[0]||'?').toUpperCase()) + '</div><div class="av-name">' + esc(nMap[id]||id.slice(0,8)) + '</div></div></td><td class="mono">' + (workerJobs[id]||0) + '</td><td class="mono" style="color:var(--green);">Rs. ' + (workerEarnings[id]||0).toLocaleString() + '</td></tr>';
+      }).join('');
+}
+// ═══════════════════════════════════════════════════════
+// SERVICES & PRICING
+// ═══════════════════════════════════════════════════════
+async function loadServices() {
+  // Load dynamic service categories — ALL of them, active + hidden.
+  // Admin panel must always show hidden categories too (so they can be
+  // re-activated later); only the customer-facing app should filter by
+  // is_active=true. Filtering here was hiding the tab entirely with no
+  // way to find it again.
+  var catRes = await sb.from('services').select('*').order('sort_order');
+  _servicesRegistry = catRes.data || [];
+  populateWorkerTradeFilter();
+
+  // Load sub-services (pricing list)
+  var res = await sb.from('sub_services').select('*').order('sort_order');
+  allSubServices = res.data || [];
+
+  // Rebuild trade tabs dynamically from registry
+  var tabsEl = document.getElementById('trade-tabs');
+  if (tabsEl) {
+    if (_servicesRegistry.length > 0) {
+      tabsEl.innerHTML = _servicesRegistry.map(function(s, i) {
+        var activeClass = s.service_type === _currentTrade ? ' active' : (i === 0 && _currentTrade === 'electrician' ? ' active' : '');
+        var hiddenStyle = s.is_active === false ? ' style="opacity:0.45;"' : '';
+        var hiddenTag = s.is_active === false ? ' <span style="font-size:9px;">(Hidden)</span>' : '';
+        return '<button class="trade-tab' + activeClass + '"' + hiddenStyle + ' onclick="switchTradeTab(\'' + esc(s.service_type) + '\',this)">' + esc(s.icon) + ' ' + esc(s.display_name) + hiddenTag + '</button>';
+      }).join('');
+      // If current trade not in registry, default to first
+      var keys = _servicesRegistry.map(function(s){return s.service_type;});
+      if (keys.indexOf(_currentTrade) < 0 && keys.length > 0) _currentTrade = keys[0];
+    }
+  }
+  renderServicesList();
+}
+
+// Populate the workers-panel trade-filter dropdown from the services registry
+function populateWorkerTradeFilter() {
+  var sel = document.getElementById('workers-trade-filter');
+  if (!sel) return;
+  var current = sel.value;
+  sel.innerHTML = '<option value="">Sab Trades</option>' + _servicesRegistry.map(function(s) {
+    return '<option value="' + esc(s.service_type) + '"' + (current === s.service_type ? ' selected' : '') + '>' + esc(s.icon) + ' ' + esc(s.display_name) + '</option>';
+  }).join('');
+}
+
+
+function switchTradeTab(trade, el) {
+  _currentTrade = trade;
+  document.querySelectorAll('.trade-tab').forEach(function(t) { t.classList.remove('active'); });
+  if (el) el.classList.add('active');
+  renderServicesList();
+}
+
+function renderServicesList() {
+  var container = document.getElementById('services-list');
+  if (!container) return;
+
+  // Category meta bar
+  var catMeta = _servicesRegistry.find(function(s) { return s.service_type === _currentTrade; });
+  var metaBar = '';
+  if (catMeta) {
+    var isActive = catMeta.is_active;
+    metaBar = '<div style="display:flex;align-items:center;gap:10px;background:var(--bg3);border-radius:10px;padding:12px 14px;margin-bottom:14px;border:1px solid var(--border2);">'
+      + '<span style="font-size:18px;">' + esc(catMeta.icon) + '</span>'
+      + '<div style="flex:1;"><div style="font-size:13px;font-weight:700;color:var(--text);">' + esc(catMeta.display_name) + '</div>'
+      + '<div style="font-size:10px;color:var(--text2);margin-top:2px;">type: ' + esc(catMeta.service_type) + '</div></div>'
+      + '<button class="act-btn amber" onclick="openEditCategoryModal(\'' + esc(catMeta.service_type) + '\')">&#9999;&#65039; Edit</button>'
+      + '<button class="act-btn ' + (isActive ? 'danger' : 'success') + '" onclick="toggleCategoryActive(\'' + esc(catMeta.service_type) + '\',' + (!isActive) + ')">'
+      + (isActive ? '&#128683; Hide' : '&#9989; Activate') + '</button>'
+      + '</div>';
+  }
+
+  var filtered = allSubServices.filter(function(s) { return s.service_type === _currentTrade; });
+  var listHtml = filtered.length === 0
+    ? '<div class="empty-state">Koi sub-service nahi. Add karein.</div>'
+    : filtered.map(function(s) {
+        var thumb = s.image_url
+          ? '<img src="' + esc(s.image_url) + '" style="width:40px;height:40px;border-radius:8px;object-fit:cover;flex-shrink:0;" />'
+          : '<div style="width:40px;height:40px;border-radius:8px;background:var(--bg3);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--text2);">No img</div>';
+        var incCount = Array.isArray(s.inclusions) ? s.inclusions.length : 0;
+        var excCount = Array.isArray(s.exclusions) ? s.exclusions.length : 0;
+        var listBadges = (incCount || excCount)
+          ? '<div style="margin-top:4px;display:flex;gap:6px;">'
+            + (incCount ? '<span class="badge green">' + incCount + ' included</span>' : '')
+            + (excCount ? '<span class="badge red">' + excCount + ' excluded</span>' : '')
+            + '</div>'
+          : '';
+        return '<div class="service-row' + (s.is_general_visit ? ' general' : '') + '" style="display:flex;align-items:center;gap:12px;">'
+          + thumb
+          + '<div class="service-info" style="flex:1;"><div class="service-name-row"><span style="font-size:13px;font-weight:700;color:var(--text);">' + esc(s.name) + '</span>' + (s.is_general_visit ? '<span class="general-tag">DEFAULT</span>' : '') + '</div>' + (s.description ? '<div style="font-size:11px;color:var(--text2);margin-top:3px;">' + esc(s.description) + '</div>' : '') + listBadges + '</div>'
+          + '<div class="service-actions"><span style="font-size:14px;font-weight:800;font-family:var(--mono);color:var(--amber);">Rs. ' + s.price + '</span><button class="act-btn" onclick="openEditServiceModal(\'' + esc(s.id) + '\')">Edit</button><button class="act-btn danger" onclick="deleteService(\'' + esc(s.id) + '\')">Delete</button></div>'
+          + '</div>';
+      }).join('');
+
+  container.innerHTML = metaBar + listHtml;
+}
+
+// Phase 1.4: in-memory state for the inclusions/exclusions list editors
+// while the Service modal is open — flushed to the sub_services row's
+// jsonb columns on save.
+var _serviceInclusions = [];
+var _serviceExclusions = [];
+
+function openAddServiceModal() {
+  document.getElementById('service-modal-title').textContent = 'Service Add Karein';
+  document.getElementById('service-edit-id').value   = '';
+  document.getElementById('service-name-input').value  = '';
+  document.getElementById('service-price-input').value = '';
+  document.getElementById('service-desc-input').value  = '';
+  document.getElementById('service-image-url-input').value = '';
+  document.getElementById('service-image-upload-status').textContent = '';
+  _serviceInclusions = [];
+  _serviceExclusions = [];
+  renderServiceImagePreview();
+  renderServiceListEditor('inclusions');
+  renderServiceListEditor('exclusions');
+  document.getElementById('service-modal-overlay').classList.add('show');
+}
+
+function openEditServiceModal(id) {
+  var s = allSubServices.find(function(x) { return x.id === id; });
+  if (!s) return;
+  document.getElementById('service-modal-title').textContent = 'Service Edit Karein';
+  document.getElementById('service-edit-id').value   = id;
+  document.getElementById('service-name-input').value  = s.name;
+  document.getElementById('service-price-input').value = s.price;
+  document.getElementById('service-desc-input').value  = s.description || '';
+  document.getElementById('service-image-url-input').value = s.image_url || '';
+  document.getElementById('service-image-upload-status').textContent = '';
+  _serviceInclusions = Array.isArray(s.inclusions) ? s.inclusions.slice() : [];
+  _serviceExclusions = Array.isArray(s.exclusions) ? s.exclusions.slice() : [];
+  renderServiceImagePreview();
+  renderServiceListEditor('inclusions');
+  renderServiceListEditor('exclusions');
+  document.getElementById('service-modal-overlay').classList.add('show');
+}
+
+function closeServiceModal() { document.getElementById('service-modal-overlay').classList.remove('show'); }
+
+function renderServiceImagePreview() {
+  var url = document.getElementById('service-image-url-input').value;
+  var img = document.getElementById('service-image-preview');
+  var empty = document.getElementById('service-image-preview-empty');
+  var removeBtn = document.getElementById('service-image-remove-btn');
+  if (url) {
+    img.src = url;
+    img.style.display = 'block';
+    empty.style.display = 'none';
+    removeBtn.style.display = 'inline-block';
+  } else {
+    img.style.display = 'none';
+    empty.style.display = 'block';
+    removeBtn.style.display = 'none';
+  }
+}
+
+function removeServiceImage() {
+  document.getElementById('service-image-url-input').value = '';
+  renderServiceImagePreview();
+}
+
+// Uploads to the public `sub-service-images` bucket. These are catalog
+// marketing images, not sensitive like CNIC/selfie, so a public bucket +
+// no signed-URL handling is intentionally simpler than the verification
+// docs flow elsewhere in this file.
+async function onServiceImageFileSelected(event) {
+  var file = event.target.files && event.target.files[0];
+  if (!file) return;
+  var statusEl = document.getElementById('service-image-upload-status');
+  statusEl.textContent = 'Uploading...';
+  try {
+    var ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+    var path = 'sub-services/' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+    var res = await sb.storage.from('sub-service-images').upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type || 'image/jpeg' });
+    if (res.error) { statusEl.textContent = ''; showToast('Image upload failed: ' + res.error.message, 'error'); return; }
+    var pub = sb.storage.from('sub-service-images').getPublicUrl(path);
+    document.getElementById('service-image-url-input').value = pub.data.publicUrl;
+    statusEl.textContent = '';
+    renderServiceImagePreview();
+  } catch (e) {
+    statusEl.textContent = '';
+    showToast('Image upload failed: ' + (e && e.message ? e.message : 'unknown error'), 'error');
+  } finally {
+    event.target.value = '';
+  }
+}
+
+function renderServiceListEditor(kind) {
+  var arr = kind === 'inclusions' ? _serviceInclusions : _serviceExclusions;
+  var container = document.getElementById('service-' + kind + '-list');
+  if (!container) return;
+  var badgeClass = kind === 'inclusions' ? 'green' : 'red';
+  var prefix = kind === 'inclusions' ? '✓ ' : '✗ ';
+  container.innerHTML = arr.map(function(item, i) {
+    return '<span class="badge ' + badgeClass + '" style="gap:6px;">' + prefix + esc(item)
+      + ' <span style="cursor:pointer;font-weight:800;" onclick="removeServiceListItem(\'' + kind + '\',' + i + ')">&times;</span></span>';
+  }).join('');
+}
+
+function addServiceListItem(kind) {
+  var inputEl = document.getElementById('service-' + (kind === 'inclusions' ? 'inclusion' : 'exclusion') + '-input');
+  var val = inputEl.value.trim();
+  if (!val) return;
+  (kind === 'inclusions' ? _serviceInclusions : _serviceExclusions).push(val);
+  inputEl.value = '';
+  renderServiceListEditor(kind);
+}
+
+function removeServiceListItem(kind, index) {
+  var arr = kind === 'inclusions' ? _serviceInclusions : _serviceExclusions;
+  arr.splice(index, 1);
+  renderServiceListEditor(kind);
+}
+
+async function saveServiceModal() {
+  var id    = document.getElementById('service-edit-id').value;
+  var name  = document.getElementById('service-name-input').value.trim();
+  var price = parseInt(document.getElementById('service-price-input').value, 10);
+  var desc  = document.getElementById('service-desc-input').value.trim();
+  var imageUrl = document.getElementById('service-image-url-input').value.trim() || null;
+  if (!name || isNaN(price)) { showToast('Naam aur price required hain', 'error'); return; }
+  var maxOrder = allSubServices.filter(function(s) { return s.service_type === _currentTrade; }).reduce(function(m,s) { return Math.max(m, s.sort_order||0); }, 0);
+  var payload = { name: name, price: price, description: desc, image_url: imageUrl, inclusions: _serviceInclusions, exclusions: _serviceExclusions };
+  var res;
+  if (id) {
+    res = await sb.from('sub_services').update(Object.assign({ is_active: true }, payload)).eq('id', id);
+  } else {
+    res = await sb.from('sub_services').insert(Object.assign({ service_type: _currentTrade, is_active: true, sort_order: maxOrder + 1, is_general_visit: false }, payload));
+  }
+  if (res.error) { showToast('Error: ' + res.error.message, 'error'); return; }
+  showToast(id ? 'Service update ho gayi' : 'Service add ho gayi');
+  closeServiceModal(); loadServices();
+}
+
+async function deleteService(id) {
+  if (!confirm('Yeh service delete karna chahte hain?')) return;
+  var res = await sb.from('sub_services').delete().eq('id', id);
+  if (res.error) { showToast('Error: ' + res.error.message, 'error'); return; }
+  showToast('Service delete ho gayi'); loadServices();
+}
+
+// ═══════════════════════════════════════════════════════
+// CATEGORY MANAGEMENT (services table)
+// ═══════════════════════════════════════════════════════
+
+function updateColorSwatch(swatchId, inputId) {
+  var val = document.getElementById(inputId).value.trim();
+  if (/^#[0-9A-Fa-f]{3,6}$/.test(val)) {
+    document.getElementById(swatchId).style.background = val;
+  }
+}
+
+function openNewCategoryModal() {
+  document.getElementById('new-cat-modal-title').textContent = 'New Category';
+  document.getElementById('cat-edit-type').value = '';
+  document.getElementById('cat-type-input').value = '';
+  document.getElementById('cat-type-input').disabled = false;
+  document.getElementById('cat-name-input').value = '';
+  document.getElementById('cat-icon-input').value = '';
+  document.getElementById('cat-desc-input').value = '';
+  document.getElementById('cat-color-input').value = '#F7F6F2';
+  document.getElementById('cat-accent-input').value = '#F5A623';
+  document.getElementById('cat-color-swatch').style.background = '#F7F6F2';
+  document.getElementById('cat-accent-swatch').style.background = '#F5A623';
+  document.getElementById('new-cat-modal-overlay').classList.add('show');
+}
+
+function openEditCategoryModal(serviceType) {
+  var cat = _servicesRegistry.find(function(s) { return s.service_type === serviceType; });
+  if (!cat) return;
+  document.getElementById('new-cat-modal-title').textContent = 'Edit Category';
+  document.getElementById('cat-edit-type').value = serviceType;
+  document.getElementById('cat-type-input').value = serviceType;
+  document.getElementById('cat-type-input').disabled = true; // slug cannot change
+  document.getElementById('cat-name-input').value = cat.display_name;
+  document.getElementById('cat-icon-input').value = cat.icon;
+  document.getElementById('cat-desc-input').value = cat.description || '';
+  document.getElementById('cat-color-input').value = cat.color_hex;
+  document.getElementById('cat-accent-input').value = cat.accent_hex;
+  document.getElementById('cat-color-swatch').style.background = cat.color_hex;
+  document.getElementById('cat-accent-swatch').style.background = cat.accent_hex;
+  document.getElementById('new-cat-modal-overlay').classList.add('show');
+}
+
+function closeNewCategoryModal() {
+  document.getElementById('new-cat-modal-overlay').classList.remove('show');
+}
+
+async function saveNewCategory() {
+  var editType  = document.getElementById('cat-edit-type').value.trim();
+  var typeVal   = document.getElementById('cat-type-input').value.trim().toLowerCase().replace(/\s+/g, '_');
+  var nameVal   = document.getElementById('cat-name-input').value.trim();
+  var iconVal   = document.getElementById('cat-icon-input').value.trim() || '🔧';
+  var descVal   = document.getElementById('cat-desc-input').value.trim();
+  var colorVal  = document.getElementById('cat-color-input').value.trim() || '#F7F6F2';
+  var accentVal = document.getElementById('cat-accent-input').value.trim() || '#F5A623';
+  if (!typeVal || !nameVal) { showToast('Service Type aur Name required hain', 'error'); return; }
+
+  var maxOrder = _servicesRegistry.reduce(function(m,s){ return Math.max(m, s.sort_order||0); }, 0);
+  var res;
+  if (editType) {
+    res = await sb.from('services').update({ display_name: nameVal, icon: iconVal, description: descVal, color_hex: colorVal, accent_hex: accentVal }).eq('service_type', editType);
+  } else {
+    res = await sb.from('services').insert({ service_type: typeVal, display_name: nameVal, icon: iconVal, description: descVal, color_hex: colorVal, accent_hex: accentVal, sort_order: maxOrder + 1, is_active: true });
+  }
+  if (res.error) { showToast('Error: ' + res.error.message, 'error'); return; }
+  showToast(editType ? 'Category update ho gayi' : 'Category add ho gayi');
+  closeNewCategoryModal();
+  loadServices();
+}
+
+async function toggleCategoryActive(serviceType, newActive) {
+  var res = await sb.from('services').update({ is_active: newActive }).eq('service_type', serviceType);
+  if (res.error) { showToast('Error: ' + res.error.message, 'error'); return; }
+  showToast(newActive ? 'Category activate ho gayi — app mein nazar aayegi' : 'Category hide ho gayi — app mein nahi aayegi');
+  loadServices();
+}
+
+
+
+// ═══════════════════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════════════════
+async function loadSettings() {
+  var res = await sb.from('platform_settings').select('*');
+  _currentSettings = {};
+  (res.data || []).forEach(function(r) { _currentSettings[r.setting_key] = r.setting_value; });
+  function get(k, def) { return _currentSettings[k] !== undefined ? _currentSettings[k] : def; }
+
+  // Per-key defaults — must exactly match src/lib/settings.js so the admin
+  // panel never shows a feature/city as ON when the app treats it as OFF.
+  var FEATURE_DEFAULTS = {
+    new_registrations:     true,
+    live_gps:              true,
+    online_payments:       false,   // app default is false
+    worker_reviews:        true,
+    sms_notifications:     false,   // app default is false
+    premium_subscriptions: false,   // app default is false
+    auto_assign:           false,   // app default is false
+  };
+  var CITY_DEFAULTS = {
+    lahore:                   true,
+    karachi:                  true,
+    islamabad_rawalpindi:     true,
+    faisalabad:               false,  // app default is false
+    peshawar:                 false,  // app default is false
+  };
+
+  document.getElementById('commission-input').value     = get('commission_percent', '15');
+  document.getElementById('min-job-value-input').value  = get('min_job_value', '500');
+  document.getElementById('search-radius-input').value  = get('worker_search_radius_km', '10');
+  document.getElementById('request-expiry-input').value = get('job_request_expiry_mins', '3');
+
+  ['new_registrations','live_gps','online_payments','worker_reviews','sms_notifications','premium_subscriptions','auto_assign'].forEach(function(f) {
+    var el = document.getElementById('flag-' + f);
+    var featureDefault = FEATURE_DEFAULTS.hasOwnProperty(f) ? FEATURE_DEFAULTS[f] : true;
+    if (el) setToggle(el, get('feature_' + f, featureDefault ? 'true' : 'false') !== 'false');
+  });
+  ['lahore','karachi','islamabad_rawalpindi','faisalabad','peshawar'].forEach(function(c) {
+    var el = document.getElementById('city-' + c);
+    var cityDefault = CITY_DEFAULTS.hasOwnProperty(c) ? CITY_DEFAULTS[c] : true;
+    if (el) setToggle(el, get('city_' + c, cityDefault ? 'true' : 'false') === 'true');
+  });
+}
+
+function setToggle(el, on) { el.classList.toggle('on', on); el.classList.toggle('off', !on); }
+function toggleSwitch(el) { var isOn = el.classList.contains('on'); setToggle(el, !isOn); }
+
+async function upsertSetting(key, value) {
+  await sb.from('platform_settings').upsert(
+    { setting_key: key, setting_value: String(value) },
+    { onConflict: 'setting_key' }
+  );
+}
+
+async function saveSettings() {
+  var btn = document.getElementById('save-settings-btn');
+  btn.disabled = true; btn.textContent = 'Saving...';
+  try {
+    var ops = [
+      upsertSetting('commission_percent',      document.getElementById('commission-input').value),
+      upsertSetting('min_job_value',           document.getElementById('min-job-value-input').value),
+      upsertSetting('worker_search_radius_km', document.getElementById('search-radius-input').value),
+      upsertSetting('job_request_expiry_mins', document.getElementById('request-expiry-input').value),
+    ];
+    ['new_registrations','live_gps','online_payments','worker_reviews','sms_notifications','premium_subscriptions','auto_assign'].forEach(function(f) {
+      var el = document.getElementById('flag-' + f);
+      if (el) ops.push(upsertSetting('feature_' + f, el.classList.contains('on') ? 'true' : 'false'));
+    });
+    ['lahore','karachi','islamabad_rawalpindi','faisalabad','peshawar'].forEach(function(c) {
+      var el = document.getElementById('city-' + c);
+      if (el) ops.push(upsertSetting('city_' + c, el.classList.contains('on') ? 'true' : 'false'));
+    });
+    await Promise.all(ops);
+    showToast('Settings save ho gayi');
+    await loadSettings();
+  } catch(e) {
+    showToast('Error: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Save Changes';
+  }
+}
+
+function resetSettingsForm() { loadSettings(); showToast('Settings reset ho gayi'); }
+
+// ── BRANDING ─────────────────────────────────────────────────────
+// Same upsertSetting()/platform_settings pattern as Settings above.
+// Images go to the public `branding-assets` bucket (mirrors the
+// sub-service-images upload flow — see onServiceImageFileSelected).
+var _brandingState = { logo: '', icon: '' };
+
+function syncColorPicker(inputId, pickerId) {
+  var val = document.getElementById(inputId).value.trim();
+  if (/^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$/.test(val)) {
+    document.getElementById(pickerId).value = val;
+  }
+}
+
+function renderBrandingPreviews() {
+  ['logo', 'icon'].forEach(function(kind) {
+    var url = _brandingState[kind];
+    var img = document.getElementById('branding-' + kind + '-preview');
+    var empty = document.getElementById('branding-' + kind + '-preview-empty');
+    if (url) {
+      img.src = url; img.style.display = 'block'; empty.style.display = 'none';
+    } else {
+      img.style.display = 'none'; empty.style.display = 'block';
+    }
+  });
+}
+
+async function onBrandingFileSelected(event, kind) {
+  var file = event.target.files && event.target.files[0];
+  if (!file) return;
+  var statusEl = document.getElementById('branding-' + kind + '-upload-status');
+  statusEl.textContent = 'Uploading...';
+  try {
+    var ext = (file.name.split('.').pop() || 'png').toLowerCase();
+    var path = kind + '/' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+    var res = await sb.storage.from('branding-assets').upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type || 'image/png' });
+    if (res.error) { statusEl.textContent = ''; showToast('Upload failed: ' + res.error.message, 'error'); return; }
+    var pub = sb.storage.from('branding-assets').getPublicUrl(path);
+    _brandingState[kind] = pub.data.publicUrl;
+    statusEl.textContent = '';
+    renderBrandingPreviews();
+  } catch (e) {
+    statusEl.textContent = '';
+    showToast('Upload failed: ' + (e && e.message ? e.message : 'unknown error'), 'error');
+  } finally {
+    event.target.value = '';
+  }
+}
+
+function removeBrandingImage(kind) {
+  _brandingState[kind] = '';
+  renderBrandingPreviews();
+}
+
+async function loadBranding() {
+  var res = await sb.from('platform_settings').select('setting_key, setting_value').like('setting_key', 'branding_%');
+  var s = {};
+  (res.data || []).forEach(function(r) { s[r.setting_key] = r.setting_value; });
+
+  document.getElementById('branding-app-name-input').value = s.branding_app_name || '';
+
+  var primary = s.branding_primary_color || '#F5A623';
+  var bg = s.branding_bg_color || '#0A0A0A';
+  document.getElementById('branding-primary-color-input').value = s.branding_primary_color || '';
+  document.getElementById('branding-bg-color-input').value = s.branding_bg_color || '';
+  if (/^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$/.test(primary)) document.getElementById('branding-primary-color-picker').value = primary;
+  if (/^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$/.test(bg)) document.getElementById('branding-bg-color-picker').value = bg;
+
+  _brandingState.logo = s.branding_logo_url || '';
+  _brandingState.icon = s.branding_icon_url || '';
+  renderBrandingPreviews();
+}
+
+async function saveBranding() {
+  var btn = document.getElementById('save-branding-btn');
+  btn.disabled = true; btn.textContent = 'Saving...';
+  try {
+    var primary = document.getElementById('branding-primary-color-input').value.trim();
+    var bg = document.getElementById('branding-bg-color-input').value.trim();
+    if (primary && !/^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$/.test(primary)) { showToast('Primary color valid hex code honi chahiye (e.g. #F5A623)', 'error'); return; }
+    if (bg && !/^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$/.test(bg)) { showToast('Background color valid hex code honi chahiye (e.g. #0A0A0A)', 'error'); return; }
+    await Promise.all([
+      upsertSetting('branding_app_name', document.getElementById('branding-app-name-input').value.trim()),
+      upsertSetting('branding_primary_color', primary),
+      upsertSetting('branding_bg_color', bg),
+      upsertSetting('branding_logo_url', _brandingState.logo),
+      upsertSetting('branding_icon_url', _brandingState.icon),
+    ]);
+    showToast('Branding save ho gayi — logo/colors app mein turant nazar aayenge. Icon ke liye "npm run pull-branding" + naya build chahiye.');
+    await loadBranding();
+  } catch (e) {
+    showToast('Error: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Save Changes';
+  }
+}
+
+// ── NOTIFICATIONS ────────────────────────────────────────────────
+var _notifAudience = 'all';
+
+function selectAudience(aud) {
+  _notifAudience = aud;
+  ['all','customers','workers'].forEach(function(a) {
+    var btn = document.getElementById('aud-' + a);
+    if (btn) btn.classList.toggle('active', a === aud);
+  });
+  updateRecipientCount();
+}
+
+document.addEventListener('input', function(e) {
+  if (e.target.id === 'notif-title') {
+    var v = e.target.value;
+    var cnt = document.getElementById('notif-title-count');
+    if (cnt) cnt.textContent = v.length + '/80';
+    var prev = document.getElementById('preview-title');
+    if (prev) prev.textContent = v || 'Title yahan ayega';
+  }
+  if (e.target.id === 'notif-body') {
+    var v = e.target.value;
+    var cnt = document.getElementById('notif-body-count');
+    if (cnt) cnt.textContent = v.length + '/200';
+    var prev = document.getElementById('preview-body');
+    if (prev) prev.textContent = v || 'Message yahan ayega...';
+  }
+});
+
+async function updateRecipientCount() {
+  var el = document.getElementById('notif-recipient-count');
+  if (!el) return;
+  el.textContent = 'Counting...';
+  try {
+    // FIX: filters on push_token, a blocked column for `authenticated` now
+    // — this call site wasn't in the original bug report, found by
+    // grepping every from('profiles') call in this file directly rather
+    // than trusting the reported list was complete. admin_count_push_recipients
+    // RPC takes the same role filter as a parameter (null = all).
+    var roleFilter = _notifAudience === 'customers' ? 'customer' : (_notifAudience === 'workers' ? 'worker' : null);
+    var { data: count } = await sb.rpc('admin_count_push_recipients', { p_role: roleFilter });
+    el.textContent = (count || 0) + ' recipients mein jayegi';
+  } catch(e) {
+    el.textContent = '';
+  }
+}
+
+async function sendBroadcastNotification() {
+  var title = (document.getElementById('notif-title') || {}).value || '';
+  var body  = (document.getElementById('notif-body')  || {}).value || '';
+  if (!title.trim()) { showToast('Title likhein', 'error'); return; }
+  if (!body.trim())  { showToast('Message likhein', 'error'); return; }
+
+  var btn = document.getElementById('notif-send-btn');
+  btn.disabled = true; btn.textContent = '⏳ Bhej raha hai...';
+
+  try {
+    // Sent server-side via the admin-broadcast-notification Edge Function —
+    // NOT a direct browser fetch to Expo's push API. Calling exp.host
+    // straight from the browser is unreliable (CORS / network / ad
+    // blockers can throw "Failed to fetch"); running it in the Edge
+    // Function avoids that entirely and re-verifies admin access too.
+    var { data, error } = await sb.functions.invoke('admin-broadcast-notification', {
+      body: { title: title.trim(), body: body.trim(), audience: _notifAudience }
+    });
+
+    if (error) {
+      var msg = error.message || 'Notification bhejne mein masla hua';
+      try {
+        if (error.context && typeof error.context.json === 'function') {
+          var errBody = await error.context.json();
+          if (errBody && errBody.error) msg = errBody.error;
+        }
+      } catch (_) {}
+      showToast('Error: ' + msg, 'error');
+      return;
+    }
+    if (data && data.error) { showToast(data.error, 'error'); return; }
+
+    var totalSent = (data && data.sent) || 0;
+    showToast('✅ ' + totalSent + ' logon ko notification bhej di!');
+    document.getElementById('notif-title').value = '';
+    document.getElementById('notif-body').value = '';
+    document.getElementById('notif-title-count').textContent = '0/80';
+    document.getElementById('notif-body-count').textContent = '0/200';
+    document.getElementById('preview-title').textContent = 'Title yahan ayega';
+    document.getElementById('preview-body').textContent = 'Message yahan ayega...';
+
+    // Refresh history
+    loadNotifHistory();
+
+  } catch(e) {
+    showToast('Error: ' + esc(e.message), 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = '📤 Send Karein';
+  }
+}
+
+async function loadNotifHistory() {
+  var tbody = document.getElementById('notif-history-tbody');
+  if (!tbody) return;
+  try {
+    var { data, error } = await sb
+      .from('notification_logs')
+      .select('*')
+      .order('sent_at', { ascending: false })
+      .limit(20);
+    if (error || !data || data.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Koi history nahi abhi</td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.map(function(n) {
+      var audLabel = n.audience === 'all' ? '🌐 Sab' : n.audience === 'customers' ? '👤 Customers' : '👷 Workers';
+      var dateStr = n.sent_at ? new Date(n.sent_at).toLocaleString('en-PK', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : '—';
+      return '<tr>' +
+        '<td><div style="font-weight:700;font-size:13px;">' + esc(n.title) + '</div>' +
+             '<div style="font-size:11px;color:var(--text2);margin-top:2px;">' + esc(n.body) + '</div></td>' +
+        '<td>' + audLabel + '</td>' +
+        '<td style="font-weight:700;">' + (n.recipient_count || 0) + '</td>' +
+        '<td style="font-size:12px;color:var(--text2);">' + dateStr + '</td>' +
+        '<td><span class="badge green">Sent</span></td>' +
+        '</tr>';
+    }).join('');
+  } catch(e) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">History load nahi hui</td></tr>';
+  }
+}
+
+// Store admin id after login for logs — see top of script for declaration
+
+// Hook into showPanel to load notification data
+var _origShowPanel = typeof showPanel === 'function' ? showPanel : null;
+
+</script>
+
+</body>
+</html>

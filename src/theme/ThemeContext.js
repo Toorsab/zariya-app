@@ -15,6 +15,7 @@ import React, { createContext, useContext, useState, useEffect, useMemo, useCall
 import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { lightColors, darkColors, getElevation } from './palettes';
+import { useBranding } from '../context/BrandingProvider';
 
 const STORAGE_KEY = 'zariya_theme_mode'; // 'light' | 'dark' | 'system'
 
@@ -29,6 +30,7 @@ export const ThemeContext = createContext({
 export function ThemeProvider({ children }) {
   const systemScheme = useColorScheme(); // 'light' | 'dark' | null
   const [mode, setModeState] = useState('system');
+  const branding = useBranding();
 
   useEffect(() => {
     let cancelled = false;
@@ -49,7 +51,22 @@ export function ThemeProvider({ children }) {
   }, []);
 
   const isDark = mode === 'system' ? systemScheme === 'dark' : mode === 'dark';
-  const colors = useMemo(() => (isDark ? darkColors : lightColors), [isDark]);
+  const basePalette = isDark ? darkColors : lightColors;
+
+  // Admin-panel brand color override (Branding tab), live — no rebuild.
+  // Only the main accent (brand.default) is overridden: brand.light/dark
+  // are hand-picked contrast shades per palette (see palettes.js) and
+  // deriving correct light/dark tints from an arbitrary admin-entered hex
+  // reliably needs real color math, which isn't worth the risk of an
+  // unreadable badge/button for a "nice to have" shade variant. Basic hex
+  // validation so a stray typo in the admin panel can't break every button
+  // in the app.
+  const isValidHex = /^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$/.test(branding.primaryColor || '');
+  const colors = useMemo(() => {
+    if (!isValidHex) return basePalette;
+    return { ...basePalette, brand: { ...basePalette.brand, default: branding.primaryColor } };
+  }, [basePalette, isValidHex, branding.primaryColor]);
+
   const elevation = useMemo(() => getElevation(colors), [colors]);
 
   const value = useMemo(

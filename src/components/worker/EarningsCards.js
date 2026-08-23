@@ -42,16 +42,19 @@ export default function EarningsCards({
         </View>}
     </View>;
 }
+// THEME FIX (#Issueii): section/cards were pinned to the always-dark
+// surface.dark token plus literal white-on-black rgba() overlays — now
+// follow the active theme like WorkerHeader right above it.
 const createStyles = colors => StyleSheet.create({
   section: {
-    backgroundColor: colors.surface.dark,
+    backgroundColor: colors.surface.card,
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.lg,
     borderBottomLeftRadius: radii.xl,
     borderBottomRightRadius: radii.xl
   },
   title: {
-    color: 'rgba(255,255,255,0.4)',
+    color: colors.text.muted,
     fontWeight: '700',
     letterSpacing: 0.5
   },
@@ -67,21 +70,21 @@ const createStyles = colors => StyleSheet.create({
   },
   card: {
     flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: colors.surface.cardAlt,
     borderRadius: radii.lg,
     padding: spacing.md,
     alignItems: 'center',
     minHeight: 58,
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)'
+    borderColor: colors.surface.border
   },
   cardHighlight: {
     backgroundColor: colors.brand.default,
     borderColor: colors.brand.default
   },
   cardLabel: {
-    color: 'rgba(255,255,255,0.5)',
+    color: colors.text.secondary,
     fontWeight: '700',
     marginBottom: spacing.xs,
     textTransform: 'uppercase',
@@ -90,6 +93,6 @@ const createStyles = colors => StyleSheet.create({
   cardAmount: {
     fontSize: 13,
     fontWeight: '800',
-    color: colors.text.inverse
+    color: colors.text.primary
   }
 });

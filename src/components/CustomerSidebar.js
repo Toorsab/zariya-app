@@ -142,7 +142,7 @@ export default function CustomerSidebar() {
             </TouchableOpacity>)}
 
           <View style={styles.divider} />
-          <ThemeToggleRow dark />
+          <ThemeToggleRow />
 
           <View style={{
             flex: 1
@@ -162,6 +162,9 @@ export default function CustomerSidebar() {
     <LogoutConfirmModal visible={showLogoutConfirm} onClose={() => setShowLogoutConfirm(false)} onConfirm={signOut} />
     </>;
 }
+// THEME FIX (#Issueii): drawer surface/text were pinned to the always-dark
+// surface.dark*/inverse tokens — now follow the active theme (a real
+// light drawer in Light mode, a moderate dark one in Dark mode).
 const createStyles = colors => StyleSheet.create({
   overlay: {
     flex: 1,
@@ -173,7 +176,7 @@ const createStyles = colors => StyleSheet.create({
   },
   panel: {
     width: PANEL_WIDTH,
-    backgroundColor: colors.surface.darkCard,
+    backgroundColor: colors.surface.card,
     paddingTop: 55,
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xxl
@@ -190,7 +193,7 @@ const createStyles = colors => StyleSheet.create({
     fontWeight: '800'
   },
   profileName: {
-    color: colors.text.inverse,
+    color: colors.text.primary,
     fontSize: 17,
     fontWeight: '800'
   },
@@ -205,7 +208,7 @@ const createStyles = colors => StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: colors.surface.darkAlt,
+    backgroundColor: colors.surface.border,
     marginVertical: spacing.sm
   },
   menuRow: {
@@ -218,7 +221,7 @@ const createStyles = colors => StyleSheet.create({
     width: 24
   },
   menuLabel: {
-    color: colors.text.inverse,
+    color: colors.text.primary,
     fontSize: 15,
     fontWeight: '600'
   },

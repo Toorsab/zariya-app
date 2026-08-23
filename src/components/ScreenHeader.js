@@ -6,9 +6,11 @@ import { spacing } from '../theme/tokens';
 // Usage: <ScreenHeader title="Worker Select Karein" onBack={() => navigation.goBack()} />
 //        <ScreenHeader title="Kaam History" />   — no back button, tab-root screen
 //
-// Standardizes the dark (surface.dark) top bar with "← Wapas" back link used
-// across several screens (WorkerSelectionScreen, WorkerHistoryScreen) that
-// previously each hand-rolled their own header StyleSheet.
+// THEME FIX (#Issueii): was pinned to colors.surface.dark (identical
+// hex in both palettes) with colors.text.inverse — an always-dark bar
+// regardless of theme. Now uses colors.surface.card/colors.text.primary,
+// same as every other themed surface, so this header actually looks
+// different (and correctly readable) in Light vs Dark mode.
 import { useTheme } from "../theme/ThemeContext";
 export default function ScreenHeader({
   title,
@@ -26,10 +28,10 @@ export default function ScreenHeader({
       left: 8,
       right: 8
     }}>
-          <Icon name="chevron-left" size="md" color="inverse" />
+          <Icon name="chevron-left" size="md" color="primary" />
         </TouchableOpacity> : <View style={styles.backBtn} />}
       <Text variant="h3" style={{
-      color: colors.text.inverse,
+      color: colors.text.primary,
       fontSize: 16
     }}>{title}</Text>
       <View style={styles.right}>{right || null}</View>
@@ -43,7 +45,9 @@ const createStyles = colors => StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: 55,
     paddingBottom: spacing.lg,
-    backgroundColor: colors.surface.dark
+    backgroundColor: colors.surface.card,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.surface.border
   },
   backBtn: {
     width: 60

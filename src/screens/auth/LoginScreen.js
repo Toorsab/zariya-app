@@ -194,8 +194,7 @@ const createStyles = (colors, elevation) => StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     justifyContent: 'center',
-    // CONTRAST FIX (Issue #xv): see PhoneEntryScreen.js — same bug, same fix.
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface.card,
     borderRadius: radii.pill,
     padding: spacing.lg,
     marginBottom: spacing.xl,

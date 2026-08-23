@@ -54,15 +54,16 @@ const createStyles = colors => StyleSheet.create({
     flex: 1,
     backgroundColor: colors.surface.background
   },
+  // THEME FIX (#Issueii): was pinned to the always-dark surface.dark token.
   summaryBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: spacing.md,
-    backgroundColor: colors.surface.dark
+    backgroundColor: colors.surface.cardAlt
   },
   summaryText: {
-    color: colors.text.inverse,
+    color: colors.text.primary,
     fontWeight: '700',
     fontSize: 13
   },

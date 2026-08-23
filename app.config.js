@@ -26,9 +26,27 @@ try {
   // dotenv not installed — fine, Expo CLI's own .env loading still applies.
 }
 
+// ── Branding overrides (admin panel → "Branding" tab) ───────────────────
+// scripts/pull-branding-assets.js writes this file (gitignored — it's a
+// build-machine-local cache, not source of truth; platform_settings in
+// Supabase is) after downloading the admin's current icon/logo into
+// ./assets. Run that script before building to pick up the latest name/
+// background color too. If it hasn't been run yet, these fall back to the
+// original hardcoded values below exactly as before.
+const fs = require('fs');
+const path = require('path');
+let brandingLocal = {};
+try {
+  brandingLocal = JSON.parse(fs.readFileSync(path.join(__dirname, 'branding.local.json'), 'utf8'));
+} catch {
+  // not generated yet (or unreadable) — use the hardcoded defaults below
+}
+const APP_NAME = brandingLocal.name || 'Warkin';
+const BRAND_BG = brandingLocal.backgroundColor || '#0A0A0A';
+
 module.exports = {
   expo: {
-    name: 'Warkin',
+    name: APP_NAME,
     slug: 'zariya',
     scheme: 'zariya',
     version: '1.0.0',
@@ -51,7 +69,7 @@ module.exports = {
     splash: {
       image: './assets/splash.png',
       resizeMode: 'contain',
-      backgroundColor: '#0A0A0A',
+      backgroundColor: BRAND_BG,
     },
     ios: {
       bundleIdentifier: 'com.zariya.app',
@@ -67,7 +85,7 @@ module.exports = {
     android: {
       adaptiveIcon: {
         foregroundImage: './assets/adaptive-icon.png',
-        backgroundColor: '#0A0A0A',
+        backgroundColor: BRAND_BG,
       },
       package: 'com.zariya.app',
       permissions: [
@@ -111,7 +129,7 @@ module.exports = {
           image: './assets/splash.png',
           imageWidth: 200,
           resizeMode: 'contain',
-          backgroundColor: '#0A0A0A',
+          backgroundColor: BRAND_BG,
         },
       ],
       [

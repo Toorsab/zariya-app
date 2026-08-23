@@ -88,10 +88,23 @@ serve(async (req) => {
       return json({ error: "Aap apna khud ka admin account delete nahi kar sakte" }, 400);
     }
 
-    // ── 4. Try a hard delete first; fall back to anonymize on FK conflict ──
+    // ── 4. Snapshot the row (needed for a rollback below if the anonymize
+    // path succeeds but auth deletion then fails — see step 6) ───────────
+    const { data: originalProfile, error: snapshotErr } = await admin
+      .from("profiles")
+      .select("*")
+      .eq("id", userId)
+      .maybeSingle();
+    if (snapshotErr) {
+      return json({ error: `Delete fail: ${snapshotErr.message}` }, 500);
+    }
+
+    // ── 5. Try a hard delete first; fall back to anonymize on FK conflict ──
     // Same pattern as delete-my-account (the user-facing self-delete
     // function): attempt the profile row delete before touching Auth, so a
-    // failure here leaves nothing deleted yet.
+    // failure here leaves nothing deleted yet. Still deliberately
+    // profile-first — see delete-my-account's step 4 comment for why
+    // reordering to auth-first would break the anonymize path via cascade.
     const { error: hardDeleteErr } = await admin
       .from("profiles")
       .delete()
@@ -136,16 +149,18 @@ serve(async (req) => {
       return json({ error: `Profile delete fail: ${hardDeleteErr.message}` }, 500);
     }
 
-    // ── 5. Delete the auth user (removes their login entirely either way) ─
-    // BUG FIX (verified-bugs pass): profile delete/anonymize happens first
-    // (see step 4 comment — deliberately, so a still-referenced-by-bookings
-    // profile falls back to anonymize cleanly with nothing left half-done).
-    // But that means if THIS step fails, the profile is already
-    // deleted/anonymized while Auth access remains — leaving a partial
-    // account (invisible to the app, since there's no/blank profile, but
-    // still able to log in). Retrying a few times before giving up
-    // meaningfully reduces the odds of a transient network/Auth-service
-    // hiccup causing that, without changing the deliberate ordering above.
+    // ── 6. Delete the auth user (removes their login entirely either way) ─
+    // BUG FIX (verified-bugs pass — same root cause as delete-my-account's
+    // step 5, see that function for the full symptom writeup): profile
+    // delete/anonymize happens first (see step 5 comment — deliberately,
+    // so a still-referenced-by-bookings profile falls back to anonymize
+    // cleanly, and so an auth-first delete can't cascade the profile row
+    // away before the anonymize path even runs). But that means if THIS
+    // step fails after the anonymize path already ran, the profile is left
+    // as a live, loggable-into "Deleted User" row — exactly the corrupted
+    // state users hit on their next login. Retrying a few times reduces
+    // the odds of a transient hiccup causing that; if it still fails, roll
+    // the anonymize back below rather than leaving it half-done.
     let authDeleteErr: { message: string } | null = null;
     for (let attempt = 1; attempt <= 3; attempt++) {
       const { error } = await admin.auth.admin.deleteUser(userId);
@@ -155,15 +170,35 @@ serve(async (req) => {
     }
 
     if (authDeleteErr) {
-      // Profile row is already deleted/anonymized at this point despite 3
-      // attempts — surface this as a distinctly-flagged partial failure
-      // (not just a generic error) so the admin panel can show a clear
-      // "needs manual follow-up in Supabase Dashboard → Authentication"
-      // message instead of a normal failed-delete message that implies
-      // nothing happened.
       console.error("Auth user delete failed after profile step (3 attempts):", authDeleteErr);
+
+      if (mode === "anonymized" && originalProfile) {
+        const { id: _id, ...restoreFields } = originalProfile;
+        const { error: rollbackErr } = await admin
+          .from("profiles")
+          .update(restoreFields)
+          .eq("id", userId);
+
+        if (rollbackErr) {
+          console.error("Anonymize rollback also failed:", rollbackErr);
+          return json({
+            error: `Delete fail hua aur profile restore bhi fail ho gaya: ${rollbackErr.message}. Supabase Dashboard → Authentication mein manually is user (id: ${userId}) ko check karein.`,
+            partial: true,
+            orphanedAuthUserId: userId,
+          }, 500);
+        }
+
+        return json({
+          error: `Delete abhi complete nahi hua (${authDeleteErr.message}). User ka profile waisa hi restore kar diya gaya hai jaisa pehle tha — dobara try karein.`,
+        }, 500);
+      }
+
+      // Hard-delete path: profile row is already gone, nothing to roll
+      // back — surface this as a distinctly-flagged partial failure so the
+      // admin panel can show a clear "needs manual follow-up in Supabase
+      // Dashboard → Authentication" message.
       return json({
-        error: `Profile ${mode === "deleted" ? "delete" : "anonymize"} ho gaya lekin Auth account delete 3 baar try karne ke baad bhi fail hua: ${authDeleteErr.message}. Supabase Dashboard → Authentication mein manually is user (id: ${userId}) ko delete karein.`,
+        error: `Profile delete ho gaya lekin Auth account delete 3 baar try karne ke baad bhi fail hua: ${authDeleteErr.message}. Supabase Dashboard → Authentication mein manually is user (id: ${userId}) ko delete karein.`,
         partial: true,
         orphanedAuthUserId: userId,
       }, 500);

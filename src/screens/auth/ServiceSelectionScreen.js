@@ -5,7 +5,6 @@ import { Text, Button, LoadingState, ErrorState } from '../../components/ui';
 import OptionCard from '../../components/auth/OptionCard';
 import AuthLogo from '../../components/auth/AuthLogo';
 import AuthWizardCard from '../../components/auth/AuthWizardCard';
-import Card from '../../components/ui/Card';
 import OfflineBanner from '../../components/OfflineBanner';
 import { spacing, radii } from '../../theme/tokens';
 import { useTheme } from "../../theme/ThemeContext";
@@ -73,9 +72,9 @@ export default function ServiceSelectionScreen({
     }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView style={styles.container} contentContainerStyle={styles.inner}>
           <AuthLogo size="sm" />
-          <Card variant="dark" style={styles.card}>
+          <AuthWizardCard>
             <LoadingState fullScreen={false} message={t('serviceSelection.loadingServices')} />
-          </Card>
+          </AuthWizardCard>
         </ScrollView>
       </KeyboardAvoidingView>;
   }

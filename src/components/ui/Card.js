@@ -4,14 +4,20 @@ import { spacing, radii } from '../../theme/tokens';
 
 // Usage: <Card><Text>...</Text></Card>
 //        <Card variant="flat">...</Card>   — no shadow, for nested cards
-//        <Card variant="dark">...</Card>   — dark-surface card, for the
-//                                             intentionally-dark profile
-//                                             screens (WorkerProfileScreen)
+//        <Card variant="dark">...</Card>   — elevated surface, for cards on
+//                                             profile/settings-style screens
 //
 // Replaces the "jobCard"/"card"-style StyleSheet blocks currently
 // duplicated per screen (WorkerHomeScreen's styles.jobCard,
 // WorkerPublicProfileScreen's equivalent, etc.) with one consistent
 // elevation/radius/padding treatment.
+//
+// THEME FIX (#Issueii): "dark" used to be pinned to the same near-black
+// hex in both palettes (an "always dark" surface) — so switching to Light
+// mode left every one of these cards pitch black, which was the single
+// biggest reason the app didn't visibly re-theme. It now resolves through
+// `colors.surface.card`/`cardAlt` like every other themed surface: a real
+// light card in Light mode, a moderate (not pure-black) card in Dark mode.
 import { useTheme } from "../../theme/ThemeContext";
 export default function Card({
   variant = 'elevated',
@@ -35,9 +41,9 @@ const createStyles = (colors, elevation) => StyleSheet.create({
   },
   flat: elevation.flat,
   dark: {
-    backgroundColor: colors.surface.darkCard,
+    backgroundColor: colors.surface.card,
     borderWidth: 1,
-    borderColor: colors.surface.darkAlt,
+    borderColor: colors.surface.border,
     ...elevation.raised
   },
   elevated: elevation.raised

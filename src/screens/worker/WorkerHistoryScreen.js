@@ -252,7 +252,7 @@ export default function WorkerHistoryScreen() {
       <OfflineBanner />
       <View style={styles.header}>
         <Text variant="h2" style={{
-        color: colors.text.inverse
+        color: colors.text.primary
       }}>Job History</Text>
       </View>
 
@@ -260,7 +260,7 @@ export default function WorkerHistoryScreen() {
       <View style={styles.tabBar}>
         {TABS.map(t => <TouchableOpacity key={t.key} style={styles.tabItem} onPress={() => setActiveTab(t.key)}>
             <Text variant="label" style={{
-          color: activeTab === t.key ? colors.brand.default : 'rgba(255,255,255,0.4)'
+          color: activeTab === t.key ? colors.brand.default : colors.text.muted
         }}>
               {t.label}
             </Text>
@@ -327,18 +327,22 @@ const createStyles = (colors, elevation) => StyleSheet.create({
     flex: 1,
     backgroundColor: colors.surface.background
   },
+  // THEME FIX (#Issueii): header/tab bar were pinned to the always-dark
+  // surface.dark token — now follow the active theme.
   header: {
     paddingHorizontal: spacing.xl,
     paddingTop: 55,
     paddingBottom: spacing.sm,
-    backgroundColor: colors.surface.dark
+    backgroundColor: colors.surface.card
   },
   // Tab bar
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: colors.surface.dark,
+    backgroundColor: colors.surface.card,
     paddingHorizontal: spacing.lg,
-    paddingBottom: 0
+    paddingBottom: 0,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.surface.border
   },
   tabItem: {
     flex: 1,

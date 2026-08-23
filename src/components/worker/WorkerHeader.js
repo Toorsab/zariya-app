@@ -31,7 +31,7 @@ export default function WorkerHeader({
         </TouchableOpacity>
         <View>
           <Text style={{
-          color: colors.text.inverse,
+          color: colors.text.primary,
           fontSize: 16,
           fontWeight: '700'
         }}>{name}</Text>
@@ -57,6 +57,8 @@ export default function WorkerHeader({
     </View>;
 }
 const createStyles = colors => StyleSheet.create({
+  // THEME FIX (#Issueii): was pinned to the always-dark surface.dark
+  // token — now follows the active theme like the rest of the chrome.
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -64,7 +66,9 @@ const createStyles = colors => StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingTop: 55,
     paddingBottom: spacing.lg,
-    backgroundColor: colors.surface.dark
+    backgroundColor: colors.surface.card,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.surface.border
   },
   left: {
     flexDirection: 'row',
@@ -72,7 +76,7 @@ const createStyles = colors => StyleSheet.create({
     gap: spacing.md
   },
   logoutBtn: {
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: colors.surface.cardAlt,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radii.pill

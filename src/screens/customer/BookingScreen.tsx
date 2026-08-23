@@ -310,6 +310,37 @@ export default function BookingScreen({
       }]);
       return;
     }
+    // BUG FIX (auto-assign messaging): when the customer picks a worker
+    // manually, WorkerSelectionScreen checks worker availability up front
+    // and tells them plainly ("No workers available right now") before a
+    // booking is ever created. The auto-assign path (no `worker` here —
+    // see SubServiceSelectionScreen's instant branch) used to skip that
+    // check entirely and always show "Booking confirmed!", even when zero
+    // workers existed for this service/city — the customer only found out
+    // much later via the 'unmatched' status. Run the same availability
+    // check here so both paths communicate worker availability the same
+    // way, regardless of the auto-assign toggle.
+    if (!worker) {
+      let availabilityQuery = supabase
+        .from('profiles')
+        .select('id')
+        .eq('role', 'worker')
+        .eq('service_type', effectiveServiceType!)
+        .eq('is_available', true)
+        .eq('is_verified', true);
+      // Same fail-open-with-warning behavior as WorkerSelectionScreen /
+      // selectBestWorker() when the customer has no city_id yet — only
+      // filter by city when we actually have one, rather than turning a
+      // missing city_id into a false "no workers available".
+      if (profile.city_id) {
+        availabilityQuery = availabilityQuery.eq('city_id', profile.city_id);
+      }
+      const { data: availableWorkers, error: availabilityError } = await availabilityQuery.limit(1);
+      if (!availabilityError && (!availableWorkers || availableWorkers.length === 0)) {
+        Alert.alert('No Workers Available', 'No workers available right now. Please check again in a little while.');
+        return;
+      }
+    }
     setLoading(true);
     try {
       const settings = await fetchPlatformSettings();

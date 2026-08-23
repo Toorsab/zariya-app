@@ -46,7 +46,7 @@ export default function ActiveBookingTrackingCard({
         marginRight: spacing.sm
       }} />
         <Text style={{
-        color: colors.text.inverse,
+        color: colors.text.primary,
         fontSize: 18,
         fontWeight: '800',
         flex: 1
@@ -99,11 +99,13 @@ export default function ActiveBookingTrackingCard({
       </View>
     </Card>;
 }
+// THEME FIX (#Issueii): card/ETA boxes were pinned to the always-dark
+// surface.dark*/inverse tokens — now follow the active theme.
 const createStyles = colors => StyleSheet.create({
   card: {
     margin: spacing.lg,
-    backgroundColor: colors.surface.darkAlt,
-    borderColor: colors.surface.darkAlt
+    backgroundColor: colors.surface.cardAlt,
+    borderColor: colors.surface.border
   },
   statusRow: {
     flexDirection: 'row',
@@ -122,13 +124,13 @@ const createStyles = colors => StyleSheet.create({
   },
   etaBox: {
     flex: 1,
-    backgroundColor: colors.surface.dark,
+    backgroundColor: colors.surface.card,
     borderRadius: radii.md,
     padding: 14,
     alignItems: 'center'
   },
   etaValue: {
-    color: colors.text.inverse,
+    color: colors.text.primary,
     fontSize: 18,
     fontWeight: '800'
   },

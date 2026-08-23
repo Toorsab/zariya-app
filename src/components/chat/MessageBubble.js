@@ -125,8 +125,11 @@ const createStyles = colors => StyleSheet.create({
     backgroundColor: colors.brand.default,
     borderBottomRightRadius: 4
   },
+  // THEME FIX (#Issueii): "their" bubble was pinned to the always-dark
+  // surface.darkAlt token — now follows the active theme (WhatsApp-style:
+  // a light gray bubble in Light mode, dark gray in Dark mode).
   bubbleTheirs: {
-    backgroundColor: colors.surface.darkAlt,
+    backgroundColor: colors.surface.cardAlt,
     borderBottomLeftRadius: 4
   },
   msgText: {
@@ -137,7 +140,7 @@ const createStyles = colors => StyleSheet.create({
     color: colors.text.onBrand
   },
   msgTextTheirs: {
-    color: colors.text.inverse
+    color: colors.text.primary
   },
   metaRow: {
     flexDirection: 'row',

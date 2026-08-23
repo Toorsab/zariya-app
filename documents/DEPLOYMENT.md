@@ -250,6 +250,29 @@ APNs key via `eas credentials` → iOS → Push Notifications, if missing.
 These are native-adjacent — a fresh `eas build` is required, OTA will not
 carry these. `google-services.json` changes fall in the same bucket.
 
+**If the icon/logo/app-name/colors were changed from the admin panel's
+Branding tab** (not by hand-editing files), pull them into `./assets`
+first:
+
+```
+npm run pull-branding
+```
+
+This downloads whatever the admin last saved (`branding_icon_url` →
+`assets/icon.png` + `assets/adaptive-icon.png`, `branding_logo_url` →
+`assets/splash.png`) and writes `branding.local.json`, which
+`app.config.js` reads for the app name / background color. It's the only
+network call in this flow — the actual `eas build` stays deterministic
+and doesn't hit Supabase itself. Skipped assets (nothing uploaded for that
+slot yet) are left untouched, so it's always safe to run even if the admin
+has only set some of the branding fields.
+
+Then build & submit as usual (below). Note that **logo, in-app loading
+screen, and brand color are already live for every user** without any of
+this — `pull-branding` + a new build is only needed for the app
+icon/native splash screen, which Android/iOS compile into the binary and
+no app can change without a store update.
+
 ---
 
 ## Deciding: OTA update or new build?
@@ -258,7 +281,9 @@ carry these. `google-services.json` changes fall in the same bucket.
 |---|---|---|
 | JS logic, screens, styling, bug fixes in RN code | ✅ | |
 | New/changed Supabase queries, RPC calls | ✅ | |
-| `app.config.js` — icon, splash, name, permissions text, plugin config | | ✅ |
+| Branding: logo, in-app loading screen, brand color, app name text (admin panel → Branding tab) | ✅ (live immediately, no build at all) | |
+| App icon / native splash / Android adaptive icon (admin panel → Branding tab, or hand-edited) | | ✅ (run `npm run pull-branding` first if set via admin panel) |
+| `app.config.js` — permissions text, plugin config | | ✅ |
 | New native dependency (anything with native code, e.g. a new native module) | | ✅ |
 | `google-services.json` changes | | ✅ |
 | Bundle ID / package name / scheme changes | | ✅ (and update store listings) |

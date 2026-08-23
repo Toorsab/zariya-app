@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
 import { spacing } from '../../theme/tokens';
 import { useTranslation } from '../../i18n';
+import { useBranding } from '../../context/BrandingProvider';
 
 // Usage: <AuthLogo />                       — large, stacked (LoginScreen hero)
 //        <AuthLogo size="sm" />             — small, inline row (Register/VerifyOtp/CompleteProfile)
@@ -12,13 +13,18 @@ import { useTranslation } from '../../i18n';
 // Text (not the ui/Text wrapper) for the tagline so it inherits size/weight
 // from its own style instead of resetting to the wrapper's own typography
 // variant.
+//
+// BRANDING (admin panel → "Branding" tab): if admin has uploaded a logo,
+// it's used here live (no rebuild) in place of the bundled wordmark.
 export default function AuthLogo({ size = 'lg', tagline }) {
   const { t } = useTranslation();
+  const { logoUrl } = useBranding();
+  const source = logoUrl ? { uri: logoUrl } : require('../../../assets/warkin-wordmark.png');
   if (size === 'sm') {
     return (
       <View style={styles.rowWrap}>
         <Image
-          source={require('../../../assets/warkin-wordmark.png')}
+          source={source}
           style={styles.wordmarkSm}
           resizeMode="contain"
         />
@@ -29,7 +35,7 @@ export default function AuthLogo({ size = 'lg', tagline }) {
   return (
     <View style={styles.columnWrap}>
       <Image
-        source={require('../../../assets/warkin-wordmark.png')}
+        source={source}
         style={styles.wordmarkLg}
         resizeMode="contain"
       />

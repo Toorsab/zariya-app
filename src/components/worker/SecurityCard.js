@@ -55,6 +55,8 @@ export default function SecurityCard({
         </View>}
     </Card>;
 }
+// THEME FIX (#Issueii): form surfaces/text were pinned to the always-dark
+// surface.dark*/inverse tokens — now follow the active theme.
 const createStyles = colors => StyleSheet.create({
   card: {
     marginHorizontal: spacing.lg,
@@ -69,41 +71,41 @@ const createStyles = colors => StyleSheet.create({
     marginBottom: spacing.xs
   },
   inlineForm: {
-    backgroundColor: colors.surface.dark,
+    backgroundColor: colors.surface.cardAlt,
     borderRadius: radii.md,
     padding: spacing.lg,
     marginTop: spacing.sm,
     marginBottom: spacing.xs,
     borderWidth: 1,
-    borderColor: colors.surface.darkAlt
+    borderColor: colors.surface.border
   },
   passWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface.darkCard,
+    backgroundColor: colors.surface.card,
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.surface.darkAlt,
+    borderColor: colors.surface.border,
     marginBottom: spacing.md
   },
   passInput: {
     flex: 1,
     padding: spacing.md,
     fontSize: 14,
-    color: colors.text.inverse
+    color: colors.text.primary
   },
   eyeBtn: {
     paddingHorizontal: spacing.md
   },
   fieldInput: {
-    backgroundColor: colors.surface.darkCard,
+    backgroundColor: colors.surface.card,
     borderRadius: radii.md,
     padding: spacing.md,
     fontSize: 14,
-    color: colors.text.inverse,
+    color: colors.text.primary,
     marginBottom: spacing.md,
     borderWidth: 1,
-    borderColor: colors.surface.darkAlt
+    borderColor: colors.surface.border
   },
   saveBtn: {
     backgroundColor: colors.brand.default,

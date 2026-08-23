@@ -17,25 +17,35 @@ import { spacing } from '../theme/tokens';
 // at its natural aspect ratio instead of shrinking it inside that padding
 // a second time.
 import { useTheme } from "../theme/ThemeContext";
+import { useBranding } from "../context/BrandingProvider";
 export default function BrandSplash() {
   const {
     colors
   } = useTheme();
-  const styles = createStyles(colors);
+  const {
+    logoUrl,
+    bgColor
+  } = useBranding();
+  // Admin-set brand background (Branding tab), live — no rebuild. Falls
+  // back to the theme's own dark-surface color when not set.
+  const bg = bgColor || colors.surface.darkBg;
+  const styles = createStyles(colors, bg);
   return <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={colors.surface.darkBg} />
+      <StatusBar barStyle="light-content" backgroundColor={bg} />
       <View style={styles.centerBlock}>
-        <Image source={require('../../assets/warkin-wordmark.png')} style={styles.logo} resizeMode="contain" />
+        {logoUrl ? <Image source={{
+        uri: logoUrl
+      }} style={styles.logo} resizeMode="contain" /> : <Image source={require('../../assets/warkin-wordmark.png')} style={styles.logo} resizeMode="contain" />}
       </View>
       <View style={styles.loaderWrap}>
         <ActivityIndicator color={colors.brand.default} size="small" />
       </View>
     </View>;
 }
-const createStyles = colors => StyleSheet.create({
+const createStyles = (colors, bg) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.surface.darkBg,
+    backgroundColor: bg,
     alignItems: 'center',
     justifyContent: 'center'
   },

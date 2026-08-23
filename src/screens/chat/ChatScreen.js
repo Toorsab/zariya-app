@@ -460,19 +460,22 @@ export default function ChatScreen({
       </KeyboardAvoidingView>
     </SafeAreaView>;
 }
+// THEME FIX (#Issueii): safe area / header / bars / input were pinned to
+// the always-dark surface.dark*/inverse tokens — now follow the active
+// theme like the rest of the app.
 const createStyles = colors => StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: colors.surface.darkBg
+    backgroundColor: colors.surface.background
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
-    backgroundColor: colors.surface.dark,
+    backgroundColor: colors.surface.card,
     borderBottomWidth: 1,
-    borderBottomColor: colors.surface.darkAlt
+    borderBottomColor: colors.surface.border
   },
   backBtn: {
     paddingHorizontal: spacing.sm,
@@ -486,7 +489,7 @@ const createStyles = colors => StyleSheet.create({
     marginTop: -4
   },
   headerName: {
-    color: colors.text.inverse,
+    color: colors.text.primary,
     fontSize: 16,
     fontWeight: '700'
   },
@@ -523,9 +526,9 @@ const createStyles = colors => StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: spacing.lg - 2,
     paddingVertical: spacing.md,
-    backgroundColor: colors.surface.dark,
+    backgroundColor: colors.surface.card,
     borderTopWidth: 1,
-    borderTopColor: colors.surface.darkAlt
+    borderTopColor: colors.surface.border
   },
   recordingDot: {
     width: 10,
@@ -535,7 +538,7 @@ const createStyles = colors => StyleSheet.create({
     marginRight: spacing.md
   },
   recordingText: {
-    color: colors.text.inverse,
+    color: colors.text.primary,
     fontSize: 14,
     fontWeight: '700',
     flex: 1
@@ -562,16 +565,16 @@ const createStyles = colors => StyleSheet.create({
     alignItems: 'flex-end',
     paddingHorizontal: spacing.sm + 2,
     paddingVertical: spacing.sm,
-    backgroundColor: colors.surface.dark,
+    backgroundColor: colors.surface.card,
     borderTopWidth: 1,
-    borderTopColor: colors.surface.darkAlt
+    borderTopColor: colors.surface.border
   },
   input: {
     flex: 1,
-    color: colors.text.inverse,
+    color: colors.text.primary,
     fontSize: 15,
     maxHeight: 120,
-    backgroundColor: colors.surface.darkAlt,
+    backgroundColor: colors.surface.cardAlt,
     borderRadius: 20,
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm + 2,
@@ -587,7 +590,7 @@ const createStyles = colors => StyleSheet.create({
     justifyContent: 'center'
   },
   sendBtnDisabled: {
-    backgroundColor: colors.surface.darkAlt
+    backgroundColor: colors.surface.cardAlt
   },
   sendText: {
     color: colors.text.onBrand,
@@ -597,9 +600,9 @@ const createStyles = colors => StyleSheet.create({
   closedBar: {
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.lg,
-    backgroundColor: colors.surface.dark,
+    backgroundColor: colors.surface.card,
     borderTopWidth: 1,
-    borderTopColor: colors.surface.darkAlt
+    borderTopColor: colors.surface.border
   },
   closedText: {
     color: colors.text.muted,

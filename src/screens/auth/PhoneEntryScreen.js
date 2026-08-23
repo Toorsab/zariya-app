@@ -220,10 +220,10 @@ const createStyles = (colors, elevation) => StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     justifyContent: 'center',
-    // CONTRAST FIX (Issue #xv): colors.surface.card equals colors.surface.dark
-    // (this screen's background) in the dark palette — the button was
-    // rendering invisible in dark mode. Fixed white regardless of theme,
-    // since Google's own brand button is always white/light by convention.
+    // CONTRAST FIX (Issue #xv): colors.surface.card equals this screen's
+    // dark background in the dark palette — the button was rendering
+    // invisible in dark mode. Fixed white regardless of theme, since
+    // Google's own brand button is always white/light by convention.
     backgroundColor: '#FFFFFF',
     borderRadius: radii.pill,
     padding: spacing.lg,

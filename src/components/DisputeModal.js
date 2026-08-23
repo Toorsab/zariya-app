@@ -7,7 +7,15 @@ import { compressWithPreset } from '../utils/imageCompression';
 import Icon from './ui/Icon';
 import { spacing, radii } from '../theme/tokens';
 import { useTheme } from "../theme/ThemeContext";
-const REASONS = ['Work was not done properly', 'Worker did not show up', 'Customer not found', 'Price dispute', 'Behavior issue', 'Other'];
+// BUG FIX (#Issuevii — customer dispute options): this list used to be
+// one shared array for both roles, which put reasons about the OTHER
+// party's own dispute on their own menu — a customer raising a dispute
+// could pick "Customer not found" (that's a worker reporting the
+// customer), and a worker could pick "Worker did not show up" (that's a
+// customer reporting the worker). Split by role so each side only sees
+// reasons that make sense for a dispute they'd actually be raising.
+const CUSTOMER_REASONS = ['Work was not done properly', 'Worker did not show up', 'Price dispute', 'Behavior issue', 'Other'];
+const WORKER_REASONS = ['Work was not done properly', 'Customer not found', 'Price dispute', 'Behavior issue', 'Other'];
 export default function DisputeModal({
   visible,
   onClose,
@@ -25,6 +33,7 @@ export default function DisputeModal({
   const [submitted, setSubmitted] = useState(false);
   const [photoUri, setPhotoUri] = useState(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const REASONS = userRole === 'worker' ? WORKER_REASONS : CUSTOMER_REASONS;
   const reset = () => {
     setReason('');
     setDescription('');

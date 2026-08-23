@@ -7,9 +7,15 @@ import { spacing, rowHeight } from '../../theme/tokens';
 // Usage: <ListItem label="Phone Number" value="+92 300 1234567" />
 //        <ListItem icon="bell" label="Notifications" onPress={openSettings} showChevron />
 //        <ListItem label="Delete Account" onPress={confirmDelete} destructive />
-//        <ListItem dark label="Security" value="Pending review" showChevron />  — on a
-//        dark surface (colors.surface.dark/darkCard), pass `dark` so label/value
-//        switch to the inverse text colors instead of the light-theme defaults.
+//        <ListItem dark label="Security" value="Pending review" showChevron />
+//
+// THEME FIX (#Issueii): `dark` used to force label/value to the fixed
+// text.inverse/invertedSecondary colors for use on the old "always dark"
+// Card variant="dark" surface. That surface now themes normally (see
+// Card.js), so `dark` no longer needs special-cased colors — it resolves
+// through the same text.primary/secondary tokens everything else uses,
+// which already flip correctly between Light and Dark mode. Kept as a
+// prop (rather than removed) so existing call sites don't need touching.
 //
 // Standardizes "settings/profile row" patterns (ProfileInfoCard,
 // SecurityCard, CustomerProfileScreen rows, etc.) that
@@ -32,8 +38,8 @@ export default function ListItem({
     colors
   } = useTheme();
   const Wrapper = onPress ? TouchableOpacity : View;
-  const labelColor = destructive ? colors.semantic.danger : dark ? colors.text.inverse : colors.text.primary;
-  const valueColor = dark ? colors.text.invertedSecondary : colors.text.secondary;
+  const labelColor = destructive ? colors.semantic.danger : colors.text.primary;
+  const valueColor = colors.text.secondary;
   return <Wrapper activeOpacity={0.6} onPress={onPress} style={[styles.row, style]}>
       {icon ? <View style={styles.iconWrap}>
           <Icon name={icon} size="sm" color={destructive ? 'danger' : 'muted'} />

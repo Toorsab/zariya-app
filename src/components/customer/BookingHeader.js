@@ -66,14 +66,17 @@ export default function BookingHeader({
     </>;
 }
 const createStyles = colors => StyleSheet.create({
+  // THEME FIX (#Issueii): was pinned to the always-dark surface.dark token.
   header: {
-    backgroundColor: colors.surface.dark,
+    backgroundColor: colors.surface.card,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: spacing.lg,
     paddingTop: 55,
-    paddingBottom: spacing.md + 2
+    paddingBottom: spacing.md + 2,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.surface.border
   },
   backBtnWrap: {
     flexDirection: 'row',
@@ -85,12 +88,12 @@ const createStyles = colors => StyleSheet.create({
     fontWeight: '600'
   },
   headerTitle: {
-    color: colors.text.inverse,
+    color: colors.text.primary,
     fontSize: 17,
     fontWeight: '800'
   },
   stepText: {
-    color: 'rgba(255,255,255,0.4)',
+    color: colors.text.muted,
     fontSize: 12
   },
   workerBanner: {

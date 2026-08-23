@@ -13,7 +13,7 @@ if (typeof global.TextDecoder === 'undefined') global.TextDecoder = TextDecoder;
 import 'react-native-gesture-handler';
 import React, { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Text, StatusBar } from 'react-native';
@@ -33,6 +33,7 @@ import CustomerSidebar from './src/components/CustomerSidebar';
 import BrandSplash from './src/components/BrandSplash';
 import { MAPBOX_ACCESS_TOKEN } from './src/lib/mapbox';
 import { useTheme, ThemeProvider } from "./src/theme/ThemeContext";
+import { BrandingProvider } from './src/context/BrandingProvider';
 import Icon from './src/components/ui/Icon';
 
 // ── Navigation-level ErrorBoundary ──────────────────────────────────────────────
@@ -220,38 +221,65 @@ function CustomerStack() {
       headerShown: true,
       headerBackVisible: true,
       headerStyle: {
-        backgroundColor: colors.surface.dark
+        backgroundColor: colors.surface.card
       },
-      headerTintColor: colors.text.inverse,
+      headerTintColor: colors.text.primary,
       headerTitleAlign: 'center',
       headerTitleStyle: {
         fontWeight: '700',
         fontSize: 17
+      },
+      // BUG FIX (white-flash-on-transition #Issueviii): without this,
+      // react-navigation-stack's default card background is white, so
+      // every push/pop briefly flashed white underneath the new screen
+      // before its own content painted over it — worst in Dark mode.
+      cardStyle: {
+        backgroundColor: colors.surface.background
       }
     }}>
         <Stack.Screen name="Home" component={SafeCustomerHomeScreen} options={{
         headerShown: false
       }} />
+        {/* BUG FIX (top-screen-spacing #Issueiv, app-wide pass): this
+            screen renders its own <BookingsHeader> (own status-bar-safe
+            paddingTop), same double-header issue as WorkerSelection/
+            SubServiceSelection below — the native header was stacking a
+            second bar on top of it. */}
         <Stack.Screen name="Bookings" component={SafeCustomerBookingsScreen} options={{
-        title: 'Bookings'
+        headerShown: false
       }} />
+        {/* BUG FIX (top-screen-spacing #Issueiv, app-wide pass): this
+            screen renders its own top bar (own paddingTop), so the native
+            header was doubling the top spacing here too. */}
         <Stack.Screen name="Profile" component={SafeCustomerProfileScreen} options={{
-        title: 'Profile'
+        headerShown: false
       }} />
+        {/* BUG FIX (top-screen-spacing #Issueiv): this screen renders its
+            own <ScreenHeader> (dark bar, back chevron, own status-bar-safe
+            paddingTop) — leaving the native header on stacked a second bar
+            on top of it, doubling the top spacing/padding. headerShown:
+            false here lets ScreenHeader be the only header. */}
         <Stack.Screen name="WorkerSelection" component={SafeWorkerSelectionScreen} options={{
-        title: 'Worker Chunein'
+        headerShown: false
       }} />
         <Stack.Screen name="SubServiceSelection" component={SafeSubServiceSelectionScreen} options={{
-        title: 'Select Work'
+        headerShown: false
       }} />
+        {/* BUG FIX (top-screen-spacing #Issueiv, app-wide pass): this
+            screen renders its own <BookingHeader> (own paddingTop),
+            same double-header issue as the others above. */}
         <Stack.Screen name="Booking" component={SafeBookingScreen} options={{
-        title: 'Booking'
+        headerShown: false
       }} />
         <Stack.Screen name="Rating" component={SafeRatingScreen} options={{
         title: 'Rating'
       }} />
+        {/* BUG FIX (top-screen-spacing #Issueiv, app-wide pass): this
+            screen renders its own back button + hero (own paddingTop: 55),
+            so the native header was doubling the top spacing/back button
+            here too. */}
         <Stack.Screen name="WorkerPublicProfile" component={SafeWorkerPublicProfileScreen} options={{
-        title: 'Worker Profile'
+        headerShown: false
       }} />
         <Stack.Screen name="Chat" component={SafeChatScreen} options={{
         title: 'Chat'
@@ -264,11 +292,15 @@ function WorkerTabs() {
   const {
     colors
   } = useTheme();
+  // THEME FIX (#Issueii): tab bar used to be pinned to the always-dark
+  // darkBg/darkAlt tokens (identical in both palettes). Now follows the
+  // active theme like the rest of the chrome — a real light tab bar in
+  // Light mode, a moderate (not pitch-black) one in Dark mode.
   return <Tab.Navigator screenOptions={{
     headerShown: false,
     tabBarStyle: {
-      backgroundColor: colors.surface.darkBg,
-      borderTopColor: colors.surface.darkAlt,
+      backgroundColor: colors.surface.card,
+      borderTopColor: colors.surface.border,
       paddingBottom: 5,
       height: 60
     },
@@ -303,20 +335,27 @@ function WorkerStack() {
     headerShown: true,
     headerBackVisible: true,
     headerStyle: {
-      backgroundColor: colors.surface.dark
+      backgroundColor: colors.surface.card
     },
-    headerTintColor: colors.text.inverse,
+    headerTintColor: colors.text.primary,
     headerTitleAlign: 'center',
     headerTitleStyle: {
       fontWeight: '700',
       fontSize: 17
+    },
+    // BUG FIX (white-flash-on-transition #Issueviii): see CustomerStack.
+    cardStyle: {
+      backgroundColor: colors.surface.background
     }
   }}>
       <Stack.Screen name="WorkerTabs" component={WorkerTabs} options={{
       headerShown: false
     }} />
+      {/* BUG FIX (top-screen-spacing #Issueiv, app-wide pass): this screen
+          renders its own <VerificationHeader> (own paddingTop) plus a
+          progress bar — the native header was stacking on top of it. */}
       <Stack.Screen name="Verification" component={SafeVerificationScreen} options={{
-      title: 'Verification'
+      headerShown: false
     }} />
       <Stack.Screen name="WorkerBio" component={SafeWorkerBioScreen} options={{
       title: 'Bio'
@@ -340,13 +379,17 @@ function AuthStack() {
     headerShown: true,
     headerBackVisible: true,
     headerStyle: {
-      backgroundColor: colors.surface.dark
+      backgroundColor: colors.surface.card
     },
-    headerTintColor: colors.text.inverse,
+    headerTintColor: colors.text.primary,
     headerTitleAlign: 'center',
     headerTitleStyle: {
       fontWeight: '700',
       fontSize: 17
+    },
+    // BUG FIX (white-flash-on-transition #Issueviii): see CustomerStack.
+    cardStyle: {
+      backgroundColor: colors.surface.background
     }
   }}>
       <Stack.Screen name="Login" component={SafeLoginScreen} options={{
@@ -384,9 +427,37 @@ function AuthStack() {
     }} />
     </Stack.Navigator>;
 }
+// BUG FIX (white-flash-on-transition #Issueviii): React Navigation's stack
+// transitions render the *incoming* screen's card on top of a base canvas
+// that, without an explicit `theme`, defaults to its own DefaultTheme
+// (white `colors.background`). Every Stack.Navigator below already sets a
+// themed `cardStyle`, but the brief instant before that screen mounts (and
+// the safe-area / edges outside any single screen's card) was still
+// painted by the navigator's own default white canvas — that's the flash.
+// Passing a `theme` derived from our own palette closes that gap so the
+// canvas underneath every transition matches the current Light/Dark mode
+// instead of flashing white.
+function ThemedNavigationContainer({ children }) {
+  const { colors, isDark } = useTheme();
+  const navTheme = {
+    ...(isDark ? DarkTheme : DefaultTheme),
+    colors: {
+      ...(isDark ? DarkTheme : DefaultTheme).colors,
+      background: colors.surface.background,
+      card: colors.surface.card,
+      border: colors.surface.border,
+      primary: colors.brand.default,
+      text: colors.text.primary
+    }
+  };
+  return <NavigationContainer ref={navigationRef} linking={linking} theme={navTheme}>
+      {children}
+    </NavigationContainer>;
+}
 function RootNavigation() {
   const {
-    colors
+    colors,
+    isDark
   } = useTheme();
   const {
     profile,
@@ -420,19 +491,24 @@ function RootNavigation() {
   // this can't get stuck on Splash indefinitely either — no separate
   // grace-period sign-out timer is needed (removed; it was force-signing
   // out users who were legitimately still filling in the signup form).
+  // THEME FIX (#Issueii): headers now theme, so the status bar icons need
+  // to flip with them — dark icons on the Light-mode (light) header,
+  // light icons on the Dark-mode (dark) header — instead of always
+  // rendering white icons that vanished against a light header.
   if (!profile) {
     return <>
-        <StatusBar barStyle="light-content" backgroundColor={colors.surface.dark} />
+        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.surface.card} />
         <AuthStack />
       </>;
   }
   return <>
-      <StatusBar barStyle="light-content" backgroundColor={colors.surface.dark} />
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.surface.card} />
       {profile?.role === 'worker' ? <WorkerStack /> : <CustomerStack />}
     </>;
 }
 export default function App() {
-  return <ThemeProvider>
+  return <BrandingProvider>
+    <ThemeProvider>
       <RootErrorBoundary>
       <PostHogProvider apiKey={POSTHOG_API_KEY} options={{
       host: POSTHOG_HOST
@@ -448,9 +524,9 @@ export default function App() {
                 <QueryProvider>
                   <CallProvider>
                   <NavigationErrorBoundary>
-                    <NavigationContainer ref={navigationRef} linking={linking}>
+                    <ThemedNavigationContainer>
                       <RootNavigation />
-                    </NavigationContainer>
+                    </ThemedNavigationContainer>
                   </NavigationErrorBoundary>
                   </CallProvider>
                 </QueryProvider>
@@ -460,5 +536,6 @@ export default function App() {
         </GestureHandlerRootView>
       </PostHogProvider>
     </RootErrorBoundary>
-    </ThemeProvider>;
+    </ThemeProvider>
+  </BrandingProvider>;
 }

@@ -7,9 +7,10 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context';
 import { logSupabaseError, handleSupabaseError } from '../../utils/errors';
 import { fetchRoute, MAPBOX_STYLE_URL, haversineMeters } from '../../lib/mapbox';
-import { getNextStatusMeta } from '../../lib/bookingStatuses';
+import { getNextStatusMeta, WORKER_CANCELLABLE_STATUSES } from '../../lib/bookingStatuses';
 import { isChatActive } from '../../lib/chat';
 import DisputeModal from '../../components/DisputeModal';
+import WorkerCancelJobModal from '../../components/worker/WorkerCancelJobModal';
 import OfflineBanner from '../../components/OfflineBanner';
 import { Text, Card, Icon, Button, Avatar, Badge } from '../../components/ui';
 import { spacing, radii } from '../../theme/tokens';
@@ -73,6 +74,7 @@ export default function WorkerActiveJobScreen({
   const [loading, setLoading] = useState(true);
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [disputeVisible, setDisputeVisible] = useState(false);
+  const [cancelVisible, setCancelVisible] = useState(false);
   // Guards against re-firing the same automatic status transition more than
   // once per mount — e.g. the GPS-radius check runs on every ~3s location
   // tick, but should only actually write the "arrived" status update once.
@@ -319,6 +321,13 @@ export default function WorkerActiveJobScreen({
   // for the worker: starting the actual work, and confirming it's done.
   const showManualButton = booking && (booking.status === 'arrived' || booking.status === 'in_progress');
   const nextStatusMeta = showManualButton ? getNextStatusMeta(colors, booking.status) : null;
+  // MISSING FEATURE FIX: workers previously had no way to back out of an
+  // accepted job for real-world operational risks (emergency, wrong
+  // address, etc.) — only forward progress or a Dispute (for problems
+  // mid-job, not a reason to end it). Scoped to accepted/on_the_way only,
+  // same as WORKER_CANCELLABLE_STATUSES — once arrived/in_progress the job
+  // is physically underway and backing out is a Dispute/support matter.
+  const canCancel = booking && WORKER_CANCELLABLE_STATUSES.includes(booking.status);
 
   if (loading) {
     return <View style={styles.loadingWrap}>
@@ -449,10 +458,16 @@ export default function WorkerActiveJobScreen({
               <Icon name="message-circle" size="sm" color="secondary" />
               <Text style={styles.chatBtnText}>Chat with Customer</Text>
             </TouchableOpacity>}
+
+          {canCancel && <TouchableOpacity style={styles.cancelJobBtn} onPress={() => setCancelVisible(true)}>
+              <Icon name="x-circle" size="sm" color="danger" />
+              <Text style={styles.cancelJobBtnText}>Cancel Job</Text>
+            </TouchableOpacity>}
         </BottomSheetScrollView>
       </BottomSheet>
 
       <DisputeModal visible={disputeVisible} onClose={() => setDisputeVisible(false)} booking={booking} userId={profile?.id} userRole="worker" />
+      <WorkerCancelJobModal visible={cancelVisible} onClose={() => setCancelVisible(false)} booking={booking} onCancelled={() => navigation.goBack()} />
     </View>;
 }
 
@@ -608,6 +623,20 @@ const createStyles = colors => StyleSheet.create({
   },
   chatBtnText: {
     color: colors.text.secondary,
+    fontSize: 13,
+    fontWeight: '600'
+  },
+  cancelJobBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    borderRadius: radii.md,
+    paddingVertical: spacing.md,
+    marginTop: spacing.sm
+  },
+  cancelJobBtnText: {
+    color: colors.semantic.danger,
     fontSize: 13,
     fontWeight: '600'
   }

@@ -25,7 +25,7 @@ export default function ProfileInfoCard({
       {/* COPY FIX (worker-profile-copy-cleanup): section label used to say
           "WORK" — read like an unfinished sentence, not a section title.
           "ABOUT" matches the plain, one-word section-label pattern used
-          everywhere else in the app (ACCOUNT, SUPPORT). */}
+          elsewhere in the app (ACCOUNT, SUPPORT on CustomerProfileScreen). */}
       <Text style={styles.cardLabel}>ABOUT</Text>
 
       <TouchableOpacity style={styles.bioRow} onPress={onPressBio} activeOpacity={0.7}>
@@ -100,7 +100,7 @@ const createStyles = colors => StyleSheet.create({
   },
   bioText: {
     fontSize: 13,
-    color: colors.text.invertedSecondary,
+    color: colors.text.secondary,
     lineHeight: 21
   },
   experienceRow: {
@@ -110,7 +110,7 @@ const createStyles = colors => StyleSheet.create({
   },
   experienceText: {
     fontSize: 13,
-    color: colors.text.invertedSecondary
+    color: colors.text.secondary
   },
   skillsScroll: {
     flexDirection: 'row',
@@ -138,7 +138,7 @@ const createStyles = colors => StyleSheet.create({
     alignItems: 'center',
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.surface.darkAlt,
+    borderBottomColor: colors.surface.border,
     gap: spacing.md
   },
   rowLast: {
@@ -150,7 +150,7 @@ const createStyles = colors => StyleSheet.create({
   rowTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: colors.text.inverse
+    color: colors.text.primary
   },
   rowSub: {
     fontSize: 11,

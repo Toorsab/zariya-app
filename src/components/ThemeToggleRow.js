@@ -5,28 +5,34 @@ import Icon from './ui/Icon';
 import { spacing, radii } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeContext';
 
-// Usage: <ThemeToggleRow />                — on a regular light card (Worker Profile)
-//        <ThemeToggleRow dark />           — on a dark surface (Customer Sidebar)
+// Usage: <ThemeToggleRow />
 //
 // Three-way Light / Dark / System picker. "System" (the default) follows
 // the phone's OS setting; picking Light or Dark pins it and is remembered
 // (see src/theme/ThemeContext.js — persisted via AsyncStorage).
+//
+// THEME FIX (#Issueii): the `dark` prop used to switch this row to a
+// second, fixed-dark color set for use on the app's "always dark"
+// surfaces (Worker Profile card, Customer Sidebar). Both of those surfaces
+// now theme normally (see Card.js / CustomerSidebar.js), so this row no
+// longer needs a separate branch — it just follows colors.text/surface
+// like everything else, which is already correct in both Light and Dark
+// mode.
 const OPTIONS = [
   { key: 'light', label: 'Light', icon: 'sun' },
   { key: 'dark', label: 'Dark', icon: 'moon' },
   { key: 'system', label: 'System', icon: 'smartphone' },
 ];
 
-export default function ThemeToggleRow({ dark = false, style }) {
+export default function ThemeToggleRow({ style }) {
   const { colors, mode, setMode } = useTheme();
-  const styles = createStyles(colors, dark);
+  const styles = createStyles(colors);
   const mutedIconColor = colors.text.muted;
-  const labelIconColor = dark ? colors.text.inverse : colors.text.secondary;
 
   return (
     <View style={[styles.wrap, style]}>
       <View style={styles.labelRow}>
-        <Icon name="moon" size="sm" color={labelIconColor} />
+        <Icon name="moon" size="sm" color={colors.text.secondary} />
         <Text variant="body" style={styles.label}>Appearance</Text>
       </View>
       <View style={styles.segmentWrap}>
@@ -54,17 +60,17 @@ export default function ThemeToggleRow({ dark = false, style }) {
   );
 }
 
-const createStyles = (colors, dark) => StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   wrap: { paddingVertical: spacing.sm },
   labelRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
   label: {
     marginLeft: spacing.sm,
     fontWeight: '600',
-    color: dark ? colors.text.inverse : colors.text.primary,
+    color: colors.text.primary,
   },
   segmentWrap: {
     flexDirection: 'row',
-    backgroundColor: dark ? colors.surface.darkAlt : colors.surface.cardAlt,
+    backgroundColor: colors.surface.cardAlt,
     borderRadius: radii.md,
     padding: 3,
     gap: 3,
@@ -79,10 +85,10 @@ const createStyles = (colors, dark) => StyleSheet.create({
     borderRadius: radii.sm,
   },
   segmentActive: {
-    backgroundColor: dark ? colors.surface.dark : colors.surface.card,
+    backgroundColor: colors.surface.card,
   },
   segmentText: {
-    color: dark ? colors.text.muted : colors.text.secondary,
+    color: colors.text.secondary,
     fontWeight: '600',
   },
   segmentTextActive: {

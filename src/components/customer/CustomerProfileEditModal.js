@@ -72,6 +72,8 @@ export default function CustomerProfileEditModal({
       </KeyboardAvoidingView>
     </Modal>;
 }
+// THEME FIX (#Issueii): sheet/field surfaces were pinned to the
+// always-dark surface.dark*/inverse tokens — now follow the active theme.
 const createStyles = colors => StyleSheet.create({
   overlay: {
     flex: 1,
@@ -79,14 +81,14 @@ const createStyles = colors => StyleSheet.create({
     justifyContent: 'flex-end'
   },
   sheet: {
-    backgroundColor: colors.surface.darkCard,
+    backgroundColor: colors.surface.card,
     borderTopLeftRadius: radii.xl + 4,
     borderTopRightRadius: radii.xl + 4,
     padding: spacing.xxl,
     paddingBottom: 40,
     maxHeight: '92%',
     borderWidth: 1,
-    borderColor: colors.surface.darkAlt
+    borderColor: colors.surface.border
   },
   header: {
     flexDirection: 'row',
@@ -97,7 +99,7 @@ const createStyles = colors => StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '800',
-    color: colors.text.inverse
+    color: colors.text.primary
   },
   sectionLabel: {
     fontSize: 12,
@@ -109,14 +111,14 @@ const createStyles = colors => StyleSheet.create({
     marginTop: spacing.xs
   },
   fieldInput: {
-    backgroundColor: colors.surface.dark,
+    backgroundColor: colors.surface.cardAlt,
     borderRadius: radii.md,
     padding: spacing.md,
     fontSize: 14,
-    color: colors.text.inverse,
+    color: colors.text.primary,
     marginBottom: spacing.md,
     borderWidth: 1,
-    borderColor: colors.surface.darkAlt
+    borderColor: colors.surface.border
   },
   fieldErrorText: {
     color: colors.semantic.danger,

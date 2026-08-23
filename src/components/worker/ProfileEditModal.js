@@ -125,14 +125,14 @@ const createStyles = colors => StyleSheet.create({
     justifyContent: 'flex-end'
   },
   sheet: {
-    backgroundColor: colors.surface.darkCard,
+    backgroundColor: colors.surface.card,
     borderTopLeftRadius: radii.xl + 4,
     borderTopRightRadius: radii.xl + 4,
     padding: spacing.xxl,
     paddingBottom: 40,
     maxHeight: '92%',
     borderWidth: 1,
-    borderColor: colors.surface.darkAlt
+    borderColor: colors.surface.border
   },
   header: {
     flexDirection: 'row',
@@ -143,7 +143,7 @@ const createStyles = colors => StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '800',
-    color: colors.text.inverse
+    color: colors.text.primary
   },
   close: {
     fontSize: 20,
@@ -161,14 +161,14 @@ const createStyles = colors => StyleSheet.create({
     marginTop: spacing.xs
   },
   fieldInput: {
-    backgroundColor: colors.surface.dark,
+    backgroundColor: colors.surface.cardAlt,
     borderRadius: radii.md,
     padding: spacing.md,
     fontSize: 14,
-    color: colors.text.inverse,
+    color: colors.text.primary,
     marginBottom: spacing.md,
     borderWidth: 1,
-    borderColor: colors.surface.darkAlt
+    borderColor: colors.surface.border
   },
   fieldErrorText: {
     color: colors.semantic.danger,
@@ -229,7 +229,7 @@ const createStyles = colors => StyleSheet.create({
     gap: spacing.md,
     paddingVertical: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: colors.surface.darkAlt
+    borderBottomColor: colors.surface.border
   },
   courseDot: {
     width: 8,
@@ -241,7 +241,7 @@ const createStyles = colors => StyleSheet.create({
   rowTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: colors.text.inverse
+    color: colors.text.primary
   },
   rowSub: {
     fontSize: 11,

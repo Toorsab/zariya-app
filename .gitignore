@@ -2,6 +2,10 @@
 supabase/.temp/
 supabase/.branches/
 
+# Branding — build-machine-local cache written by scripts/pull-branding-assets.js.
+# Source of truth is the admin panel (platform_settings in Supabase), not this file.
+branding.local.json
+
 # Env / secrets
 .env
 .env.local

@@ -416,7 +416,7 @@ export default function WorkerProfileScreen({
       paddingBottom: 40
     }}>
         <OfflineBanner />
-        <ProfileHero profile={profile} avgRating={avgRating} reviewCount={reviews.length} photoUploading={photoUploading} onChangePhoto={changeProfilePhoto} onEditProfile={openProfileModal} onReviewsPress={openReviews} />
+        <ProfileHero profile={profile} photoUploading={photoUploading} onChangePhoto={changeProfilePhoto} onEditProfile={openProfileModal} />
 
         <ProfileVerificationRow status={profile?.verification_status} isVerified={profile?.is_verified} onPress={() => navigation.navigate('Verification')} />
 
@@ -438,15 +438,16 @@ export default function WorkerProfileScreen({
         setNewPass2('');
       }} />}
 
-        {/* CONSISTENCY FIX (worker-profile-appearance-card): was a bare
-            variant="flat" Card with no section label — every other section
-            on this screen AND on CustomerProfileScreen's ACCOUNT/SUPPORT
-            cards use variant="dark" + an uppercase label above the content.
-            Matching that pattern here so Appearance doesn't look like a
-            visually different, disconnected block. */}
+        {/* CONSISTENCY FIX (worker-profile-appearance-card): Card
+            variant="dark" already themes correctly now (see Card.js), but
+            this was still the only "dark" card on the screen missing the
+            uppercase section label that every other card here — and every
+            card on CustomerProfileScreen (ACCOUNT/SUPPORT) — has. Adding it
+            so Appearance reads as part of the same design system instead of
+            an unlabeled, visually different block. */}
         <Card variant="dark" style={styles.appearanceCard}>
           <Text variant="label" style={styles.cardLabel}>APPEARANCE</Text>
-          <ThemeToggleRow dark />
+          <ThemeToggleRow />
         </Card>
 
         <SupportCard whatsappNumber={whatsappNumber} />
@@ -460,14 +461,15 @@ export default function WorkerProfileScreen({
       </ScrollView>
     </KeyboardAvoidingView>;
 }
+// THEME FIX (#Issueii): was pinned to the always-dark surface.darkBg
+// token, so this whole screen stayed pitch black regardless of theme.
 const createStyles = colors => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.surface.darkBg
+    backgroundColor: colors.surface.background
   },
   // Matches CustomerProfileScreen's .card / .cardLabel exactly, so the
-  // Appearance section reads as part of the same design system instead of
-  // a one-off inline block.
+  // Appearance section reads as part of the same design system.
   appearanceCard: {
     marginHorizontal: spacing.lg,
     marginTop: 14

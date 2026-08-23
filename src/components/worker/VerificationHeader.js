@@ -62,16 +62,18 @@ export default function VerificationHeader({
       <View style={styles.progressRow}>
         {visibleSteps.map((s, i) => <View key={s.id} style={styles.progressItem}>
             <View style={[styles.progressCircle, step >= s.id && styles.progressCircleActive]}>
-              {step > s.id ? <Icon name="check" size="xs" color={colors.surface.darkBg} /> : <Text style={[styles.progressNum, step >= s.id && styles.progressNumActive]}>{i + 1}</Text>}
+              {step > s.id ? <Icon name="check" size="xs" color="onBrand" /> : <Text style={[styles.progressNum, step >= s.id && styles.progressNumActive]}>{i + 1}</Text>}
             </View>
             {i < visibleSteps.length - 1 && <View style={[styles.progressLine, step > s.id && styles.progressLineActive]} />}
           </View>)}
       </View>
     </>;
 }
+// THEME FIX (#Issueii): header/progress bar were pinned to the always-dark
+// surface.dark/darkAlt tokens — now follow the active theme.
 const createStyles = colors => StyleSheet.create({
   header: {
-    backgroundColor: colors.surface.dark,
+    backgroundColor: colors.surface.card,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -89,22 +91,24 @@ const createStyles = colors => StyleSheet.create({
     fontWeight: '600'
   },
   headerTitle: {
-    color: colors.text.inverse,
+    color: colors.text.primary,
     fontSize: 17,
     fontWeight: '800'
   },
   headerSub: {
-    color: 'rgba(255,255,255,0.4)',
+    color: colors.text.muted,
     fontSize: 12
   },
   progressRow: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: spacing.xl,
-    backgroundColor: colors.surface.dark,
+    backgroundColor: colors.surface.card,
     borderBottomLeftRadius: radii.xl,
     borderBottomRightRadius: radii.xl,
-    marginBottom: spacing.sm
+    marginBottom: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.surface.border
   },
   progressItem: {
     flexDirection: 'row',
@@ -115,11 +119,11 @@ const createStyles = colors => StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: colors.surface.darkAlt,
+    backgroundColor: colors.surface.cardAlt,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: colors.surface.darkAlt
+    borderColor: colors.surface.cardAlt
   },
   progressCircleActive: {
     backgroundColor: colors.brand.default,
@@ -131,12 +135,12 @@ const createStyles = colors => StyleSheet.create({
     color: colors.text.muted
   },
   progressNumActive: {
-    color: colors.surface.darkBg
+    color: colors.text.onBrand
   },
   progressLine: {
     flex: 1,
     height: 2,
-    backgroundColor: colors.surface.darkAlt,
+    backgroundColor: colors.surface.cardAlt,
     marginHorizontal: spacing.xs
   },
   progressLineActive: {

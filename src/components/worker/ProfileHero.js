@@ -20,12 +20,9 @@ function titleCaseService(serviceType) {
 // "Edit profile" is the single entry point into ProfileEditModal.
 export default function ProfileHero({
   profile,
-  avgRating,
-  reviewCount,
   photoUploading,
   onChangePhoto,
-  onEditProfile,
-  onReviewsPress
+  onEditProfile
 }) {
   const {
     colors
@@ -54,10 +51,10 @@ export default function ProfileHero({
           <Text style={styles.identityText} numberOfLines={1}> {identityLine}</Text>
         </View>}
 
-      {avgRating ? <TouchableOpacity style={styles.ratingRow} onPress={onReviewsPress} activeOpacity={0.7}>
-          <Icon name="star" size="xs" color="default" />
-          <Text style={styles.ratingText}> {avgRating} · {reviewCount} review{reviewCount === 1 ? '' : 's'}</Text>
-        </TouchableOpacity> : null}
+      {/* BUG FIX (redundant-reviews-entry-point #Issuexi): removed — this
+          rating summary duplicated the entry point already provided by
+          ReviewsCard just below the bio, which is now the single review
+          entry point on this screen. */}
 
       <TouchableOpacity style={styles.editPill} onPress={onEditProfile}>
         <Icon name="edit-2" size="xs" color="default" />
@@ -65,15 +62,19 @@ export default function ProfileHero({
       </TouchableOpacity>
     </View>;
 }
+// THEME FIX (#Issueii): hero surface/border/text were pinned to the
+// always-dark darkCard/darkAlt/inverse tokens — now follow the active
+// theme (a real light hero in Light mode, a moderate dark one in Dark
+// mode) like the rest of this screen.
 const createStyles = colors => StyleSheet.create({
   hero: {
-    backgroundColor: colors.surface.darkCard,
+    backgroundColor: colors.surface.card,
     paddingTop: 60,
     paddingBottom: spacing.xl,
     alignItems: 'center',
     paddingHorizontal: spacing.xl,
     borderBottomWidth: 1,
-    borderBottomColor: colors.surface.darkAlt
+    borderBottomColor: colors.surface.border
   },
   avatarWrap: {
     position: 'relative',
@@ -87,7 +88,7 @@ const createStyles = colors => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 3,
-    borderColor: colors.surface.darkAlt,
+    borderColor: colors.surface.border,
     overflow: 'hidden'
   },
   avatarOverlay: {
@@ -112,7 +113,7 @@ const createStyles = colors => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: colors.surface.darkCard
+    borderColor: colors.surface.card
   },
   nameRow: {
     flexDirection: 'row',
@@ -121,7 +122,7 @@ const createStyles = colors => StyleSheet.create({
     maxWidth: '100%'
   },
   heroName: {
-    color: colors.text.inverse,
+    color: colors.text.primary,
     fontSize: 22,
     fontWeight: '800',
     flexShrink: 1
@@ -144,16 +145,6 @@ const createStyles = colors => StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     textTransform: 'capitalize'
-  },
-  ratingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 6
-  },
-  ratingText: {
-    color: colors.text.invertedSecondary,
-    fontSize: 13,
-    fontWeight: '600'
   },
   editPill: {
     flexDirection: 'row',

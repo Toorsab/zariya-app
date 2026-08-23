@@ -110,10 +110,12 @@ export default function BookingSuccessCard({
       </Animated.View>
     </View>;
 }
+// THEME FIX (#Issueii): full-screen backdrop was pinned to the always-dark
+// surface.dark token — now follows the active theme.
 const createStyles = colors => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.surface.dark,
+    backgroundColor: colors.surface.background,
     justifyContent: 'center',
     padding: spacing.xl
   },

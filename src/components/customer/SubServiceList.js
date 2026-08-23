@@ -93,10 +93,10 @@ export default function SubServiceList({
                   a customer tapping the icon to learn more never actually
                   saw the picture, only inclusions/exclusions/description.
                   Showing the real photo here (large) is what "full info"
-                  actually means for a service they can't inspect in person
-                  before booking. Falls back to the same tool-icon tile used
-                  in the list when no image is set, so the layout never
-                  collapses to nothing. */}
+                  means for a service they can't inspect in person before
+                  booking. Falls back to the same tool-icon tile used in the
+                  list when no image is set, so the layout never collapses
+                  to nothing. */}
               {infoService?.image_url ? <Image source={{ uri: infoService.image_url }} style={styles.modalImage} resizeMode="cover" /> : <View style={[styles.modalImage, styles.modalImageFallback, { backgroundColor: tintColor }]}>
                   <Icon name="tool" size="xl" color={accentColor} />
                 </View>}
