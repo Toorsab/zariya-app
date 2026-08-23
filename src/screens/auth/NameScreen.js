@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { View, TextInput, TouchableOpacity, StyleSheet, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
-import { Text, Card, Button } from '../../components/ui';
+import { Text, Button } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
+import AuthWizardCard, { authInputStyle, authLabelStyle } from '../../components/auth/AuthWizardCard';
 import OfflineBanner from '../../components/OfflineBanner';
 import { spacing, radii } from '../../theme/tokens';
 import { useTheme } from "../../theme/ThemeContext";
@@ -58,14 +59,9 @@ export default function NameScreen({
       <ScrollView contentContainerStyle={styles.inner}>
         <AuthLogo size="sm" />
 
-        <Card style={styles.card}>
-          <Text variant="h2" style={styles.cardTitle}>{t('auth.nameScreenTitle')}</Text>
-          <Text variant="body" color="secondary" style={styles.cardSub}>
-            {t('auth.nameScreenSubtitle')}
-          </Text>
-
-          <Text variant="label" style={styles.label}>{t('auth.nameLabel')}</Text>
-          <TextInput style={styles.input} placeholder={t('auth.namePlaceholder')} value={name} onChangeText={setName} placeholderTextColor={colors.text.muted} autoCapitalize="words" autoFocus />
+        <AuthWizardCard title={t('auth.nameScreenTitle')} subtitle={t('auth.nameScreenSubtitle')}>
+          <Text variant="label" style={[styles.label, authLabelStyle]}>{t('auth.nameLabel')}</Text>
+          <TextInput style={[styles.input, authInputStyle]} placeholder={t('auth.namePlaceholder')} value={name} onChangeText={setName} placeholderTextColor="rgba(255,255,255,0.35)" autoCapitalize="words" autoFocus />
 
           <Button onPress={handleContinue} disabled={!name.trim() || loading} loading={loading} style={styles.submitBtn}>
             {t('auth.continueButton')}
@@ -76,7 +72,7 @@ export default function NameScreen({
             color: colors.brand.default
           }}>{t('auth.backButton')}</Text>
           </TouchableOpacity>
-        </Card>
+        </AuthWizardCard>
       </ScrollView>
     </KeyboardAvoidingView>;
 }

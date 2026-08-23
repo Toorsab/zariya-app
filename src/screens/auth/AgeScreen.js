@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { View, TextInput, TouchableOpacity, StyleSheet, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useAuth } from '../../context';
 import { getUserFriendlyMessage } from '../../utils/errors';
-import { Text, Card, Button } from '../../components/ui';
+import { Text, Button } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
+import AuthWizardCard, { authInputStyle, authLabelStyle } from '../../components/auth/AuthWizardCard';
 import OfflineBanner from '../../components/OfflineBanner';
 import { spacing, radii } from '../../theme/tokens';
 import { useTheme } from "../../theme/ThemeContext";
@@ -90,14 +91,9 @@ export default function AgeScreen({
       <ScrollView contentContainerStyle={styles.inner}>
         <AuthLogo size="sm" />
 
-        <Card style={styles.card}>
-          <Text variant="h2" style={styles.cardTitle}>{t('auth.ageScreenTitle')}</Text>
-          <Text variant="body" color="secondary" style={styles.cardSub}>
-            {t('auth.ageScreenSubtitle')}
-          </Text>
-
-          <Text variant="label" style={styles.label}>{t('auth.ageLabel')}</Text>
-          <TextInput style={styles.input} placeholder={t('auth.agePlaceholder')} value={age} onChangeText={setAge} placeholderTextColor={colors.text.muted} keyboardType="numeric" maxLength={2} autoFocus />
+        <AuthWizardCard title={t('auth.ageScreenTitle')} subtitle={t('auth.ageScreenSubtitle')}>
+          <Text variant="label" style={[styles.label, authLabelStyle]}>{t('auth.ageLabel')}</Text>
+          <TextInput style={[styles.input, authInputStyle, { textAlign: 'center' }]} placeholder={t('auth.agePlaceholder')} value={age} onChangeText={setAge} placeholderTextColor="rgba(255,255,255,0.35)" keyboardType="numeric" maxLength={2} autoFocus />
 
           <Button onPress={handleContinue} disabled={!age.trim() || loading} loading={loading} style={styles.submitBtn}>
             {t('auth.continueButton')}
@@ -108,7 +104,7 @@ export default function AgeScreen({
             color: colors.brand.default
           }}>{t('auth.backButton')}</Text>
           </TouchableOpacity>
-        </Card>
+        </AuthWizardCard>
       </ScrollView>
     </KeyboardAvoidingView>;
 }

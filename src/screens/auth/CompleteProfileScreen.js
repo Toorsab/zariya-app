@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { View, TextInput, TouchableOpacity, StyleSheet, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useAuth } from '../../context';
 import { handleSupabaseError } from '../../utils/errors';
-import { Text, Card, Button, Icon } from '../../components/ui';
+import { Text, Button, Icon } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
+import AuthWizardCard, { authInputStyle } from '../../components/auth/AuthWizardCard';
 import OptionCard from '../../components/auth/OptionCard';
 import OfflineBanner from '../../components/OfflineBanner';
 import { spacing, radii } from '../../theme/tokens';
@@ -107,14 +108,12 @@ export default function CompleteProfileScreen({
     }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView style={styles.container} contentContainerStyle={styles.inner}>
           <AuthLogo size="sm" />
-          <Card style={styles.card}>
-            <Text variant="h2" style={styles.cardTitle}>{t('auth.completeProfileTitle')}</Text>
-            <Text variant="body" color="secondary" style={styles.cardSub}>{t('auth.roleQuestion')}</Text>
+          <AuthWizardCard title={t('auth.completeProfileTitle')} subtitle={t('auth.roleQuestion')}>
             <View style={styles.optionRow}>
               <OptionCard layout="block" icon="user" label={t('auth.roleCustomer')} desc={t('auth.roleCustomerDesc')} onPress={() => handleRoleSelect('customer')} />
               <OptionCard layout="block" icon="tool" label={t('auth.roleWorker')} desc={t('auth.roleWorkerDesc')} onPress={() => handleRoleSelect('worker')} />
             </View>
-          </Card>
+          </AuthWizardCard>
         </ScrollView>
       </KeyboardAvoidingView>;
   }
@@ -125,22 +124,19 @@ export default function CompleteProfileScreen({
       <ScrollView style={styles.container} contentContainerStyle={styles.inner}>
         <AuthLogo size="sm" />
 
-        <Card style={styles.card}>
-          <Text variant="h2" style={styles.cardTitle}>{t('auth.completeProfileTitle')}</Text>
-          <Text variant="body" color="secondary" style={styles.cardSub}>{t('auth.completeProfileSubtitle')}</Text>
-
-          <Text variant="label" style={styles.label}>{t('auth.nameLabel')}</Text>
-          <TextInput style={styles.input} value={name} onChangeText={setName} placeholder={t('auth.namePlaceholder')} placeholderTextColor={colors.text.muted} />
+        <AuthWizardCard title={t('auth.completeProfileTitle')} subtitle={t('auth.completeProfileSubtitle')}>
+          <Text variant="label" style={[styles.label, { color: 'rgba(255,255,255,0.55)' }]}>{t('auth.nameLabel')}</Text>
+          <TextInput style={[styles.input, authInputStyle]} value={name} onChangeText={setName} placeholder={t('auth.namePlaceholder')} placeholderTextColor="rgba(255,255,255,0.35)" />
 
           {/* role is always 'customer' by the time this branch renders —
               picking 'worker' above navigates straight into the long
               wizard (ServiceSelection etc.) and never sets local `role`.
               City is intentionally not asked here — see file header. */}
           <View style={styles.privacyNote}>
-            <Icon name="lock" size="sm" color={colors.semantic.successDark} style={styles.privacyIcon} />
+            <Icon name="lock" size="sm" color="#86EFAC" style={styles.privacyIcon} />
             <Text variant="caption" style={{
             flex: 1,
-            color: colors.semantic.successDark,
+            color: '#86EFAC',
             lineHeight: 18
           }}>
               {t('auth.privacyNote')}
@@ -156,7 +152,7 @@ export default function CompleteProfileScreen({
             color: colors.brand.default
           }}>{t('auth.backButton')}</Text>
           </TouchableOpacity>
-        </Card>
+        </AuthWizardCard>
       </ScrollView>
     </KeyboardAvoidingView>;
 }
@@ -200,12 +196,12 @@ const createStyles = colors => StyleSheet.create({
   privacyNote: {
     flexDirection: 'row',
     gap: spacing.sm,
-    backgroundColor: colors.semantic.successLight,
+    backgroundColor: 'rgba(34,197,94,0.12)',
     borderRadius: radii.md,
     padding: spacing.md,
     marginBottom: spacing.xl,
     borderWidth: 1,
-    borderColor: colors.semantic.success + '55'
+    borderColor: 'rgba(34,197,94,0.35)'
   },
   privacyIcon: {
     fontSize: 16

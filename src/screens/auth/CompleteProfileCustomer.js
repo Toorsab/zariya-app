@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { View, TextInput, TouchableOpacity, StyleSheet, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useAuth } from '../../context';
 import { getUserFriendlyMessage } from '../../utils/errors';
-import { Text, Card, Button, Icon } from '../../components/ui';
+import { Text, Button, Icon } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
+import AuthWizardCard from '../../components/auth/AuthWizardCard';
 import OfflineBanner from '../../components/OfflineBanner';
 import { spacing, radii } from '../../theme/tokens';
 import { useTheme } from "../../theme/ThemeContext";
@@ -76,23 +77,18 @@ export default function CompleteProfileCustomer({
       <ScrollView contentContainerStyle={styles.inner}>
         <AuthLogo size="sm" />
 
-        <Card style={styles.card}>
-          <Text variant="h2" style={styles.cardTitle}>{t('auth.completeProfileTitle')}</Text>
-          <Text variant="body" color="secondary" style={styles.cardSub}>
-            {t('auth.completeProfileSubtitle')}
-          </Text>
-
-          <Text variant="label" style={styles.label}>{t('auth.nameLabel')}</Text>
+        <AuthWizardCard title={t('auth.completeProfileTitle')} subtitle={t('auth.completeProfileSubtitle')}>
+          <Text variant="label" style={[styles.label, { color: 'rgba(255,255,255,0.55)' }]}>{t('auth.nameLabel')}</Text>
           <View style={styles.inputWrapper}>
-            <Icon name="user" size="sm" color="muted" style={styles.inputPrefix} />
-            <TextInput style={styles.input} value={nameInput} onChangeText={setNameInput} placeholder={t('auth.namePlaceholder')} placeholderTextColor={colors.text.muted} autoCapitalize="words" />
+            <Icon name="user" size="sm" color="rgba(255,255,255,0.5)" style={styles.inputPrefix} />
+            <TextInput style={styles.input} value={nameInput} onChangeText={setNameInput} placeholder={t('auth.namePlaceholder')} placeholderTextColor="rgba(255,255,255,0.35)" autoCapitalize="words" />
           </View>
 
           <View style={styles.privacyNote}>
-            <Icon name="lock" size="sm" color={colors.semantic.successDark} style={styles.privacyIcon} />
+            <Icon name="lock" size="sm" color="#86EFAC" style={styles.privacyIcon} />
             <Text variant="caption" style={{
             flex: 1,
-            color: colors.semantic.successDark,
+            color: '#86EFAC',
             lineHeight: 18
           }}>
               {t('auth.privacyNote')}
@@ -108,7 +104,7 @@ export default function CompleteProfileCustomer({
             color: colors.brand.default
           }}>{t('auth.backButton')}</Text>
           </TouchableOpacity>
-        </Card>
+        </AuthWizardCard>
       </ScrollView>
     </KeyboardAvoidingView>;
 }
@@ -138,32 +134,31 @@ const createStyles = colors => StyleSheet.create({
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface.background,
+    backgroundColor: 'rgba(255,255,255,0.06)',
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.surface.border,
+    borderColor: 'rgba(255,255,255,0.14)',
     marginBottom: spacing.lg
   },
   inputPrefix: {
-    paddingHorizontal: spacing.md,
-    color: colors.text.muted
+    paddingHorizontal: spacing.md
   },
   input: {
     flex: 1,
     padding: spacing.lg,
     fontSize: 15,
-    color: colors.text.primary,
+    color: '#FFFFFF',
     backgroundColor: 'transparent'
   },
   privacyNote: {
     flexDirection: 'row',
     gap: spacing.sm,
-    backgroundColor: colors.semantic.successLight,
+    backgroundColor: 'rgba(34,197,94,0.12)',
     borderRadius: radii.md,
     padding: spacing.md,
     marginBottom: spacing.xl,
     borderWidth: 1,
-    borderColor: colors.semantic.success + '55'
+    borderColor: 'rgba(34,197,94,0.35)'
   },
   privacyIcon: {
     fontSize: 16

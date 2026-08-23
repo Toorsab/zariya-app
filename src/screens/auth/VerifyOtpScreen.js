@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { TextInput, TouchableOpacity, StyleSheet, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useAuth } from '../../context';
 import { getUserFriendlyMessage } from '../../utils/errors';
-import { Text, Card, Button } from '../../components/ui';
+import { Text, Button } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
+import AuthWizardCard, { authInputStyle } from '../../components/auth/AuthWizardCard';
 import OfflineBanner from '../../components/OfflineBanner';
 import { spacing, radii } from '../../theme/tokens';
 import { useTheme } from "../../theme/ThemeContext";
@@ -100,30 +101,25 @@ export default function VerifyOtpScreen({
       <ScrollView style={styles.container} contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
         <AuthLogo size="sm" />
 
-        <Card style={styles.card}>
-          <Text variant="h3" style={styles.cardTitle}>{t('auth.verifyCodeTitle')}</Text>
-          <Text variant="body" color="secondary" style={styles.cardSub}>
-            {t('auth.codeSentToEmail', {
-            email
-          })}
-          </Text>
-
-          <Text variant="label" style={styles.label}>{t('auth.codeLabel')}</Text>
-          <TextInput style={styles.input} placeholder={t('auth.codePlaceholder')} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholderTextColor={colors.text.muted} textContentType="oneTimeCode" autoComplete="sms-otp" />
+        <AuthWizardCard title={t('auth.verifyCodeTitle')} subtitle={t('auth.codeSentToEmail', {
+          email
+        })}>
+          <Text variant="label" style={[styles.label, { color: 'rgba(255,255,255,0.55)' }]}>{t('auth.codeLabel')}</Text>
+          <TextInput style={[styles.input, authInputStyle, { fontSize: 20, letterSpacing: 6, textAlign: 'center' }]} placeholder={t('auth.codePlaceholder')} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholderTextColor="rgba(255,255,255,0.35)" textContentType="oneTimeCode" autoComplete="sms-otp" />
 
           <Button loading={loading} disabled={loading} onPress={handleVerify} style={styles.submitBtn}>
             {t('auth.verifyButton')}
           </Button>
 
           <TouchableOpacity style={styles.linkRow} onPress={handleResend} disabled={resending}>
-            <Text variant="body" color="secondary">{t('auth.codeNotReceived')}</Text>
+            <Text variant="body" style={{ color: 'rgba(255,255,255,0.55)' }}>{t('auth.codeNotReceived')}</Text>
             <Text variant="bodyStrong" style={{
             color: colors.brand.default
           }}>
               {resending ? t('auth.resendingCode') : t('auth.resendCode')}
             </Text>
           </TouchableOpacity>
-        </Card>
+        </AuthWizardCard>
       </ScrollView>
     </KeyboardAvoidingView>;
 }

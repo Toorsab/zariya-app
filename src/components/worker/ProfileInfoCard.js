@@ -22,7 +22,11 @@ export default function ProfileInfoCard({
   } = useTheme();
   const styles = createStyles(colors);
   return <Card variant="dark" style={styles.card}>
-      <Text style={styles.cardLabel}>WORK</Text>
+      {/* COPY FIX (worker-profile-copy-cleanup): section label used to say
+          "WORK" — read like an unfinished sentence, not a section title.
+          "ABOUT" matches the plain, one-word section-label pattern used
+          everywhere else in the app (ACCOUNT, SUPPORT). */}
+      <Text style={styles.cardLabel}>ABOUT</Text>
 
       <TouchableOpacity style={styles.bioRow} onPress={onPressBio} activeOpacity={0.7}>
         <View style={{
@@ -30,7 +34,7 @@ export default function ProfileInfoCard({
       }}>
           <Text style={styles.sectionLabel}>Bio</Text>
           <Text style={styles.bioText} numberOfLines={3}>
-            {bio || 'Add a bio... tell customers about your work.'}
+            {bio || 'Write a short bio so customers know what you do before they book you.'}
           </Text>
         </View>
         <Icon name="chevron-right" size="sm" color="muted" />
@@ -38,7 +42,7 @@ export default function ProfileInfoCard({
 
       {!!experience && <View style={styles.experienceRow}>
           <Icon name="calendar" size="sm" color="muted" />
-          <Text style={styles.experienceText}> {experience} experience</Text>
+          <Text style={styles.experienceText}> {experience} of experience</Text>
         </View>}
 
       {skills.length > 0 && <>
@@ -65,7 +69,7 @@ export default function ProfileInfoCard({
             </View>)}
         </>}
 
-      {skills.length === 0 && courses.length === 0 && !bio && <Text style={styles.emptyHint}>Tap Bio to add one, or Edit profile for skills & courses</Text>}
+      {skills.length === 0 && courses.length === 0 && !bio && <Text style={styles.emptyHint}>Add a bio, your skills, and any courses — a complete profile gets more bookings.</Text>}
     </Card>;
 }
 const createStyles = colors => StyleSheet.create({

@@ -134,9 +134,9 @@ export default function PhoneEntryScreen({
         overflow: 'hidden'
       }}>
           <TouchableOpacity style={styles.googleBtn} onPress={handleGoogleSignup} disabled={anyLoading}>
-            {googleLoading ? <ActivityIndicator color={colors.text.primary} size="small" /> : <>
+            {googleLoading ? <ActivityIndicator color="#1C1C2E" size="small" /> : <>
                 <GoogleIcon size={20} />
-                <Text variant="bodyStrong">{t('auth.googleLogin')}</Text>
+                <Text variant="bodyStrong" style={{ color: '#1C1C2E' }}>{t('auth.googleLogin')}</Text>
               </>}
           </TouchableOpacity>
 
@@ -220,7 +220,11 @@ const createStyles = (colors, elevation) => StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     justifyContent: 'center',
-    backgroundColor: colors.surface.card,
+    // CONTRAST FIX (Issue #xv): colors.surface.card equals colors.surface.dark
+    // (this screen's background) in the dark palette — the button was
+    // rendering invisible in dark mode. Fixed white regardless of theme,
+    // since Google's own brand button is always white/light by convention.
+    backgroundColor: '#FFFFFF',
     borderRadius: radii.pill,
     padding: spacing.lg,
     marginBottom: spacing.xl,

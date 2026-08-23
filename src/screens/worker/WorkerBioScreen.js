@@ -61,9 +61,11 @@ export default function WorkerBioScreen({
   return <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <OfflineBanner />
       <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
-        <Text style={styles.label}>Apni Bio Likhein</Text>
-        <Text style={styles.hint}>Customers ko apne kaam, style, aur tajurbe ke baare mein batayein.</Text>
-        <TextInput style={styles.input} placeholder="e.g. 8 saal se electrician ka kaam kar raha hoon, ghar aur office dono wiring mein tajurba hai..." value={draftBio} onChangeText={t => setDraftBio(t.slice(0, MAX_BIO_LENGTH))} multiline textAlignVertical="top" placeholderTextColor={colors.text.muted} autoFocus />
+        {/* COPY FIX (worker-profile-copy-cleanup): simple, plain English
+            throughout — matches Issue #xiii (low-literacy-friendly copy). */}
+        <Text style={styles.label}>Write Your Bio</Text>
+        <Text style={styles.hint}>Tell customers what you do, how you work, and what makes you reliable.</Text>
+        <TextInput style={styles.input} placeholder="e.g. I have 8 years of experience as an electrician. I work on home and office wiring, and I always explain the problem before I start." value={draftBio} onChangeText={t => setDraftBio(t.slice(0, MAX_BIO_LENGTH))} multiline textAlignVertical="top" placeholderTextColor={colors.text.muted} autoFocus />
         <Text style={styles.counter}>{draftBio.length}/{MAX_BIO_LENGTH}</Text>
 
         <Button loading={saving} disabled={saving} onPress={handleSave} style={styles.saveBtn}>

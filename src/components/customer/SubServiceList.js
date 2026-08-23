@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, TouchableOpacity, ImageBackground, Modal, ScrollView, StyleSheet } from 'react-native';
-import { Text, Icon, LoadingState, ErrorState, EmptyState, Skeleton } from '../ui';
+import { Text, Icon, LoadingState, ErrorState, EmptyState, Skeleton, Image } from '../ui';
 import { spacing, radii } from '../../theme/tokens';
 import { useTheme } from "../../theme/ThemeContext";
 
@@ -89,6 +89,18 @@ export default function SubServiceList({
         <View style={styles.overlay}>
           <View style={styles.modalCard}>
             <ScrollView showsVerticalScrollIndicator={false}>
+              {/* FEATURE (Issue #v): the detail modal used to be text-only —
+                  a customer tapping the icon to learn more never actually
+                  saw the picture, only inclusions/exclusions/description.
+                  Showing the real photo here (large) is what "full info"
+                  actually means for a service they can't inspect in person
+                  before booking. Falls back to the same tool-icon tile used
+                  in the list when no image is set, so the layout never
+                  collapses to nothing. */}
+              {infoService?.image_url ? <Image source={{ uri: infoService.image_url }} style={styles.modalImage} resizeMode="cover" /> : <View style={[styles.modalImage, styles.modalImageFallback, { backgroundColor: tintColor }]}>
+                  <Icon name="tool" size="xl" color={accentColor} />
+                </View>}
+
               <Text style={styles.modalTitle}>{infoService?.name}</Text>
               {infoService?.description ? <Text style={styles.modalDesc}>{infoService.description}</Text> : null}
 
@@ -214,6 +226,16 @@ const createStyles = colors => StyleSheet.create({
     fontWeight: '800',
     color: colors.text.primary,
     marginBottom: spacing.xs
+  },
+  modalImage: {
+    width: '100%',
+    height: 180,
+    borderRadius: radii.lg,
+    marginBottom: spacing.lg
+  },
+  modalImageFallback: {
+    alignItems: 'center',
+    justifyContent: 'center'
   },
   modalDesc: {
     fontSize: 13,

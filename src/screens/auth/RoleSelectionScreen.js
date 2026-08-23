@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
-import { Text, Card, Button } from '../../components/ui';
+import { Text, Button } from '../../components/ui';
 import OptionCard from '../../components/auth/OptionCard';
 import AuthLogo from '../../components/auth/AuthLogo';
+import AuthWizardCard from '../../components/auth/AuthWizardCard';
 import OfflineBanner from '../../components/OfflineBanner';
 import { spacing, radii } from '../../theme/tokens';
 import { useTheme } from "../../theme/ThemeContext";
@@ -82,12 +83,7 @@ export default function RoleSelectionScreen({
       <ScrollView contentContainerStyle={styles.inner}>
         <AuthLogo size="sm" />
 
-        <Card style={styles.card}>
-          <Text variant="h2" style={styles.cardTitle}>{t('auth.completeProfileTitle')}</Text>
-          <Text variant="body" color="secondary" style={styles.cardSub}>
-            {t('auth.roleQuestion')}
-          </Text>
-
+        <AuthWizardCard title={t('auth.completeProfileTitle')} subtitle={t('auth.roleQuestion')}>
           <View style={styles.optionRow}>
             <OptionCard layout="block" icon="user" label={t('auth.roleCustomer')} desc={t('auth.roleCustomerDesc')} selected={role === 'customer'} onPress={() => handleRoleSelect('customer')} />
             <OptionCard layout="block" icon="tool" label={t('auth.roleWorker')} desc={t('auth.roleWorkerDesc')} selected={role === 'worker'} onPress={() => handleRoleSelect('worker')} />
@@ -96,7 +92,7 @@ export default function RoleSelectionScreen({
           {role && <Button onPress={() => {}} disabled={loading} loading={loading} style={styles.submitBtn}>
               {t('auth.continueButton')}
             </Button>}
-        </Card>
+        </AuthWizardCard>
       </ScrollView>
     </KeyboardAvoidingView>;
 }

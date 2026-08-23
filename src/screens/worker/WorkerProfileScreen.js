@@ -8,9 +8,10 @@ import { fetchPlatformSettings } from '../../lib/settings';
 import { compressWithPreset, MAX_UPLOAD_BYTES } from '../../utils/imageCompression';
 import { isValidLocalPhone, toE164 } from '../../utils/phone';
 import { useTheme } from "../../theme/ThemeContext";
-import { ErrorState } from '../../components/ui';
+import { ErrorState, Text } from '../../components/ui';
 import Card from '../../components/ui/Card';
 import ThemeToggleRow from '../../components/ThemeToggleRow';
+import { spacing } from '../../theme/tokens';
 import OfflineBanner from '../../components/OfflineBanner';
 import { useScreenTracking } from '../../hooks/useScreenTracking';
 import ProfileHero from '../../components/worker/ProfileHero';
@@ -437,8 +438,15 @@ export default function WorkerProfileScreen({
         setNewPass2('');
       }} />}
 
-        <Card variant="flat" style={{ marginTop: 20 }}>
-          <ThemeToggleRow />
+        {/* CONSISTENCY FIX (worker-profile-appearance-card): was a bare
+            variant="flat" Card with no section label — every other section
+            on this screen AND on CustomerProfileScreen's ACCOUNT/SUPPORT
+            cards use variant="dark" + an uppercase label above the content.
+            Matching that pattern here so Appearance doesn't look like a
+            visually different, disconnected block. */}
+        <Card variant="dark" style={styles.appearanceCard}>
+          <Text variant="label" style={styles.cardLabel}>APPEARANCE</Text>
+          <ThemeToggleRow dark />
         </Card>
 
         <SupportCard whatsappNumber={whatsappNumber} />
@@ -456,5 +464,18 @@ const createStyles = colors => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.surface.darkBg
+  },
+  // Matches CustomerProfileScreen's .card / .cardLabel exactly, so the
+  // Appearance section reads as part of the same design system instead of
+  // a one-off inline block.
+  appearanceCard: {
+    marginHorizontal: spacing.lg,
+    marginTop: 14
+  },
+  cardLabel: {
+    color: colors.text.muted,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    marginBottom: spacing.xs
   }
 });

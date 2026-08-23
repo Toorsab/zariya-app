@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, StyleSheet, Alert, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { fetchServices, getServiceIconName } from '../../lib/services';
-import { Text, Card, Button, LoadingState, ErrorState } from '../../components/ui';
+import { Text, Button, LoadingState, ErrorState } from '../../components/ui';
 import OptionCard from '../../components/auth/OptionCard';
 import AuthLogo from '../../components/auth/AuthLogo';
+import AuthWizardCard from '../../components/auth/AuthWizardCard';
+import Card from '../../components/ui/Card';
 import OfflineBanner from '../../components/OfflineBanner';
 import { spacing, radii } from '../../theme/tokens';
 import { useTheme } from "../../theme/ThemeContext";
@@ -71,7 +73,7 @@ export default function ServiceSelectionScreen({
     }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView style={styles.container} contentContainerStyle={styles.inner}>
           <AuthLogo size="sm" />
-          <Card style={styles.card}>
+          <Card variant="dark" style={styles.card}>
             <LoadingState fullScreen={false} message={t('serviceSelection.loadingServices')} />
           </Card>
         </ScrollView>
@@ -84,12 +86,7 @@ export default function ServiceSelectionScreen({
       <ScrollView contentContainerStyle={styles.inner}>
         <AuthLogo size="sm" />
 
-        <Card style={styles.card}>
-          <Text variant="h2" style={styles.cardTitle}>{t('serviceSelection.screenTitle')}</Text>
-          <Text variant="body" color="secondary" style={styles.cardSub}>
-            {t('serviceSelection.screenSubtitle')}
-          </Text>
-
+        <AuthWizardCard title={t('serviceSelection.screenTitle')} subtitle={t('serviceSelection.screenSubtitle')}>
           {servicesError ? <ErrorState fullScreen={false} message={t('serviceSelection.servicesLoadFailed')} onRetry={loadServices} /> : services.length === 0 ? <View style={styles.emptyState}>
               <Text variant="body" color="secondary" style={{
             textAlign: 'center'
@@ -109,7 +106,7 @@ export default function ServiceSelectionScreen({
             color: colors.brand.default
           }}>{t('auth.backButton')}</Text>
           </TouchableOpacity>
-        </Card>
+        </AuthWizardCard>
       </ScrollView>
     </KeyboardAvoidingView>;
 }

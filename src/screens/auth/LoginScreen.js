@@ -124,9 +124,9 @@ export default function LoginScreen({
         overflow: 'hidden'
       }}>
           <TouchableOpacity style={styles.googleBtn} onPress={handleGoogleLogin} disabled={anyLoading}>
-            {googleLoading ? <ActivityIndicator color={colors.text.primary} size="small" /> : <>
+            {googleLoading ? <ActivityIndicator color="#1C1C2E" size="small" /> : <>
                 <GoogleIcon size={20} />
-                <Text variant="bodyStrong">{t('auth.googleLogin')}</Text>
+                <Text variant="bodyStrong" style={{ color: '#1C1C2E' }}>{t('auth.googleLogin')}</Text>
               </>}
           </TouchableOpacity>
 
@@ -194,7 +194,8 @@ const createStyles = (colors, elevation) => StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     justifyContent: 'center',
-    backgroundColor: colors.surface.card,
+    // CONTRAST FIX (Issue #xv): see PhoneEntryScreen.js — same bug, same fix.
+    backgroundColor: '#FFFFFF',
     borderRadius: radii.pill,
     padding: spacing.lg,
     marginBottom: spacing.xl,

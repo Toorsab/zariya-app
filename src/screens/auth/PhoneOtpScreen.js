@@ -4,8 +4,9 @@ import { useAuth } from '../../context';
 import { supabase } from '../../lib/supabase';
 import { logSupabaseError } from '../../utils/errors';
 import { getUserFriendlyMessage } from '../../utils/errors';
-import { Text, Card, Button } from '../../components/ui';
+import { Text, Button } from '../../components/ui';
 import AuthLogo from '../../components/auth/AuthLogo';
+import AuthWizardCard, { authInputStyle } from '../../components/auth/AuthWizardCard';
 import OfflineBanner from '../../components/OfflineBanner';
 import { spacing, radii } from '../../theme/tokens';
 import { useTheme } from "../../theme/ThemeContext";
@@ -130,23 +131,18 @@ export default function PhoneOtpScreen({
       <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
         <AuthLogo size="sm" />
 
-        <Card style={styles.card}>
-          <Text variant="h3" style={styles.cardTitle}>{t('auth.verifyCodeTitle')}</Text>
-          <Text variant="body" color="secondary" style={styles.cardSub}>
-            {t('auth.codeSentToPhone', {
-            phone
-          })}
-          </Text>
-
-          <Text variant="label" style={styles.label}>{t('auth.codeLabel')}</Text>
-          <TextInput style={styles.input} placeholder={t('auth.codePlaceholder')} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholderTextColor={colors.text.muted} autoFocus textContentType="oneTimeCode" autoComplete="sms-otp" />
+        <AuthWizardCard title={t('auth.verifyCodeTitle')} subtitle={t('auth.codeSentToPhone', {
+          phone
+        })}>
+          <Text variant="label" style={[styles.label, { color: 'rgba(255,255,255,0.55)' }]}>{t('auth.codeLabel')}</Text>
+          <TextInput style={[styles.input, authInputStyle, { fontSize: 20, letterSpacing: 6, textAlign: 'center' }]} placeholder={t('auth.codePlaceholder')} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholderTextColor="rgba(255,255,255,0.35)" autoFocus textContentType="oneTimeCode" autoComplete="sms-otp" />
 
           <Button loading={loading} disabled={loading} onPress={handleVerify} style={styles.submitBtn}>
             {t('auth.verifyButton')}
           </Button>
 
           <TouchableOpacity style={styles.linkRow} onPress={handleResend} disabled={resending}>
-            <Text variant="body" color="secondary">{t('auth.codeNotReceived')}</Text>
+            <Text variant="body" style={{ color: 'rgba(255,255,255,0.55)' }}>{t('auth.codeNotReceived')}</Text>
             <Text variant="bodyStrong" style={{
             color: colors.brand.default
           }}>
@@ -155,9 +151,9 @@ export default function PhoneOtpScreen({
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.linkRow} onPress={() => navigation.goBack()}>
-            <Text variant="body" color="secondary">{t('auth.backButton')}</Text>
+            <Text variant="body" style={{ color: 'rgba(255,255,255,0.55)' }}>{t('auth.backButton')}</Text>
           </TouchableOpacity>
-        </Card>
+        </AuthWizardCard>
       </ScrollView>
     </KeyboardAvoidingView>;
 }

@@ -85,25 +85,10 @@ serve(async (req) => {
       }, 409);
     }
 
-    // ── 3. Snapshot the row (needed for a rollback below if the anonymize
-    // path succeeds but auth deletion then fails — see step 5) ───────────
-    const { data: originalProfile, error: snapshotErr } = await admin
-      .from("profiles")
-      .select("*")
-      .eq("id", userId)
-      .maybeSingle();
-    if (snapshotErr) {
-      return json({ error: `Account delete fail: ${snapshotErr.message}` }, 500);
-    }
-
-    // ── 4. Try a hard delete first; fall back to anonymize on FK conflict ─
-    // Deliberately still profile-first, not auth-first: profiles.id has an
-    // ON DELETE CASCADE FK to auth.users, so deleting the auth user first
-    // would cascade-delete the profile row immediately and skip the
-    // anonymize path entirely — destroying the OTHER party's booking/chat
-    // history this whole anonymize design exists to protect. See step 5
-    // for how the corruption bug below (re-registering into a stale
-    // "Deleted User" row) is actually fixed instead.
+    // ── 3. Try a hard delete first; fall back to anonymize on FK conflict ─
+    // Same ordering rationale as admin-delete-user: attempt the profile
+    // row delete before touching Auth, so a failure here leaves nothing
+    // deleted yet.
     const { error: hardDeleteErr } = await admin
       .from("profiles")
       .delete()
@@ -146,30 +131,7 @@ serve(async (req) => {
       return json({ error: `Account delete fail: ${hardDeleteErr.message}` }, 500);
     }
 
-    // ── 5. Delete the auth user (removes their login entirely either way) ─
-    // BUG FIX (verified-bugs pass — matches the reported symptom: a user
-    // re-registers with the same phone/email and lands on a corrupted
-    // "Deleted User" profile). Root cause: this step used to just report
-    // failure and stop, leaving the profile already anonymized ("Deleted
-    // User", is_deleted=true) while the auth user was STILL ALIVE. Anyone
-    // who then logged back in with that same phone (no "re-registration"
-    // even required — Supabase routes them to the SAME still-existing auth
-    // id) landed straight on the corrupted anonymized row, since
-    // verifyPhoneOtp's existingProfile check found it and treated them as
-    // an existing user. If they instead waited for the auth user to
-    // eventually get cleaned up and then genuinely re-registered, Supabase
-    // would issue a brand-new auth id — profile lookup by that new id
-    // would find nothing needing a fresh signup, so it never actually
-    // recreated a "Deleted User" row from scratch, but every login attempt
-    // in between exposed the broken one.
-    // Fix: if auth deletion fails after retries AND we anonymized (not
-    // hard-deleted), roll the profile back to its original values instead
-    // of leaving it half-processed. Auth access is untouched (still
-    // theirs), so nothing is lost — they just need to retry deletion
-    // later. A failed hard-delete has nothing to roll back: the row is
-    // already gone, and a future login with no profile row correctly
-    // routes back into the normal signup wizard (needsProfile: true) —
-    // that path was never the source of this bug.
+    // ── 4. Delete the auth user (removes their login entirely either way) ─
     let authDeleteErr: { message: string } | null = null;
     for (let attempt = 1; attempt <= 3; attempt++) {
       const { error } = await admin.auth.admin.deleteUser(userId);
@@ -179,38 +141,12 @@ serve(async (req) => {
     }
 
     if (authDeleteErr) {
+      // Profile is already deleted/anonymized despite 3 attempts — flag
+      // this distinctly so the app can tell the user their data is gone
+      // but to contact support so login access gets manually revoked.
       console.error("Auth user delete failed after profile step (3 attempts):", authDeleteErr);
-
-      if (mode === "anonymized" && originalProfile) {
-        const { id: _id, ...restoreFields } = originalProfile;
-        const { error: rollbackErr } = await admin
-          .from("profiles")
-          .update(restoreFields)
-          .eq("id", userId);
-
-        if (rollbackErr) {
-          // Rollback itself failed — this IS the corrupted-state case.
-          // Flag it distinctly so support knows manual cleanup is needed,
-          // rather than silently leaving a "Deleted User" row reachable.
-          console.error("Anonymize rollback also failed:", rollbackErr);
-          return json({
-            error: `Account delete fail hua aur profile restore bhi fail ho gaya: ${rollbackErr.message}. Support se rabta karein.`,
-            partial: true,
-            orphanedAuthUserId: userId,
-          }, 500);
-        }
-
-        return json({
-          error: `Account delete abhi complete nahi ho saka (${authDeleteErr.message}). Aapka account waisa hi hai jaisa pehle tha — thodi dair baad dobara koshish karein.`,
-        }, 500);
-      }
-
-      // Hard-delete path: profile row is already gone, nothing to roll
-      // back. Auth access remains until this is retried/cleaned up, but a
-      // future login attempt with no profile row lands cleanly in the
-      // normal signup wizard rather than a corrupted one.
       return json({
-        error: `Profile delete ho gaya lekin login access 3 baar try karne ke baad bhi remove nahi hua: ${authDeleteErr.message}. Support se rabta karein.`,
+        error: `Profile ${mode === "deleted" ? "delete" : "anonymize"} ho gaya lekin login access 3 baar try karne ke baad bhi remove nahi hua: ${authDeleteErr.message}. Support se rabta karein.`,
         partial: true,
         orphanedAuthUserId: userId,
       }, 500);

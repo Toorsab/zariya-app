@@ -2,6 +2,8 @@ import React, {
   createContext, useContext, useEffect, useRef, useState, useCallback,
 } from 'react';
 import { PermissionsAndroid, Platform } from 'react-native';
+import { Audio } from 'expo-av';
+import * as Haptics from 'expo-haptics';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '.';
 import { fetchAgoraToken, makeAgoraUid } from '../lib/agora';
@@ -23,6 +25,15 @@ const RING_TIMEOUT_MS = 30000; // auto-give-up if unanswered
 
 const CallContext = createContext({ startCall: () => {}, callAvailable: false });
 export const useCall = () => useContext(CallContext);
+
+// FEATURE (call haptics + ringtone): previously an incoming call only
+// changed what was on screen — silent and still, easy to miss if the phone
+// isn't in hand. `assets/sounds/incoming-call.mp3` is a short synthesized
+// two-tone ring (no licensing concerns — generated, not a real ringtone
+// recording) that loops for as long as the call stays in the 'incoming'
+// phase, paired with a repeating haptic pulse so a worker/customer notices
+// the call even with the phone face-down or in a pocket.
+const RINGTONE_ASSET = require('../../assets/sounds/incoming-call.mp3');
 
 async function ensureMicPermission() {
   if (Platform.OS !== 'android') return true;
@@ -73,8 +84,48 @@ export function CallProvider({ children }) {
   const ringTimerRef = useRef(null);
   const durTimerRef = useRef(null);
   const dropGraceTimerRef = useRef(null); // grace period before treating an Agora "offline" as a real hangup
+  const ringtoneSoundRef = useRef(null);
+  const ringHapticIntervalRef = useRef(null);
 
   const callAvailable = !!Agora;
+
+  // ---- Ringtone + haptics (incoming call) -----------------------------------
+  const stopRingtoneAndHaptics = useCallback(async () => {
+    if (ringHapticIntervalRef.current) {
+      clearInterval(ringHapticIntervalRef.current);
+      ringHapticIntervalRef.current = null;
+    }
+    const sound = ringtoneSoundRef.current;
+    ringtoneSoundRef.current = null;
+    if (sound) {
+      try { await sound.stopAsync(); } catch (_) {}
+      try { await sound.unloadAsync(); } catch (_) {}
+    }
+  }, []);
+
+  const startRingtoneAndHaptics = useCallback(async () => {
+    // Guard against double-start (e.g. a re-render firing this twice) —
+    // stop whatever's already playing first.
+    await stopRingtoneAndHaptics();
+    try {
+      // allowsRecordingIOS stays false here — this only plays the ring,
+      // doesn't touch the mic (that happens later in joinChannel once the
+      // call is actually accepted).
+      await Audio.setAudioModeAsync({ playsInSilentModeIOS: true });
+      const { sound } = await Audio.Sound.createAsync(RINGTONE_ASSET, { isLooping: true, volume: 1.0 });
+      ringtoneSoundRef.current = sound;
+      await sound.playAsync();
+    } catch (e) {
+      logSupabaseError({ message: e?.message }, 'Ringtone playback');
+    }
+    // Repeating haptic pulse alongside the audio ring — fires roughly on
+    // each ring cycle so it reads as one coordinated "someone is calling"
+    // signal rather than two unrelated effects.
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+    ringHapticIntervalRef.current = setInterval(() => {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+    }, 2600);
+  }, [stopRingtoneAndHaptics]);
 
   // ---- Engine lifecycle -----------------------------------------------------
   const getEngine = useCallback((appId) => {
@@ -115,6 +166,7 @@ export function CallProvider({ children }) {
   const resetCall = useCallback(() => {
     clearTimers();
     teardownEngine();
+    stopRingtoneAndHaptics();
     if (callChannelRef.current) {
       try { supabase.removeChannel(callChannelRef.current); } catch (_) {}
       callChannelRef.current = null;
@@ -124,7 +176,7 @@ export function CallProvider({ children }) {
     setMuted(false);
     setSpeaker(true);
     setSeconds(0);
-  }, [clearTimers, teardownEngine]);
+  }, [clearTimers, teardownEngine, stopRingtoneAndHaptics]);
 
   // Join the Agora audio channel for the given call.
   const joinChannel = useCallback(async (channel) => {
@@ -190,6 +242,7 @@ export function CallProvider({ children }) {
   const startCall = useCallback(async (booking, calleeId, otherName) => {
     if (!Agora) { logSupabaseError({ message: 'agora module missing' }, 'startCall'); return; }
     if (!myId || !booking?.id || !calleeId || phase !== 'idle') return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
 
     const channel = booking.id;
     const { data, error } = await supabase
@@ -233,6 +286,8 @@ export function CallProvider({ children }) {
   const acceptIncoming = useCallback(async () => {
     if (!call?.id) return;
     if (ringTimerRef.current) { clearTimeout(ringTimerRef.current); ringTimerRef.current = null; }
+    stopRingtoneAndHaptics();
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     await supabase.from('calls').update({ status: 'accepted' }).eq('id', call.id);
     setPhase('active'); // will also flip on onUserJoined
     // BUG FIX: same fire-and-forget issue as startCall — await this and
@@ -244,15 +299,17 @@ export function CallProvider({ children }) {
       endCall('ended');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [call, joinChannel]);
+  }, [call, joinChannel, stopRingtoneAndHaptics]);
 
   const declineIncoming = useCallback(async () => {
+    stopRingtoneAndHaptics();
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     if (!call?.id) { resetCall(); return; }
     await supabase.from('calls')
       .update({ status: 'declined', ended_at: new Date().toISOString() })
       .eq('id', call.id);
     resetCall();
-  }, [call, resetCall]);
+  }, [call, resetCall, stopRingtoneAndHaptics]);
 
   // End / cancel an active or outgoing call (either party).
   // Reads callRef.current (not the closed-over `call`) so this works
@@ -308,6 +365,10 @@ export function CallProvider({ children }) {
               id: row.id, booking_id: row.booking_id, channel: row.channel,
               otherName: 'Customer/Worker', role: 'callee',
             });
+            // Start the ring + haptic pulse the moment a real incoming
+            // call is detected (not just when the overlay renders) —
+            // see the RINGTONE_ASSET comment near the top of this file.
+            startRingtoneAndHaptics();
             // Auto-miss after timeout if not answered.
             if (ringTimerRef.current) clearTimeout(ringTimerRef.current);
             ringTimerRef.current = setTimeout(() => { endCall('missed'); }, RING_TIMEOUT_MS);
@@ -331,12 +392,14 @@ export function CallProvider({ children }) {
     const engine = engineRef.current;
     const next = !muted;
     setMuted(next);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     try { engine?.muteLocalAudioStream(next); } catch (_) {}
   };
   const toggleSpeaker = () => {
     const engine = engineRef.current;
     const next = !speaker;
     setSpeaker(next);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     try { engine?.setEnableSpeakerphone(next); } catch (_) {}
   };
 
@@ -357,7 +420,10 @@ export function CallProvider({ children }) {
         onAccept={acceptIncoming}
         onToggleMute={toggleMute}
         onToggleSpeaker={toggleSpeaker}
-        onEnd={() => endCall('ended')}
+        onEnd={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+          endCall('ended');
+        }}
       />
     </CallContext.Provider>
   );

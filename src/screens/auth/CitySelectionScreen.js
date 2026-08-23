@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, StyleSheet, Alert, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { fetchPlatformSettings, getEnabledCities } from '../../lib/settings';
-import { Text, Card, Button, LoadingState, ErrorState } from '../../components/ui';
+import { Text, Button, LoadingState, ErrorState } from '../../components/ui';
 import OptionCard from '../../components/auth/OptionCard';
 import AuthLogo from '../../components/auth/AuthLogo';
+import AuthWizardCard from '../../components/auth/AuthWizardCard';
+import Card from '../../components/ui/Card';
 import OfflineBanner from '../../components/OfflineBanner';
 import { spacing, radii } from '../../theme/tokens';
 import { useTheme } from "../../theme/ThemeContext";
@@ -92,7 +94,7 @@ export default function CitySelectionScreen({
     }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView style={styles.container} contentContainerStyle={styles.inner}>
           <AuthLogo size="sm" />
-          <Card style={styles.card}>
+          <Card variant="dark" style={styles.card}>
             <LoadingState fullScreen={false} message={t('auth.loadingCities')} />
           </Card>
         </ScrollView>
@@ -105,12 +107,7 @@ export default function CitySelectionScreen({
       <ScrollView contentContainerStyle={styles.inner}>
         <AuthLogo size="sm" />
 
-        <Card style={styles.card}>
-          <Text variant="h2" style={styles.cardTitle}>{t('auth.cityScreenTitle')}</Text>
-          <Text variant="body" color="secondary" style={styles.cardSub}>
-            {t('auth.cityScreenSubtitle')}
-          </Text>
-
+        <AuthWizardCard title={t('auth.cityScreenTitle')} subtitle={t('auth.cityScreenSubtitle')}>
           {citiesError ? <ErrorState fullScreen={false} message={t('auth.citiesLoadFailed')} onRetry={loadSettings} /> : enabledCities.length === 0 ? <View style={styles.emptyState}>
               <Text variant="body" color="secondary" style={{
             textAlign: 'center'
@@ -130,7 +127,7 @@ export default function CitySelectionScreen({
             color: colors.brand.default
           }}>{t('auth.backButton')}</Text>
           </TouchableOpacity>
-        </Card>
+        </AuthWizardCard>
       </ScrollView>
     </KeyboardAvoidingView>;
 }
